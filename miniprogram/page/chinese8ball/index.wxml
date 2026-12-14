@@ -1,107 +1,74 @@
-<!-- 自定义导航栏 -->
-<view class="custom-nav-bar" wx:if="{{!isLandscape}}">
-  <view class="nav-bar-content">
-    <text class="nav-bar-title">🎱 中式8球记分</text>
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen {{panel ? 'covered' : ''}}" wx:if="{{!wide}}">
+  <include src="../../ui/header.wxml" />
+  <include src="../../ui/match-heading.wxml" />
+
+  <view class="table eight-table">
+    <include src="../../ui/felt.wxml" />
+    <view class="table-top">
+      <view class="live"><view class="live-dot"></view>{{status || '第 ' + frame + ' 局'}}</view>
+      <button class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
+      <include src="../../ui/clock.wxml" />
+    </view>
+    <view class="duel">
+      <view wx:for="{{players}}" wx:key="index" class="side player-{{item.index}}">
+        <button class="player-name" bindtap="editName" data-index="{{item.index}}">
+          <image class="avatar" src="/assets/balls/{{item.ball}}.png" />
+          <text class="truncate">{{item.name}}</text>
+          <image class="pencil" src="/assets/icons/edit-w.png" />
+        </button>
+        <button class="giant digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} {{item.score}} 局，点击加一局">{{item.score}}</button>
+        <view class="progress">
+          <view wx:for="{{progress}}" wx:for-item="pip" wx:key="*this" class="pip {{pip < item.score ? 'win' : ''}}"></view>
+          <text wx:if="{{!progress.length}}" class="target-note">{{config.target ? '还差 ' + (config.target - item.score) + ' 局' : '自由记分'}}</text>
+        </view>
+        <view class="score-controls">
+          <button class="subtract" data-index="{{item.index}}" data-delta="-1" bindtap="score" disabled="{{!item.score}}" aria-label="{{item.name}} 减一局"><image class="icon" src="/assets/icons/minus-w.png" /></button>
+          <button class="add" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} 加一局">+1</button>
+        </view>
+      </view>
+      <view class="colon"><view></view><view></view></view>
+    </view>
   </view>
+  <include src="../../ui/toolbar.wxml" />
+
+  <view wx:if="{{!board.racks.length}}" class="draw-banner">
+    <image src="/assets/opener.png" mode="aspectFit" class="draw-image" />
+    <view class="banner-copy">
+      <view class="banner-title truncate">{{drawn ? names[turn] + ' 开球' : '谁先开球？'}}</view>
+      <button class="draw-button" bindtap="drawFirst"><image class="icon" src="/assets/icons/shuffle-w.png" />{{drawn ? '重新抽签' : '随机抽签'}}</button>
+    </view>
+  </view>
+  <view wx:else class="card rack-card">
+    <view class="between">
+      <view class="card-heading">{{over ? result : '第 ' + frame + ' 局'}}</view>
+      <button wx:if="{{!over}}" class="detail-link" bindtap="openLog">本场明细<image class="tiny" src="/assets/icons/next.png" /></button>
+      <button wx:else class="detail-link" bindtap="finish">查看结果<image class="tiny" src="/assets/icons/next.png" /></button>
+    </view>
+    <view class="breaker" wx:if="{{!over}}"><image class="avatar" src="/assets/balls/{{turn + 1}}.png"/><text class="truncate">{{names[turn]}} 开球</text><text class="muted">{{breakRule}}</text></view>
+    <view class="racks">
+      <view class="rack won-{{item.p}}" wx:for="{{rackList}}" wx:key="num">{{item.num}}</view>
+    </view>
+  </view>
+  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
 </view>
 
-<!-- 根据横竖屏状态显示不同布局 -->
-<view class="{{isLandscape ? 'container-landscape' : 'container'}}" data-weui-theme="{{theme}}">
-  <!-- 竖屏模式 -->
-  <block wx:if="{{!isLandscape}}">
-    <!-- 计分板区域 -->
-    <view class="scoreboard" style="height: 906rpx; display: flex; box-sizing: border-box; width: 707rpx; position: relative; left: 0rpx; top: 0rpx">
-      <!-- 左边球员 -->
-      <view class="player-section" style="height: 780rpx; display: flex; box-sizing: border-box">
-        <view class="player-avatar">
-          <text>主</text>
-        </view>
-        <input class="player-name" type="text" model:value="{{player1.name}}" placeholder="主场选手" />
-        <text class="player-score">{{player1.score}}</text>
-        <view class="score-control">
-          <view class="control-btn add" bindtap="addScore" data-player="player1" style="height: 135rpx; display: flex; box-sizing: border-box">
-            <text>+</text>
-          </view>
-          <view class="control-btn minus" bindtap="minusScore" data-player="player1" style="height: 135rpx; display: flex; box-sizing: border-box">
-            <text>-</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- VS标志 -->
-      <view class="center-info">
-        <text class="vs-text" style="position: relative; left: 1rpx; top: 41rpx">VS</text>
-        <view class="center-content" style="width: 173rpx; height: 348rpx; display: flex; box-sizing: border-box">
-          <text class="total-games" style="position: relative; left: 0rpx; top: 119rpx; font-size: 32rpx">总局数</text>
-          <input style="position: relative; left: 0rpx; top: 112rpx; height: 89rpx; display: block; box-sizing: border-box; width: 160rpx; font-size: 64rpx" class="games-number" type="number" model:value="{{totalGames}}" bindinput="onTotalGamesChange" bindblur="onTotalGamesBlur" />
-          <view class="center-controls" style="height: 145rpx; display: flex; box-sizing: border-box">
-            <view class="control-btn" bindtap="switchScreen" style="height: 75rpx; display: flex; box-sizing: border-box; position: relative; left: 2rpx; top: 153rpx">旋转屏幕</view>
-            <view class="control-btn" bindtap="resetGame" style="height: 72rpx; display: flex; box-sizing: border-box; position: relative; left: 0rpx; top: 189rpx">重置</view>
-          </view>
-        </view>
-      </view>
-
-      <!-- 右边球员 -->
-      <view class="player-section" style="height: 780rpx; display: flex; box-sizing: border-box">
-        <view class="player-avatar">
-          <text>客</text>
-        </view>
-        <input class="player-name" type="text" model:value="{{player2.name}}" placeholder="客场选手" />
-        <text class="player-score">{{player2.score}}</text>
-        <view class="score-control">
-          <view class="control-btn add" bindtap="addScore" data-player="player2" style="height: 135rpx; display: flex; box-sizing: border-box">
-            <text>+</text>
-          </view>
-          <view class="control-btn minus" bindtap="minusScore" data-player="player2" style="height: 135rpx; display: flex; box-sizing: border-box">
-            <text>-</text>
-          </view>
-        </view>
+<view class="wide" wx:else style="padding-left:{{statusHeight + barHeight}}px">
+  <view class="wide-top">
+    <button bindtap="toggleWide"><image class="icon" src="/assets/icons/expand-w.png" />竖屏</button>
+    <view>{{rule}} · {{status || '第 ' + frame + ' 局'}}</view>
+    <button bindtap="undo" disabled="{{!canUndo}}"><image class="icon" src="/assets/icons/undo-w.png" />撤销</button>
+  </view>
+  <view class="wide-sides">
+    <view wx:for="{{players}}" wx:key="index" class="wide-side player-{{item.index}}">
+      <view class="wide-name"><image class="avatar" src="/assets/balls/{{item.ball}}.png" />{{item.name}}</view>
+      <button class="wide-number digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score">{{item.score}}</button>
+      <view class="score-controls">
+        <button class="subtract" disabled="{{!item.score}}" data-index="{{item.index}}" data-delta="-1" bindtap="score">−</button>
+        <button class="add" data-index="{{item.index}}" data-delta="1" bindtap="score">+1</button>
       </view>
     </view>
-
-    <!-- 广告区块 -->
-    <view class="ad-section">
-      <ad-custom unit-id="adunit-629a09d1f73c8161" bindload="adLoad" binderror="adError" bindclose="adClose" style="width: 100%; height: 120px;"></ad-custom>
-    </view>
-  </block>
-
-  <!-- 横屏模式 -->
-  <block wx:else>
-    <view class="landscape-scoreboard">
-      <!-- 上方选手 -->
-      <view class="landscape-player red">
-        <view class="landscape-content">
-          <view class="landscape-controls-vertical">
-            <view class="landscape-btn add" bindtap="addScore" data-player="player1">
-              <text class="rotated-text">+</text>
-            </view>
-            <view class="landscape-btn minus" bindtap="minusScore" data-player="player1">
-              <text class="rotated-text">-</text>
-            </view>
-          </view>
-          <text class="landscape-score">{{player1.score}}</text>
-        </view>
-      </view>
-
-      <!-- 下方选手 -->
-      <view class="landscape-player blue">
-        <view class="landscape-content">
-          <view class="landscape-controls-vertical">
-            <view class="landscape-btn add" bindtap="addScore" data-player="player2">
-              <text class="rotated-text">+</text>
-            </view>
-            <view class="landscape-btn minus" bindtap="minusScore" data-player="player2">
-              <text class="rotated-text">-</text>
-            </view>
-          </view>
-          <text class="landscape-score">{{player2.score}}</text>
-        </view>
-      </view>
-
-      <!-- 切换回竖屏按钮 -->
-      <view class="switch-to-portrait" bindtap="switchScreen">
-        <text>切换竖屏</text>
-      </view>
-    </view>
-  </block>
+  </view>
+</view>
+<include src="../../ui/panels.wxml" />
 </view>

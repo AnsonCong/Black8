@@ -1,86 +1,56 @@
-  <!-- 顶部标题区域 -->
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen {{panel ? 'covered' : ''}}">
+  <include src="../../ui/header.wxml" />
+  <view class="heading">
+    <text class="title">三人分球</text>
+    <button wx:if="{{dealt}}" class="capsule" bindtap="resetBalls"><image class="icon" src="/assets/icons/end.png" />结束</button>
+    <text wx:else class="muted">1 至 15 号球</text>
+  </view>
+  <view class="table deal-intro" wx:if="{{!dealt}}">
+    <include src="../../ui/felt.wxml" />
+    <view class="intro-text">一人五颗<view>随机分配，球号不重复</view></view>
+    <image class="rack-art" src="/assets/rack.png" mode="aspectFit" />
+  </view>
+  <view class="privacy" wx:else>
+    <image class="icon" src="/assets/icons/lock.png" />
+    <text>长按查看，松手隐藏</text>
+    <text class="seen-count">{{seenCount}} / 3 已看</text>
+  </view>
 
-
-<view class="container">
-  <view class="page" data-weui-theme="{{theme}}">
-    <view class="index">
-      <view class="index-bd">
-        <view class="content">
-          <view class="player-section">
-            <view class="player-info">
-              <view class="player-name-container" bindtap="editPlayerName" data-index="1">
-                <text class="player-name" wx:if="{{!player1Editing}}">{{player1Name || '球友1'}}</text>
-                <input class="player-name-input" 
-                       wx:if="{{player1Editing}}" 
-                       value="{{player1Name}}" 
-                       focus="{{player1Editing}}"
-                       bindblur="savePlayerName"
-                       bindconfirm="savePlayerName"
-                       data-index="1"
-                       maxlength="8"/>
-              </view>
-              <view class="player-balls">
-                <view class="ball-list" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchmove="onTouchMove" bindtouchcancel="onTouchCancel" data-index="1">
-                  <text wx:for="{{player1Balls}}" wx:key="*this" class="ball {{!player1Show ? 'ball-hidden' : ''}}">{{player1Show ? item : '?'}}</text>
-                  <view class="mask" wx:if="{{!player1Show}}">
-                    <text class="mask-text">长按查看球号</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-          <view class="player-section">
-            <view class="player-info">
-              <view class="player-name-container" bindtap="editPlayerName" data-index="2">
-                <text class="player-name" wx:if="{{!player2Editing}}">{{player2Name || '球友2'}}</text>
-                <input class="player-name-input" 
-                       wx:if="{{player2Editing}}" 
-                       value="{{player2Name}}" 
-                       focus="{{player2Editing}}"
-                       bindblur="savePlayerName"
-                       bindconfirm="savePlayerName"
-                       data-index="2"
-                       maxlength="8"/>
-              </view>
-              <view class="player-balls">
-                <view class="ball-list" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchmove="onTouchMove" bindtouchcancel="onTouchCancel" data-index="2">
-                  <text wx:for="{{player2Balls}}" wx:key="*this" class="ball {{!player2Show ? 'ball-hidden' : ''}}">{{player2Show ? item : '?'}}</text>
-                  <view class="mask" wx:if="{{!player2Show}}">
-                    <text class="mask-text">长按查看球号</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-          <view class="player-section">
-            <view class="player-info">
-              <view class="player-name-container" bindtap="editPlayerName" data-index="3">
-                <text class="player-name" wx:if="{{!player3Editing}}">{{player3Name || '球友3'}}</text>
-                <input class="player-name-input"
-                       wx:if="{{player3Editing}}"
-                       value="{{player3Name}}"
-                       focus="{{player3Editing}}"
-                       bindblur="savePlayerName"
-                       bindconfirm="savePlayerName"
-                       data-index="3"
-                       maxlength="8"/>
-              </view>
-              <view class="player-balls">
-                <view class="ball-list" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd" bindtouchmove="onTouchMove" bindtouchcancel="onTouchCancel" data-index="3">
-                  <text wx:for="{{player3Balls}}" wx:key="*this" class="ball {{!player3Show ? 'ball-hidden' : ''}}">{{player3Show ? item : '?'}}</text>
-                  <view class="mask" wx:if="{{!player3Show}}">
-                    <text class="mask-text">长按查看球号</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-          <view class="button-section-outer">
-            <button class="action-button distribute" bindtap="distributeBalls">分球</button>
-            <button class="action-button reset" bindtap="resetBalls">重置</button>
-          </view>
-        </view>
+  <view class="card roster" wx:if="{{!dealt}}">
+    <view class="roster-row" wx:for="{{names}}" wx:key="index">
+      <image class="avatar" src="/assets/balls/{{index + 1}}.png" />
+      <button class="edit-player" bindtap="editName" data-index="{{index}}">
+        <text class="truncate">{{item}}</text><image class="icon" src="/assets/icons/edit.png" />
+      </button>
+    </view>
+  </view>
+  <view class="hand-list" wx:else>
+    <view class="card hand" wx:for="{{names}}" wx:key="index">
+      <view class="between">
+        <button class="edit-player" bindtap="editName" data-index="{{index}}">
+          <text class="truncate">{{item}}</text><image class="pencil" src="/assets/icons/edit.png" />
+        </button>
+        <text class="seen {{seen[index] ? 'viewed' : ''}}">{{seen[index] ? '已查看' : '未查看'}}</text>
+      </view>
+      <view class="touch-area" data-index="{{index}}" bindtouchstart="onTouchStart" bindtouchmove="hideHand"
+        bindtouchend="hideHand" bindtouchcancel="hideHand" aria-role="button" aria-label="长按查看{{item}}的球号">
+        <block wx:if="{{revealed === index}}">
+          <image class="revealed-ball" wx:for="{{visibleBalls}}" wx:key="*this" wx:for-item="number" src="/assets/balls/{{number}}.png" />
+        </block>
+        <view wx:else class="covered-hand"><image class="icon" src="/assets/icons/lock.png" />长按看球号</view>
       </view>
     </view>
   </view>
+  <button class="{{dealt ? 'secondary' : 'primary'}}" bindtap="distributeBalls">
+    <image class="icon" src="{{dealt ? '/assets/icons/shuffle.png' : '/assets/icons/shuffle-w.png'}}" />{{dealt ? '重新分球' : '随机分球'}}
+  </button>
+  <view class="hint deal-tip">{{dealt ? '查看后松开手指，再把手机交给下一位球友。' : '分好后，三位球友依次长按查看自己的球号。'}}</view>
+  <block wx:if="{{ready && !dealt}}"><include src="../../ui/ad.wxml" /></block>
+</view>
+<view wx:if="{{panel}}" class="scrim" bindtap="closePanel" catchtouchmove="preventMove"></view>
+<view wx:if="{{panel}}" class="sheet">
+  <button class="close" bindtap="closePanel" aria-label="关闭"><image src="/assets/icons/close.png" class="icon" /></button>
+  <include src="../../ui/name.wxml" />
+</view>
 </view>

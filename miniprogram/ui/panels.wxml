@@ -1,0 +1,82 @@
+<view wx:if="{{panel}}" class="scrim" bindtap="closePanel" catchtouchmove="preventMove"></view>
+<view wx:if="{{panel}}" class="sheet">
+  <button class="close" bindtap="closePanel" aria-label="关闭"><image src="/assets/icons/close.png" class="icon" /></button>
+  <include src="./name.wxml" />
+
+  <block wx:if="{{panel === 'settings'}}">
+    <view class="sheet-title">对局设置</view>
+    <view class="sheet-body">
+      <block wx:if="{{mode === 'eight'}}">
+        <view class="field-title">抢几胜<text class="field-tip">调整赛制保留当前比分</text></view>
+        <view class="segments">
+          <button wx:for="{{presets}}" wx:key="*this" class="choice {{draft.target === item ? 'chosen' : ''}}" data-field="target" data-value="{{item}}" bindtap="setChoice">{{item ? '抢 ' + item : '自由'}}</button>
+        </view>
+        <view class="field-line">
+          <text>自定义目标胜局</text>
+          <input class="number-input" type="number" maxlength="2" placeholder="1～99" value="{{draft.target || ''}}" bindinput="typeTarget" />
+        </view>
+        <view class="field-title">开球方式</view>
+        <view class="segments">
+          <button wx:for="{{breakRules}}" wx:key="*this" class="choice {{draft.rule === index ? 'chosen' : ''}}" data-field="rule" data-value="{{index}}" bindtap="setChoice">{{item}}</button>
+        </view>
+        <block wx:if="{{!board.racks.length}}">
+          <view class="field-title">首局开球</view>
+          <view class="segments">
+            <button wx:for="{{names}}" wx:key="index" class="choice {{draft.first === index ? 'chosen' : ''}}" data-field="first" data-value="{{index}}" bindtap="setChoice"><text class="truncate">{{item}}</text></button>
+          </view>
+        </block>
+      </block>
+      <block wx:elif="{{mode === 'nine'}}">
+        <view class="field-title">球友人数<text wx:if="{{count}}" class="field-tip">人数和记分方式已锁定至本场结束</text></view>
+        <view class="segments">
+          <button wx:for="{{sizes}}" wx:key="*this" class="choice {{draft.names.length === item ? 'chosen' : ''}}" bindtap="changeSize" disabled="{{count > 0}}" data-value="{{item}}">{{item}} 人</button>
+        </view>
+        <view class="field-title">记分方式</view>
+        <view class="segments">
+          <button class="choice {{!draft.linked ? 'chosen' : ''}}" disabled="{{count > 0}}" data-field="linked" data-value="{{false}}" bindtap="setChoice">独立记分</button>
+          <button class="choice {{draft.linked ? 'chosen' : ''}}" disabled="{{count > 0}}" data-field="linked" data-value="{{true}}" bindtap="setChoice">联动记分</button>
+        </view>
+        <view class="hint">{{draft.linked ? '按 +1，所选球友得 ' + (draft.names.length - 1) + ' 分，其他人各扣 1 分。减分时相反。' : '每次只给选中的球友加减分，允许负分。'}}</view>
+        <view class="field-line">自定义加分键<input class="number-input" type="number" maxlength="3" value="{{draft.plus}}" bindinput="typeStep" data-field="plus" /></view>
+        <view class="field-line">自定义减分键<input class="number-input" type="number" maxlength="3" value="{{draft.minus}}" bindinput="typeStep" data-field="minus" /></view>
+      </block>
+      <block wx:else>
+        <view class="field-title">初始红球数<text wx:if="{{count}}" class="field-tip">开球后锁定</text></view>
+        <view class="segments">
+          <button wx:for="{{redOptions}}" wx:key="*this" class="choice {{draft.reds === item ? 'chosen' : ''}}" disabled="{{count > 0}}" data-field="reds" data-value="{{item}}" bindtap="setChoice">{{item}} 颗</button>
+        </view>
+        <view class="hint">红球和彩球交替计分，最后一颗红球后仍可任选一次彩球，再从黄球开始清彩。罚分自动记给对手并换人。</view>
+      </block>
+      <view class="pref-list">
+        <view class="field-line">记分时保持亮屏<switch color="#00805a" checked="{{draftPrefs.awake}}" data-field="awake" bindchange="setPreference" /></view>
+        <view class="field-line">轻触震动<switch color="#00805a" checked="{{draftPrefs.haptics}}" data-field="haptics" bindchange="setPreference" /></view>
+      </view>
+    </view>
+    <button class="primary" bindtap="saveSettings">保存设置</button>
+  </block>
+
+  <block wx:if="{{panel === 'log'}}">
+    <view class="sheet-title">本场明细</view>
+    <view class="sheet-body">
+      <view class="hint" wx:if="{{count > log.length}}">显示最近 {{log.length}} 步</view>
+      <include src="./log.wxml" />
+    </view>
+    <button class="primary" bindtap="undo" disabled="{{!canUndo}}">撤销上一步</button>
+  </block>
+
+  <block wx:if="{{panel === 'finish'}}">
+    <view class="sheet-title">{{over ? '比赛结束' : '确认结算'}}</view>
+    <view class="sheet-body">
+      <view class="result-title">{{result}}</view>
+      <view class="finish-row" wx:for="{{players}}" wx:key="index">
+        <image class="avatar" src="/assets/balls/{{item.ball}}.png" />
+        <text class="log-text">{{item.name}}</text><text wx:if="{{mode === 'snooker'}}" class="muted">最高单杆 {{board.best[item.index]}}</text>
+        <text class="finish-score">{{item.score}}</text>
+      </view>
+      <view class="summary-line">{{title}} · {{rule}} · {{clock}}</view>
+    </view>
+    <button class="primary" bindtap="saveResult">保存战绩，查看战报</button>
+    <button class="secondary" wx:if="{{over}}" bindtap="undo">撤销最后一步</button>
+    <button class="secondary" wx:else bindtap="closePanel">继续记分</button>
+  </block>
+</view>

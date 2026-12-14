@@ -1,0 +1,6 @@
+<block wx:if="{{panel === 'name'}}">
+  <view class="sheet-title">修改球友名称</view>
+  <input class="name-input" value="{{draftName}}" maxlength="8" placeholder="最多 8 个字"
+    focus="{{true}}" confirm-type="done" cursor-spacing="90" bindinput="typeName" bindconfirm="saveName" />
+  <button class="primary" bindtap="saveName">保存</button>
+</block>

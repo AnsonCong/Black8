@@ -1,0 +1,6 @@
+<image class="felt" src="/assets/felt.jpg" mode="scaleToFill" />
+<view class="rail">
+  <view class="pocket tl"></view><view class="pocket tr"></view>
+  <view class="pocket bl"></view><view class="pocket br"></view>
+  <view class="diamond top"></view><view class="diamond bottom"></view>
+</view>

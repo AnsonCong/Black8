@@ -3,43 +3,52 @@
     "page/chinese8ball/index",
     "page/chase9ball/index",
     "page/snooker/index",
-    "page/ballDivide/index"
+    "page/ballDivide/index",
+    "page/history/index",
+    "page/result/index"
   ],
   "window": {
+    "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "Black Eight",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#ffffff"
+    "navigationBarTitleText": "Black8 台球记分",
+    "navigationBarBackgroundColor": "#f5f6f2",
+    "backgroundColor": "#f5f6f2"
   },
   "tabBar": {
-    "color": "#7A7E83",
-    "selectedColor": "#3cc51f",
-    "borderStyle": "black",
+    "color": "#74817b",
+    "selectedColor": "#007653",
+    "borderStyle": "white",
     "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "page/chinese8ball/index",
-        "iconPath": "image/snooker.png",
-        "selectedIconPath": "image/snooker.png",
-        "text": "记分"
+        "iconPath": "assets/tabs/eight.png",
+        "selectedIconPath": "assets/tabs/eight-on.png",
+        "text": "八球"
       },
       {
         "pagePath": "page/chase9ball/index",
-        "iconPath": "image/billiard.png",
-        "selectedIconPath": "image/billiard.png",
+        "iconPath": "assets/tabs/nine.png",
+        "selectedIconPath": "assets/tabs/nine-on.png",
         "text": "追分"
       },
       {
         "pagePath": "page/snooker/index",
-        "iconPath": "image/billiard-2.png",
-        "selectedIconPath": "image/billiard-2.png",
+        "iconPath": "assets/tabs/snooker.png",
+        "selectedIconPath": "assets/tabs/snooker-on.png",
         "text": "斯诺克"
       },
       {
         "pagePath": "page/ballDivide/index",
-        "iconPath": "image/billiard-1.png",
-        "selectedIconPath": "image/billiard-1.png",
+        "iconPath": "assets/tabs/draw.png",
+        "selectedIconPath": "assets/tabs/draw-on.png",
         "text": "分球"
+      },
+      {
+        "pagePath": "page/history/index",
+        "iconPath": "assets/tabs/history.png",
+        "selectedIconPath": "assets/tabs/history-on.png",
+        "text": "战绩"
       }
     ]
   },

@@ -1,0 +1,7 @@
+<view class="toolbar">
+  <button class="tool" disabled="{{!canUndo}}" bindtap="undo"><image class="icon" src="/assets/icons/undo.png" />撤销</button>
+  <button class="tool" wx:if="{{mode === 'eight'}}" bindtap="flip"><image class="icon" src="/assets/icons/swap.png" />换边</button>
+  <button class="tool" wx:else bindtap="openLog" disabled="{{!canUndo}}"><image class="icon" src="/assets/icons/list.png" />明细</button>
+  <button class="tool" disabled="{{!started && !count}}" bindtap="reset"><image class="icon" src="/assets/icons/reset.png" />重置</button>
+  <button class="tool" disabled="{{!count}}" bindtap="finish"><image class="icon" src="/assets/icons/end.png" />结算</button>
+</view>

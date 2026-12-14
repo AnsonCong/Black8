@@ -1,0 +1,56 @@
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen result-screen">
+  <include src="../../ui/header.wxml" />
+  <view class="heading">
+    <text class="title">本场战报</text>
+    <button class="capsule" wx:if="{{info}}" bindtap="preview" disabled="{{generating}}"><image class="icon" src="/assets/icons/download.png" />查看大图</button>
+  </view>
+
+  <block wx:if="{{info}}">
+    <view class="report" bindtap="preview" aria-label="{{info.title}}，{{info.outcome}}，{{info.scores}}">
+      <image class="poster" wx:if="{{posterPath}}" src="{{posterPath}}" mode="aspectFit" />
+      <view class="table report-fallback" wx:else>
+        <include src="../../ui/felt.wxml" />
+        <view class="report-rule">{{info.title}} · {{info.rule}}</view>
+        <view class="outcome">{{info.outcome}}</view>
+        <view class="result-player" wx:for="{{players}}" wx:key="index">
+          <text class="truncate">{{item.name}}</text>
+          <text class="player-stat">{{item.stat}}</text>
+          <text class="result-score">{{item.score}}</text>
+        </view>
+        <view class="report-stamp">{{info.date}} · {{info.time}}</view>
+      </view>
+    </view>
+    <view class="result-actions">
+      <button class="primary" open-type="share"><image src="/assets/icons/share-w.png" class="icon" />分享战报</button>
+      <button class="secondary" bindtap="rematch"><image src="/assets/icons/reset.png" class="icon" />再来一场</button>
+    </view>
+    <view class="hint share-note">长按大图可保存，分享卡片会带上球友名称和比分。</view>
+    <include src="../../ui/split.wxml" />
+    <view wx:if="{{rivalry}}" class="card rivalry">
+      <view class="between"><text class="card-heading">双方交手</text><text class="muted">同名同玩法 · 共 {{rivalry.total}} 场</text></view>
+      <view class="between rival-scores">
+        <view class="truncate">{{players[0].name}} · {{rivalry.wins[0]}} 胜</view>
+        <text class="muted">{{rivalry.draws}} 平</text>
+        <view class="truncate">{{players[1].name}} · {{rivalry.wins[1]}} 胜</view>
+      </view>
+    </view>
+
+    <view class="card log" wx:if="{{log.length}}">
+      <view class="between">
+        <text class="card-heading">记分明细</text>
+        <text class="muted">{{count > log.length ? '最近 ' + log.length + ' 步' : '共 ' + count + ' 步'}}</text>
+      </view>
+      <include src="../../ui/log.wxml" />
+      <button wx:if="{{log.length > 4}}" class="toggle-log" bindtap="toggleLog">{{expanded ? '收起明细' : '展开明细'}}</button>
+    </view>
+    <button class="remove" bindtap="remove">删除本场战绩</button>
+    <include src="../../ui/ad.wxml" />
+  </block>
+  <view class="card" wx:else>
+    <view class="hint">本机没有这场对局的记录。</view>
+    <button class="secondary" bindtap="back">返回</button>
+  </view>
+</view>
+<canvas type="2d" id="poster" class="offscreen" />
+</view>

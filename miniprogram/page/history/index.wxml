@@ -1,0 +1,61 @@
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen">
+  <include src="../../ui/header.wxml" />
+  <view class="heading">
+    <text class="title">我的战绩</text>
+    <button class="capsule" open-type="share"><image src="/assets/icons/share.png" class="icon" />分享小程序</button>
+  </view>
+  <view class="table overview">
+    <include src="../../ui/felt.wxml" />
+    <view class="stat"><view>{{stats.matches}}</view>已完成</view>
+    <view class="stat"><view class="total-time">{{stats.time}}</view>累计时长</view>
+    <view class="stat"><view>{{stats.best || '—'}}</view>斯诺克最高单杆</view>
+  </view>
+  <block wx:if="{{active.length}}">
+    <view class="section-title">待继续</view>
+    <view class="card resume-list">
+      <button wx:for="{{active}}" wx:key="mode" class="resume" bindtap="resume" data-mode="{{item.mode}}">
+        <view class="current-copy">
+          <view class="mode-name">{{item.title}}</view>
+          <view class="muted truncate">{{item.names}}</view>
+        </view>
+        <text class="active-score truncate">{{item.scores}}</text>
+        <text class="resume-action">{{item.done ? '结算' : '继续'}}</text>
+        <image src="/assets/icons/next.png" class="tiny" />
+      </button>
+    </view>
+  </block>
+  <view class="section-title between">历史对局<text class="muted">仅保存在本机</text></view>
+  <view class="segments">
+    <button class="choice {{filter === item.code ? 'chosen' : ''}}" wx:for="{{filters}}" wx:key="code" bindtap="changeFilter" data-code="{{item.code}}">{{item.name}}</button>
+  </view>
+
+  <view class="empty" wx:if="{{!rows.length}}">
+    <image class="empty-art" src="/assets/empty.png" mode="aspectFit" />
+    <view class="card-heading">{{stats.matches ? '还没有这项战绩' : '还没有战绩'}}</view>
+    <view class="hint">比赛结束后点「结算」，就能在这里回看。</view>
+    <button class="first" bindtap="resume" data-mode="{{filter === 'all' ? 'eight' : filter}}">去记分</button>
+  </view>
+  <block wx:else>
+    <button wx:for="{{rows}}" wx:key="id" class="card history-row" bindtap="viewResult" data-id="{{item.id}}">
+      <view class="between">
+        <view class="mode-name">{{item.title}}</view>
+        <view class="muted">{{item.date}}</view>
+      </view>
+      <view class="between history-main">
+        <view class="score-line truncate">{{item.scores}}</view>
+        <image class="icon" src="/assets/icons/next.png" />
+      </view>
+      <view class="between">
+        <view class="muted truncate">{{item.names}}</view><text class="muted time">{{item.time}}</text>
+      </view>
+    </button>
+    <button wx:if="{{more}}" class="more" bindtap="loadMore">查看更多</button>
+    <view class="history-footer">
+      <view class="muted">本机保留最近 {{limit}} 场</view>
+      <button bindtap="clearAll" class="clear">清空全部</button>
+    </view>
+  </block>
+  <include src="../../ui/ad.wxml" />
+</view>
+</view>

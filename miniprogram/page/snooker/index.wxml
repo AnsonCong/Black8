@@ -1,104 +1,81 @@
-<!-- 自定义导航栏 -->
-<view class="custom-nav-bar">
-  <view class="nav-bar-content">
-    <text class="nav-bar-title">🎱 斯诺克记分</text>
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen {{panel ? 'covered' : ''}}">
+  <include src="../../ui/header.wxml" />
+  <include src="../../ui/match-heading.wxml" />
+  <view class="table snooker-table">
+    <include src="../../ui/felt.wxml" />
+    <view class="table-top">
+      <view class="live"><view class="live-dot"></view>{{board.respot ? '重置黑球' : rule}}</view>
+      <view class="difference">{{overtake ? '超分 ' + overtake : '分差 ' + difference}}</view>
+      <include src="../../ui/clock.wxml" />
+    </view>
+    <view class="duel">
+      <view class="side {{item.active ? 'at-table' : ''}}" wx:for="{{players}}" wx:key="index">
+        <button class="player-name" bindtap="editName" data-index="{{item.index}}">
+          <view class="turn-dot" wx:if="{{item.active}}"></view>
+          <text class="truncate">{{item.name}}</text><image class="pencil" src="/assets/icons/edit-w.png" />
+        </button>
+        <view class="big-score digits-{{item.length}}">{{item.score}}</view>
+        <button class="choose-start" wx:if="{{turn < 0}}" bindtap="strike" data-type="start" data-value="{{item.index}}">{{board.respot ? '选择先打' : '由我开球'}}</button>
+        <view class="best" wx:else>最高单杆 {{board.best[item.index]}}</view>
+      </view>
+      <view class="colon"><view></view><view></view></view>
+    </view>
+    <view class="table-stats">
+      <view>单杆 <text>{{board.run}}</text></view>
+      <view>台面分 <text>{{remaining}}</text></view>
+      <view>剩余红球 <text>{{board.reds}}</text></view>
+    </view>
   </view>
+
+  <block wx:if="{{turn < 0}}">
+    <view class="card preparation" wx:if="{{!board.respot}}">
+      <view class="card-heading">红球数量</view>
+      <view class="segments">
+        <button wx:for="{{redOptions}}" wx:key="*this" class="choice {{config.reds === item ? 'chosen' : ''}}" data-value="{{item}}" bindtap="changeReds">{{item}} 颗</button>
+      </view>
+      <view class="color-line">
+        <image wx:for="{{balls}}" wx:key="n" src="/assets/balls/s{{item.n}}.png" />
+      </view>
+      <view class="hint">选一位球友开球，记分时会提示下一颗目标球。</view>
+    </view>
+    <view class="card preparation" wx:else>双方同分，黑球重置。抽签后选择先出杆的球友。</view>
+  </block>
+  <block wx:elif="{{!over}}">
+    <view class="card scoring">
+      <view class="between">
+        <view class="up-next"><text class="truncate">{{names[turn]}}</text><text class="next-ball">{{nextBall}}</text></view>
+        <button class="change-player" data-type="switch" bindtap="strike"><image class="icon" src="/assets/icons/swap-w.png" />换人</button>
+      </view>
+      <view class="ball-keys">
+        <button wx:for="{{balls}}" wx:key="n" class="ball-key" disabled="{{!item.enabled}}" data-type="pot" data-value="{{item.n}}" bindtap="strike" aria-label="{{item.name}}球 {{item.n}} 分">
+          <image src="/assets/balls/s{{item.n}}.png" /><text>+{{item.n}}</text>
+        </button>
+      </view>
+      <view class="foul-keys">
+        <view class="foul-caption">犯规<text>对手加分</text></view>
+        <button class="foul-key" wx:for="{{fouls}}" wx:key="*this" disabled="{{item < board.on}}" data-type="foul" data-value="{{item}}" bindtap="strike">+{{item}}</button>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{count}}"><include src="../../ui/toolbar.wxml" /></block>
+
+  <view class="special" wx:if="{{extraRed || afterFoul}}">
+    <button wx:if="{{extraRed}}" class="extra" bindtap="strike" data-type="extraRed">同一杆多进一颗红球 +1</button>
+    <block wx:if="{{afterFoul}}">
+      <button class="extra" bindtap="strike" data-type="free">自由球入袋 +{{board.on}}</button>
+      <button class="extra" bindtap="strike" data-type="replay">犯规方原位重打</button>
+    </block>
+  </view>
+  <view class="card adjustment" wx:if="{{turn >= 0 && !over}}">
+    <text>校正台面红球</text>
+    <view class="row">
+      <button bindtap="strike" data-type="reds" data-value="-1" disabled="{{!board.reds || board.on > 2}}" aria-label="减少一颗红球">−</button>
+      <text>{{board.reds}}</text>
+      <button bindtap="strike" data-type="reds" data-value="1" disabled="{{board.reds >= config.reds || board.on > 2}}" aria-label="增加一颗红球">+</button>
+    </view>
+  </view>
+  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
 </view>
-
-<view class="container">
-  <!-- 红球计数器（开球后显示） -->
-  <view class="red-balls-section" wx:if="{{gameStarted}}">
-    <text class="section-title">剩余红球</text>
-    <view class="red-balls-control">
-      <view class="red-btn minus" bindtap="minusRedBall">-</view>
-      <view class="red-count">
-        <text class="red-number">{{redBalls}}</text>
-        <text class="red-total">/15</text>
-      </view>
-      <view class="red-btn add" bindtap="addRedBall">+</view>
-    </view>
-  </view>
-
-  <!-- 选手区域（左右布局） -->
-  <view class="players-section {{gameStarted ? '' : 'pre-game'}}">
-    <!-- 选手1 -->
-    <view class="player-card {{currentPlayer === 1 ? 'active' : ''}} {{gameStarted ? '' : 'selectable'}}" bindtap="selectFirstPlayer" data-player="1">
-      <view class="player-header">
-        <text class="player-avatar">{{player1.avatar}}</text>
-        <view class="player-name-box" catch:tap="preventSelect">
-          <input class="name-input" value="{{player1.name}}" data-player="1"
-                 bindblur="savePlayerName" placeholder="选手1" catch:tap="preventSelect"/>
-        </view>
-      </view>
-      <view class="score-display">
-        <text class="score-number">{{player1.score}}</text>
-      </view>
-      <text class="current-tag" wx:if="{{gameStarted && currentPlayer === 1}}">当前击球</text>
-      <text class="select-tag" wx:if="{{!gameStarted}}">点击选择开球方</text>
-    </view>
-
-    <!-- 选手2 -->
-    <view class="player-card {{currentPlayer === 2 ? 'active' : ''}} {{gameStarted ? '' : 'selectable'}}" bindtap="selectFirstPlayer" data-player="2">
-      <view class="player-header">
-        <text class="player-avatar">{{player2.avatar}}</text>
-        <view class="player-name-box" catch:tap="preventSelect">
-          <input class="name-input" value="{{player2.name}}" data-player="2"
-                 bindblur="savePlayerName" placeholder="选手2" catch:tap="preventSelect"/>
-        </view>
-      </view>
-      <view class="score-display">
-        <text class="score-number">{{player2.score}}</text>
-      </view>
-      <text class="current-tag" wx:if="{{gameStarted && currentPlayer === 2}}">当前击球</text>
-      <text class="select-tag" wx:if="{{!gameStarted}}">点击选择开球方</text>
-    </view>
-  </view>
-
-  <!-- 广告区域（开球前显示） -->
-  <view class="ad-section" wx:if="{{!gameStarted}}">
-    <ad-custom unit-id="adunit-e43292f9ab96bd64" bindload="adLoad" binderror="adError" bindclose="adClose" style="width: 100%; height: 120px;"></ad-custom>
-  </view>
-
-  <!-- 轮换和重置按钮（中间区域） -->
-  <view class="center-actions" wx:if="{{gameStarted}}">
-    <view class="center-btn switch-btn-center" bindtap="switchPlayer">
-      <text class="center-btn-icon">⇄</text>
-      <text class="center-btn-text">轮换选手</text>
-    </view>
-    <view class="center-btn reset-btn-center" bindtap="confirmReset">
-      <text class="center-btn-icon">↺</text>
-      <text class="center-btn-text">重置比赛</text>
-    </view>
-  </view>
-
-  <!-- 公共操作区 -->
-  <view class="action-section" wx:if="{{gameStarted}}">
-    <view class="action-title">当前选手: {{currentPlayer === 1 ? player1.name : player2.name}}</view>
-
-    <!-- 红球按钮 -->
-    <view class="ball-btn red-ball-btn" bindtap="potRed">
-      <text>红 +1</text>
-    </view>
-
-    <!-- 彩球按钮区 -->
-    <view class="color-balls">
-      <view wx:for="{{colors}}" wx:key="value" class="color-btn"
-            style="background: {{item.color}}; color: {{item.value >= 5 ? '#fff' : '#333'}}"
-            bindtap="potColor" data-value="{{item.value}}">
-        <text>{{item.name}}</text>
-        <text class="color-value">+{{item.value}}</text>
-      </view>
-    </view>
-
-    <!-- 犯规区和操作按钮 -->
-    <view class="foul-section">
-      <text class="foul-title">犯规罚分（给对手+分）</text>
-      <view class="foul-buttons">
-        <view wx:for="{{fouls}}" wx:key="*this" class="foul-btn" bindtap="foul" data-points="{{item}}">
-          <text>+{{item}}</text>
-        </view>
-      </view>
-    </view>
-
-  </view>
+<include src="../../ui/panels.wxml" />
 </view>

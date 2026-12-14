@@ -1,0 +1,10 @@
+<block wx:for="{{log}}" wx:key="num">
+  <view class="log-row" wx:if="{{panel === 'log' || expanded || index < 4}}">
+    <text class="log-num">{{item.num}}</text>
+    <view class="log-text">
+      <text>{{item.text}}</text>
+      <view class="log-score" wx:if="{{item.scores}}">{{item.scores}}</view>
+    </view>
+    <text class="muted">{{item.time}}</text>
+  </view>
+</block>

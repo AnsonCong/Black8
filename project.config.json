@@ -1,10 +1,87 @@
 {
     "description": "项目配置文件。",
     "miniprogramRoot": "miniprogram/",
-    "cloudfunctionRoot": "cloudfunctions/",
     "packOptions": {
-        "ignore": [],
-        "include": []
+        "ignore": [
+            {
+                "value": "common",
+                "type": "folder"
+            },
+            {
+                "value": "miniprogram_npm",
+                "type": "folder"
+            },
+            {
+                "value": "packageAPI",
+                "type": "folder"
+            },
+            {
+                "value": "packageCloud",
+                "type": "folder"
+            },
+            {
+                "value": "packageExtend",
+                "type": "folder"
+            },
+            {
+                "value": "page/common",
+                "type": "folder"
+            },
+            {
+                "value": "page/cloud",
+                "type": "folder"
+            },
+            {
+                "value": "page/login",
+                "type": "folder"
+            },
+            {
+                "value": "page/chinese8ball/resources",
+                "type": "folder"
+            },
+            {
+                "value": "page/chase9ball/components",
+                "type": "folder"
+            },
+            {
+                "value": "page/chase9ball/resources",
+                "type": "folder"
+            },
+            {
+                "value": "page/ballDivide/images",
+                "type": "folder"
+            },
+            {
+                "value": "page/ballDivide/base",
+                "type": "folder"
+            },
+            {
+                "value": "image",
+                "type": "folder"
+            },
+            {
+                "value": "util",
+                "type": "folder"
+            },
+            {
+                "value": "config.js",
+                "type": "file"
+            },
+            {
+                "value": "package.json",
+                "type": "file"
+            },
+            {
+                "value": "package-lock.json",
+                "type": "file"
+            }
+        ],
+        "include": [
+            {
+                "type": "folder",
+                "value": "assets"
+            }
+        ]
     },
     "setting": {
         "urlCheck": true,
@@ -40,9 +117,9 @@
         "useStaticServer": true
     },
     "compileType": "miniprogram",
-    "libVersion": "2.21.4",
+    "libVersion": "3.16.2",
     "appid": "wxa7901cb497dce2cc",
-    "projectname": "%E5%B0%8F%E7%A8%8B%E5%BA%8F%E7%A4%BA%E4%BE%8B",
+    "projectname": "Black8",
     "simulatorType": "wechat",
     "simulatorPluginLibVersion": {},
     "condition": {},

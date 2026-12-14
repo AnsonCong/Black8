@@ -1,143 +1,55 @@
-<!-- 自定义导航栏 -->
-<view class="custom-nav-bar">
-  <view class="nav-bar-content">
-    <text class="nav-bar-title">🎯 9球追分助手</text>
+<view class="{{night ? 'night' : 'day'}}">
+<view class="screen {{panel ? 'covered' : ''}}">
+  <include src="../../ui/header.wxml" />
+  <include src="../../ui/match-heading.wxml" />
+
+  <view class="table nine-table">
+    <include src="../../ui/felt.wxml" />
+    <view class="table-top">
+      <button class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
+      <include src="../../ui/clock.wxml" />
+    </view>
+    <view class="lineup size-{{names.length}}">
+      <view wx:for="{{players}}" wx:key="index" class="contender {{item.active ? 'selected' : ''}}" bindtap="selectPlayer" data-index="{{item.index}}" aria-role="button" aria-label="选择{{item.name}}记分">
+        <button catchtap="editName" class="player-name" data-index="{{item.index}}">
+          <text class="truncate">{{item.name}}</text><image class="pencil" src="/assets/icons/edit-w.png" />
+        </button>
+        <view class="big-score len-{{item.length}}">{{item.score}}</view>
+        <view class="selection-mark" wx:if="{{item.active}}"></view>
+      </view>
+    </view>
   </view>
+  <view class="card keyboard">
+    <view class="between">
+      <view class="current truncate">给 <text>{{names[turn]}}</text> 记分</view>
+      <button class="detail-link" bindtap="openSettings">自定义分值<image class="tiny" src="/assets/icons/next.png" /></button>
+    </view>
+    <view class="keys plus">
+      <button wx:for="{{plusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{item}}">+{{item}}</button>
+    </view>
+    <view class="keys minus">
+      <button wx:for="{{minusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{-item}}">−{{item}}</button>
+    </view>
+    <view class="linked-note" wx:if="{{config.linked}}">按 +1，所选球友得 {{names.length - 1}} 分，其他人各扣 1 分</view>
+  </view>
+  <include src="../../ui/toolbar.wxml" />
+
+  <view class="card roster" wx:if="{{!count}}">
+    <text>球友人数</text>
+    <view class="segments">
+      <button wx:for="{{sizes}}" wx:key="*this" class="choice {{names.length === item ? 'chosen' : ''}}" bindtap="changeSize" data-value="{{item}}">{{item}} 人</button>
+    </view>
+  </view>
+  <view class="card latest" wx:else>
+    <view class="between">
+      <view class="card-heading">最近记分</view>
+      <text wx:if="{{leader >= 0}}" class="muted truncate">{{names[leader]}} 领先</text>
+    </view>
+    <view class="log-row" wx:for="{{recent}}" wx:key="num">
+      <text class="log-text">{{item.text}}</text><text class="muted">{{item.time}}</text>
+    </view>
+  </view>
+  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
 </view>
-
-<view class="container" style="height: 1345rpx; display: flex; box-sizing: border-box">
-  <!-- 追分功能区域 -->
-  <view class="chase-points-section" style="height: 1129rpx; display: flex; box-sizing: border-box">
-    <!-- 第一个区块（合并后的） -->
-    <view class="chase-block chase-block-large" style="height: 548rpx; display: block; box-sizing: border-box; width: 635rpx; position: relative; left: 0rpx; top: 0rpx">
-      <view class="players-container" data-count="{{players.length}}" style="height: 306rpx; display: flex; box-sizing: border-box">
-        <block wx:for="{{players}}" wx:key="id">
-          <view class="player-item {{selectedPlayerId === item.id ? 'selected' : ''}}" style="position: relative; left: 0rpx; top: 32rpx">
-            <view class="player-avatar"
-                  bindtap="{{isPlaying ? 'selectPlayer' : ''}}"
-                  data-id="{{item.id}}"
-                  data-index="{{index}}">
-              <text class="avatar-text">{{item.avatar || '🐱'}}</text>
-            </view>
-            <view class="player-name-container" bindtap="{{!isPlaying ? 'editPlayerName' : ''}}" data-index="{{index}}">
-              <text wx:if="{{!item.isEditing}}" class="player-name {{!isPlaying ? 'editable' : ''}}">{{item.name || '未命名'}}</text>
-              <input wx:if="{{item.isEditing}}" 
-                     class="player-name-input" 
-                     value="{{item.name}}" 
-                     focus="{{item.isEditing}}"
-                     bindblur="savePlayerName"
-                     bindconfirm="savePlayerName"
-                     data-index="{{index}}"
-                     maxlength="8"/>
-            </view>
-            <text class="player-score">{{item.score}}</text>
-            <!-- 选中指示器 -->
-            <view wx:if="{{selectedPlayerId === item.id && isPlaying}}" class="select-indicator"></view>
-          </view>
-          
-          <view class="vs-container" wx:if="{{index < players.length - 1}}">
-            <text class="vs-text">VS</text>
-          </view>
-        </block>
-      </view>
-
-      <!-- 分隔线 -->
-      <view class="divider"></view>
-
-      <!-- 比赛控制按钮 -->
-      <view class="match-controls" style="height: 114rpx; display: flex; box-sizing: border-box">
-        <button class="match-btn start-btn" bindtap="startMatch" wx:if="{{!isPlaying}}" style="position: relative; left: 9rpx; top: 13rpx">开始比赛</button>
-        <button class="match-btn end-btn" bindtap="endMatch" wx:if="{{isPlaying}}">结束比赛</button>
-        <button class="match-btn reset-btn" bindtap="resetScores" wx:if="{{!isPlaying}}" style="position: relative; left: 0rpx; top: 13rpx">重置分数</button>
-      </view>
-    </view>
-    
-    <!-- 第二个区块 -->
-    <view class="chase-block" style="position: relative; left: 0rpx; top: 0rpx; height: 297rpx; display: block; box-sizing: border-box">
-      <view class="score-controls">
-        <!-- 加分按钮行 -->
-        <view class="score-row add-score-row" style="position: relative; left: 0rpx; top: 0rpx">
-          <button class="score-btn add-btn" bindtap="addCustomScore" data-value="1">+1</button>
-          <button class="score-btn add-btn" bindtap="addCustomScore" data-value="2">+2</button>
-          <button class="score-btn add-btn" bindtap="addCustomScore" data-value="3">+3</button>
-          <button class="score-btn add-btn" bindtap="addCustomScore" data-value="4">+4</button>
-          <button class="score-btn add-btn" bindtap="addCustomScore" data-value="5">+5</button>
-          <view class="custom-score-btn">
-            <button wx:if="{{!isCustomAdd}}" 
-                    class="score-btn add-btn custom-edit-btn" 
-                    bindtap="addCustomScore"
-                    catchlongpress="showCustomAdd"
-                    data-value="{{customAddValue}}">
-              <text class="score-text">+{{customAddValue}}</text>
-              <text class="edit-hint">长按修改</text>
-            </button>
-            <view wx:if="{{isCustomAdd}}" class="custom-edit-container">
-              <input class="custom-score-input add" 
-                     type="number" 
-                     value="{{tempCustomAddValue}}"
-                     focus="{{isCustomAdd}}"
-                     bindinput="onCustomAddInput"/>
-              <view class="input-controls">
-                <button class="input-btn confirm-btn" bindtap="saveCustomAdd">确定</button>
-                <button class="input-btn cancel-btn" bindtap="cancelCustomAdd">取消</button>
-              </view>
-            </view>
-          </view>
-        </view>
-        
-        <!-- 减分按钮行 -->
-        <view class="score-row subtract-score-row" style="position: relative; left: 0rpx; top: 0rpx">
-          <button class="score-btn subtract-btn" bindtap="subtractCustomScore" data-value="1">-1</button>
-          <button class="score-btn subtract-btn" bindtap="subtractCustomScore" data-value="2">-2</button>
-          <button class="score-btn subtract-btn" bindtap="subtractCustomScore" data-value="3">-3</button>
-          <button class="score-btn subtract-btn" bindtap="subtractCustomScore" data-value="4">-4</button>
-          <button class="score-btn subtract-btn" bindtap="subtractCustomScore" data-value="5">-5</button>
-          <view class="custom-score-btn">
-            <button wx:if="{{!isCustomSubtract}}" 
-                    class="score-btn subtract-btn custom-edit-btn" 
-                    bindtap="subtractCustomScore"
-                    catchlongpress="showCustomSubtract"
-                    data-value="{{customSubtractValue}}">
-              <text class="score-text">-{{customSubtractValue}}</text>
-              <text class="edit-hint">长按修改</text>
-            </button>
-            <view wx:if="{{isCustomSubtract}}" class="custom-edit-container">
-              <input class="custom-score-input subtract" 
-                     type="number" 
-                     value="{{tempCustomSubtractValue}}"
-                     focus="{{isCustomSubtract}}"
-                     bindinput="onCustomSubtractInput"/>
-              <view class="input-controls">
-                <button class="input-btn confirm-btn" bindtap="saveCustomSubtract">确定</button>
-                <button class="input-btn cancel-btn" bindtap="cancelCustomSubtract">取消</button>
-              </view>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
-    
-    <!-- 第三个区块 -->
-    <view class="chase-block" style="width: 635rpx; height: 100rpx; display: block; box-sizing: border-box; position: relative; left: 0rpx; top: 0rpx">
-      <view class="player-controls" style="height: 126rpx; display: flex; box-sizing: border-box">
-        <button class="control-btn add-player-btn" bindtap="addPlayer" disabled="{{isPlaying}}" style="height: 80rpx; display: flex; box-sizing: border-box; left: 0rpx; top: 0rpx; position: relative">
-          <text class="add-icon">+</text>
-          <text>添加球友</text>
-        </button>
-        <button class="control-btn remove-player-btn" bindtap="removePlayer" disabled="{{isPlaying}}" style="height: 80rpx; display: flex; box-sizing: border-box; left: 2rpx; top: 0rpx; position: relative">
-          <text class="remove-icon">-</text>
-          <text>减少球友</text>
-        </button>
-      </view>
-    </view>
-
-  </view>
-
-  <!-- 插屏广告按钮 -->
-  <view class="support-section" style="width: 635rpx; margin-top: 20rpx;">
-    <button class="support-btn" bindtap="showInterstitialAd" style="height: 70rpx; display: flex; box-sizing: border-box;">
-      <text class="support-icon">❤️</text>
-      <text>点击观看广告支持作者</text>
-    </button>
-  </view>
+<include src="../../ui/panels.wxml" />
 </view>
