@@ -5,6 +5,58 @@ const rules = require('../miniprogram/lib/mahjong-data')
 const mj = require('../miniprogram/lib/mahjong')
 const view = require('../miniprogram/lib/room-view')
 
+function pokerEntry(page, room, check) {
+  function record(enabled, from, to) {
+    const controls = check(1, 0)
+    const choices = field => controls.filter(n => n.attr['data-field'] === field).map(n => n.attr['data-value'])
+    assert.deepEqual(choices('from'), from)
+    assert.deepEqual(choices('seat'), to)
+    assert.equal(controls.some(n => n.attr.bindtap === 'previewEntry'), false)
+    const button = controls.filter(n => n.attr.bindtap === 'submitEntry')
+    assert.equal(button.length, 1)
+    assert.equal(!!button[0].attr.disabled, !enabled)
+    const label = button[0].children.join('')
+    assert.match(label, /^记录/)
+    if (enabled && page.data.form.type === 'PAIR') assert.equal(label, '记录 10 分')
+  }
+  const points = tap({ cmd: 'points', value: 10 })
+  for (let mySeat = 1; mySeat <= 4; mySeat++) {
+    page.accept({ ...room, mySeat }, true)
+    const others = [1, 2, 3, 4].filter(n => n !== mySeat)
+    page.openEntry(tap({}))
+    record(false, [], others)
+    page.changeEntry(points)
+    record(false, [], others)
+    page.changeEntry(tap({ cmd: 'person', field: 'seat', value: others[0] }))
+    record(true, [], others)
+    page.setData({ busy: true })
+    record(false, [], others)
+    page.setData({ busy: false, unresolved: true })
+    record(false, [], others)
+    page.setData({ unresolved: false, connection: '重连中' })
+    record(false, [], others)
+    page.setData({ connection: '已同步' })
+  }
+  const seats = room.seats.map(p => ({ ...p, proxy: p.seat > 2 }))
+  page.accept({ ...room, seats }, true)
+  page.chooseSeat(tap({ seat: 1 }))
+  page.changeEntry(points)
+  record(false, [1, 3, 4], [1, 2, 3, 4])
+  page.changeEntry(tap({ cmd: 'person', field: 'from', value: 3 }))
+  record(true, [1, 3, 4], [1, 2, 3, 4])
+  page.accept({ ...room, mySeat: 2, seats }, true)
+  page.chooseSeat(tap({ seat: 4 }))
+  page.changeEntry(points)
+  record(true, [], [1, 3, 4])
+  page.accept({ ...room, style: 'HOST' }, true)
+  page.openEntry(tap({}))
+  page.changeEntry({ ...tap({ cmd: 'value', index: 0 }), detail: { value: '-10' } })
+  record(false, [], [])
+  page.changeEntry({ ...tap({ cmd: 'value', index: 1 }), detail: { value: '10' } })
+  record(true, [], [])
+  page.accept(room, true)
+}
+
 module.exports = function exercise(page, check) {
   for (const id of Object.keys(rules.meta)) {
     page.chooseVariant(tap({ id }))
@@ -127,9 +179,13 @@ module.exports = function exercise(page, check) {
         check(1, 0)
         page.back()
       }
+    } else if (game === 'POKER') {
+      pokerEntry(page, room, check)
     } else if (page.data.table.cards) {
       page.openEntry(tap({ type: 'PAIR', seat: 2 }))
-      check(1, 0)
+      const controls = check(1, 0)
+      assert.ok(controls.some(n => n.attr.bindtap === 'previewEntry'))
+      assert.ok(!controls.some(n => n.attr['data-field'] === 'from'))
       page.back()
       page.openEntry(tap({ type: 'VECTOR' }))
       check(1, 0)

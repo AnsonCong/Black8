@@ -23,6 +23,9 @@
 .end-match image { width:32rpx; height:32rpx; }
 .with-end .minor .z-text { min-height:74rpx; padding:8rpx 14rpx; }
 .z-row .next-step { flex:0 0 52%; }
+.z-row .record-points { flex:0 0 42%; }
+.pair-summary { display:flex; align-items:center; gap:10rpx; font-size:28rpx; font-weight:640; }
+.pair-arrow { flex:none; color:var(--green); }
 .entry-error { font-size:24rpx; color:var(--red); padding-right:6rpx; }
 .r-page .z-label { margin-top:28rpx; margin-bottom:15rpx; }
 .r-inline { color:var(--green); background:var(--soft); border-radius:24rpx; margin:22rpx 0; padding:21rpx 24rpx; line-height:1.65; font-size:25rpx; }

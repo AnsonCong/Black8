@@ -42,6 +42,17 @@
     </view>
   </block>
 </block>
+<view wx:elif="{{screen === 'entry' && room.game === 'POKER'}}" class="z-row">
+  <view class="z-fill">
+    <view wx:if="{{form.type === 'PAIR' && preview.fromLabel && preview.toLabel}}" class="pair-summary">
+      <text class="truncate">{{preview.fromLabel}}</text><text class="pair-arrow">→</text><text class="truncate">{{preview.toLabel}}</text>
+    </view>
+    <view wx:if="{{preview.error}}" class="{{form.type === 'PAIR' && form.points ? 'entry-error' : 'z-sub'}}">{{preview.error}}</view>
+    <view wx:elif="{{form.type === 'VECTOR'}}" class="z-strong">增减各 {{preview.total}} 分</view>
+  </view>
+  <button class="z-main record-points" bindtap="submitEntry" loading="{{busy}}"
+    disabled="{{!!preview.error || busy || unresolved || connection === '重连中'}}">记录{{form.type === 'PAIR' && !preview.error ? ' ' + preview.total + ' 分' : ''}}</button>
+</view>
 <view wx:elif="{{screen === 'entry'}}" class="z-row">
   <view class="z-fill">
     <view wx:if="{{preview.error}}" class="entry-error">{{preview.error}}</view>

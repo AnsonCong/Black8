@@ -78,11 +78,16 @@ function table(room) {
   const board = room.board || {}
   const locked = room.variant === 'battle' ? hands.won.length >= 3 :
     smart && room.variant !== 'river' ? hands.won.length > 0 : !!board.end || board.on === 8
+  // 联机各自记分只扣本人，房主还可以代没有登录的座位给分。
+  const payers = info.cards && !smart && room.style === 'SELF'
+    ? players.filter(p => !p.empty && (room.local || p.me || (host && p.proxy)))
+    : []
   const events = eventList(room, players)
   const last = events.find(e => e.handNo === room.handNo && e.detail.deltas && !e.reversed &&
     !['REVERSE', 'POOL_UNDO'].includes(e.type))
   const mySeat = players[room.mySeat - 1]
   let tip = room.style === 'HOST' ? '由房主统一填写各家分数' : '点对方记一笔，我减分，对方加分'
+  if (payers.length > 1) tip = room.local ? '点收分人，再选给分人和分数' : '点收分人，可从自己或代记位给分'
   if (smart) tip = host ? '点谁的座位，就给谁记胡牌' : '点自己的座位，记录胡牌'
   if (locked) tip = info.cards ? '本局已结束，房主可开下一局或结束对局' : '已达到结束条件，可撤回或生成战报'
   const snooker = ['自选彩球', '红球', '黄球', '绿球', '棕球', '蓝球', '粉球', '黑球', '本局结束']
@@ -90,7 +95,8 @@ function table(room) {
   const invite = room.invite
   return {
     duel: room.capacity === 2 && room.mySeat === 2 ? players.slice().reverse() : players,
-    ...info, host, smart, players, ranking, remaining, locked, desk, tip, events, last: last || null,
+    ...info, host, smart, players, payers, ranking, remaining, locked, desk, tip, events, last: last || null,
+    receiverColumns: Math.min(4, players.length - (payers.length === 1 ? 1 : 0)),
     recent: events.find(e => e.type !== 'FINISH') || null,
     drawn: board.seen || [], registered: !!(board.seen || []).includes(room.mySeat),
     suits: snooker.map((name, value) => ({ name: name[0], value, disabled: !board.turn || !value || value > 7 ||

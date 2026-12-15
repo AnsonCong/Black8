@@ -46,6 +46,7 @@ function createDevice(index) {
         body: o.data !== undefined ? JSON.stringify(o.data) : undefined })
       const json = await res.text()
       if (url.endsWith('/commands')) {
+        if (['PAIR', 'VECTOR'].includes(o.data.type)) test.lastScore = clone(o.data)
         test.writes++
         if (test.drop) { test.drop = false; return o.fail({}) }
       }
@@ -297,6 +298,83 @@ async function run() {
     assert.equal(host.data.screen, 'report')
   }
   console.log('PASS 六种麻将从原生表单到 Java 复算及冻结战报，逐座分数和番数一致')
+  await pokerScoring(a, b, c, d)
+}
+
+async function pokerScoring(a, b, c, d) {
+  async function start(owner, guests, style = 'SELF') {
+    const host = owner.page
+    host.again()
+    host.changeGame(tap({ game: 'POKER' }))
+    host.adjust(tap({ cmd: 'style', value: style }))
+    host.create()
+    await until(() => host.data.screen === 'lobby' && !host.data.busy, '扑克开桌')
+    for (const { page } of guests) {
+      page.again()
+      page.onLoad({ view: 'join' })
+      page.enterCode({ detail: { value: host.data.room.invite.code } })
+      page.join()
+      await until(() => host.data.room.applications.length === 1, '扑克入座申请')
+      await host.action(tap({ type: 'APPROVE', ticket: host.data.room.applications[0].requestId }))
+      await until(() => page.data.screen === 'lobby', '扑克入座')
+    }
+    for (let i = guests.length; i < 3; i++) assert.equal(await host.send({ type: 'ADD_PROXY' }), true)
+    assert.equal(await host.send({ type: 'START' }), true)
+    const group = [owner, ...guests]
+    await until(() => group.every(p => p.page.data.screen === 'table' && p.page.data.connection === '已同步'), '扑克同步')
+    return group
+  }
+  async function finish(group) {
+    await group[0].page.action(tap({ type: 'REVIEW' }))
+    await group[0].page.action(tap({ type: 'FINISH' }))
+    await until(() => group.every(p => p.page.data.screen === 'report'), '扑克出报')
+  }
+  const players = await start(a, [b, c, d])
+  const initial = a.page.data.room.seq
+  await Promise.all(players.map(async (client, i) => {
+    const { page, writes } = client
+    assert.deepEqual(page.data.table.payers.map(p => p.seat), [i + 1])
+    page.chooseSeat(tap({ seat: (i + 1) % 4 + 1 }))
+    page.changeEntry(tap({ cmd: 'points', value: [1, 2, 5, 10][i] }))
+    assert.equal(page.data.screen, 'entry')
+    assert.equal(page.data.preview.fromLabel, '我')
+    await Promise.all([page.submitEntry(), page.submitEntry()])
+    assert.equal(client.writes, writes + 1, '双击只能写一笔')
+    assert.equal(client.lastScore.type, 'PAIR')
+    assert.ok(!('from' in client.lastScore) && !('proxySeat' in client.lastScore))
+  }))
+  await until(() => players.every(p => p.page.data.room.seq === initial + 4 && p.page.data.screen === 'table'), '四人直接记分')
+  for (const { page } of players) assert.deepEqual(page.data.room.seats.map(p => p.score), [9, -1, -3, -5])
+  await finish(players)
+  console.log('PASS 扑克四个账号各自直接给分，双击各记一笔，四端一致 +9/-1/-3/-5')
+
+  const mixed = await start(b, [a])
+  assert.deepEqual(b.page.data.table.payers.map(p => p.seat), [1, 3, 4])
+  assert.deepEqual(a.page.data.table.payers.map(p => p.seat), [2])
+  b.page.chooseSeat(tap({ seat: 1 }))
+  b.page.changeEntry(tap({ cmd: 'person', field: 'from', value: 3 }))
+  b.page.changeEntry(tap({ cmd: 'points', value: 10 }))
+  await b.page.submitEntry()
+  assert.equal(b.lastScore.proxySeat, 3)
+  await until(() => a.page.data.room.seats[0].score === 10, '代记位给房主记分')
+  for (const { page } of mixed) assert.deepEqual(page.data.room.seats.map(p => p.score), [10, 0, -10, 0])
+  await finish(mixed)
+  console.log('PASS 真实账号和代记位混桌，房主只可代记未登录座位，代记位可给房主记分')
+
+  const unified = await start(c, [d], 'HOST')
+  assert.equal(d.page.data.table.canEnter, false)
+  d.page.chooseSeat(tap({ seat: 1 }))
+  assert.equal(d.page.data.screen, 'table')
+  c.page.openEntry(tap({}))
+  assert.equal(c.page.data.form.type, 'VECTOR')
+  for (const [index, value] of ['-5', '-5', '10'].entries()) {
+    c.page.changeEntry({ ...tap({ cmd: 'value', index }), detail: { value } })
+  }
+  await c.page.submitEntry()
+  assert.deepEqual(c.lastScore.changes, [-5, -5, 10, 0])
+  await until(() => d.page.data.room.seats[2].score === 10, '统一记分同步')
+  await finish(unified)
+  console.log('PASS 扑克房主统一记分，收支平衡后一次提交，成员查看同步结果')
 }
 
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java'

@@ -117,12 +117,29 @@ function counters(room, f) {
   return list
 }
 
-function manualPreview(f, players) {
+function pairForm(table, from, seat, points = '') {
+  // 只在另一方唯一时自动补齐，避免一键记分时把分记给默认的第一位玩家。
+  if (!from) {
+    const options = table.payers.filter(p => p.seat !== seat)
+    if (options.length === 1) from = options[0].seat
+  }
+  if (!seat && from && table.players.length === 2) seat = table.players.find(p => p.seat !== from).seat
+  return { type: 'PAIR', from, seat, points }
+}
+
+function playerLabel(player) {
+  if (!player) return ''
+  if (player.me) return '我'
+  return player.proxy ? player.nickname : player.seat + ' 号 ' + player.nickname
+}
+
+function manualPreview(f, players, payers = players) {
   const d = players.map(() => 0)
   const pair = f.type === 'PAIR'
   let error = ''
   if (pair) {
-    if (!f.from || !f.seat || f.from === f.seat) error = '请选择给分方和收分方'
+    if (!payers.some(p => p.seat === f.from)) error = '请选择给分人'
+    else if (!players.some(p => p.seat === f.seat && !p.empty) || f.from === f.seat) error = '请选择收分人'
     else if (!/^[1-9]\d{0,3}$/.test(String(f.points))) error = '请填写 1 至 9999 的整数'
     else {
       d[f.from - 1] = -Number(f.points)
@@ -147,7 +164,11 @@ function present(room, table, f) {
   const hu = f.type === 'HU'
   const manual = f.type === 'PAIR' || f.type === 'VECTOR'
   const steppers = hu ? counters(room, f) : []
-  const r = manual ? manualPreview(f, table.players) : mj.calculate(room, f)
+  const r = manual ? manualPreview(f, table.players, table.payers) : mj.calculate(room, f)
+  if (f.type === 'PAIR') {
+    r.fromLabel = playerLabel(table.players[f.from - 1])
+    r.toLabel = playerLabel(table.players[f.seat - 1])
+  }
   return {
     form: f, groups: hu ? flagRows(room, f) : [], counters: steppers,
     knocked: hu && f.flags.includes('已敲听'),
@@ -161,17 +182,18 @@ const actions = {
   openEntry(e) {
     const { room, table } = this.data
     const ds = e.currentTarget.dataset
-    let type = ds.type || (table.smart ? 'HU' : room.style === 'HOST' ? 'VECTOR' : 'PAIR')
+    const type = ds.type || (table.smart ? 'HU' : room.style === 'HOST' ? 'VECTOR' : 'PAIR')
     const own = room.mySeat
+    if (type === 'VECTOR' && !table.host) return device.tip('本桌由房主统一记分')
     if (!table.canEnter && type !== 'VECTOR') return device.tip('暂时无法记分')
-    const initial = table.players.find(p => !p.retired && (type !== 'PAIR' || p.seat !== own))
-    const seat = Number(ds.seat) || (table.host ? initial.seat : type === 'PAIR' ? initial.seat : own)
     let form
     if (type === 'PAIR') {
-      if (!room.local && seat === own) return device.tip('请点选另一位玩家')
-      form = { type, from: room.local && seat === own ? 2 : own, seat, points: '' }
+      const seat = Number(ds.seat) || 0
+      if (!room.local && seat === own && table.payers.length === 1) return device.tip('请点选另一位玩家')
+      form = pairForm(table, room.local || seat === own ? 0 : own, seat)
     } else if (type === 'VECTOR') form = { type, changes: room.seats.map(() => '') }
     else {
+      const seat = Number(ds.seat) || (table.host ? table.players.find(p => !p.retired).seat : own)
       if (!table.host && own !== seat) return device.tip('请记自己的牌，房主可代记')
       if (table.players[seat - 1].retired) return device.tip('该玩家本局已经胡牌')
       form = mj.draft(seat, type)
@@ -190,6 +212,7 @@ const actions = {
   changeEntry(e) {
     const { cmd, value, field, delta, index } = e.currentTarget.dataset
     const { room, table } = this.data
+    if (!this.data.form || this.data.busy) return
     const f = JSON.parse(JSON.stringify(this.data.form))
     const k = room.variant
     const other = table.players.find(p => !p.retired && p.seat !== f.seat)
@@ -205,9 +228,17 @@ const actions = {
       f.payer = k === 'battle' && value === '引杠' ? other.seat : 0
     }
     if (cmd === 'person') {
+      if (f.type === 'PAIR') {
+        const n = Number(value)
+        if (field === 'from' && table.payers.some(p => p.seat === n)) {
+          this.updateDraft(pairForm(table, n, f.seat === n ? 0 : f.seat, f.points))
+        } else if (field === 'seat' && n !== f.from && table.players.some(p => p.seat === n && !p.empty)) {
+          this.updateDraft(pairForm(table, f.from, n, f.points))
+        }
+        return
+      }
       f[field] = Number(value)
       if (f.seat === f.payer) f.payer = table.players.find(p => !p.retired && p.seat !== f.seat).seat
-      if (f.seat === f.from) f.seat = table.players.find(p => p.seat !== f.from).seat
       if (f.type === 'HU') {
         const rods = room.hands.kongs.filter(g => g.seat === f.seat)
         if (rods.length) remove(f, ['七对'])
@@ -246,8 +277,11 @@ const actions = {
     this.resetScroll()
   },
   async submitEntry() {
-    const { form, preview, room } = this.data
-    if (!form || preview.error || this.data.busy) return
+    const { form, preview, room, table, screen, busy, unresolved } = this.data
+    if (!room || !form || !preview || preview.error || busy || unresolved) return
+    if (screen !== 'preview' && !(screen === 'entry' && room.game === 'POKER')) return
+    if (form.type === 'VECTOR' && !table.host) return
+    if (form.type === 'PAIR' && !table.payers.some(p => p.seat === form.from)) return
     if (form.type !== 'PAIR' && this._entryVersion !== room.seq) {
       this.setData({ screen: 'table', navTitle: '牌桌记分' })
       return device.tip('牌桌有新记录，请重新核对')

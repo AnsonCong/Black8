@@ -176,8 +176,11 @@ Page({
     if (!r.local && api.identity()) this._scope = api.identity().accountScope
     if (changed || old.handNo !== r.handNo || r.state !== 'PLAYING') this.hideBalls()
     const draft = this.data.form
-    const invalidDraft = draft && !changed && old.seq !== r.seq &&
-      (draft.type !== 'PAIR' || old.epoch !== r.epoch || old.handNo !== r.handNo)
+    // 移交房主时，已打开的代记表单不能自动改扣本人的分数。
+    const lostPayer = draft && draft.type === 'PAIR' &&
+      (draft.from ? !t.payers.some(p => p.seat === draft.from) : t.payers.length < 2)
+    const invalidDraft = draft && !changed && (lostPayer || (old.seq !== r.seq &&
+      (draft.type !== 'PAIR' || old.epoch !== r.epoch || old.handNo !== r.handNo)))
     const reset = force || changed || old.state !== r.state || invalidDraft || this.data.screen === 'recover'
     const patch = { room: r, table: t, online: !r.local }
     if (changed || r.state !== 'WAITING' || !t.host || !t.inviteValid || !old.invite || old.invite.scene !== r.invite.scene) {

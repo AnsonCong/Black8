@@ -159,6 +159,106 @@ test('各自记分没有杠牌数据时，记一笔和更新草稿都传布尔�
   }
 })
 
+test('扑克本机两人之间记分需选明双方，改为给分人时不猜收分人，点记录后可撤回', async () => {
+  mockDevice()
+  const page = desk({ game: 'POKER' })
+  page.adjust(tap({ cmd: 'style', value: 'SELF' }))
+  page.create()
+  page.chooseSeat(tap({ seat: 2 }))
+  assert.equal(page.data.form.from, 0)
+  const person = (field, value) => page.changeEntry(tap({ cmd: 'person', field, value }))
+  person('from', 1)
+  page.changeEntry(tap({ cmd: 'points', value: 10 }))
+  person('from', 2)
+  assert.equal(page.data.form.seat, 0)
+  assert.equal(page.data.preview.error, '请选择收分人')
+  await page.submitEntry()
+  assert.equal(page.data.room.events.length, 0)
+  person('seat', 4)
+  await page.submitEntry()
+  assert.equal(page.data.screen, 'table')
+  assert.deepEqual(page.data.room.seats.map(p => p.score), [0, -10, 0, 10])
+  page.receipt(tap({ seq: page.data.room.seq }))
+  assert.equal(page.data.receipt.canUndo, true)
+  assert.equal(await page.send({ type: 'REVERSE', targetSeq: page.data.receipt.seq }), true)
+  assert.deepEqual(page.data.room.seats.map(p => p.score), [0, 0, 0, 0])
+  page.onUnload()
+})
+
+test('扑克各自记分不默认选多人桌的收分人，无效分数不提交，别人记分不清空草稿，换局清空', async () => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'POKER' })
+  const room = { ...variants.setup('POKER', 'manual', true), roomId: 'poker', revision: 1,
+    seq: 1, handNo: 1, epoch: 1, mySeat: 3, hostSeat: 1, state: 'PLAYING', events: [],
+    seats: roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })) }
+  page.accept(room, true)
+  const writes = []
+  page.send = async action => { writes.push(action); return true }
+  page.openEntry(tap({}))
+  assert.equal(page.data.form.from, 3)
+  assert.equal(page.data.form.seat, 0)
+  page.changeEntry(tap({ cmd: 'person', field: 'from', value: 2 }))
+  assert.equal(page.data.form.from, 3)
+  page.changeEntry(tap({ cmd: 'person', field: 'seat', value: 1 }))
+  const input = value => page.changeEntry({ ...tap({ cmd: 'value' }), detail: { value } })
+  for (const value of ['', '0', '-1', '1.5', '10000', 'abc']) {
+    input(value)
+    await page.submitEntry()
+    assert.ok(page.data.preview.error)
+  }
+  assert.equal(writes.length, 0)
+  input('9999')
+  const next = { ...room, seq: 2, revision: 2 }
+  page.accept(next, false)
+  assert.equal(page.data.screen, 'entry')
+  assert.equal(page.data.preview.fromLabel, '我')
+  assert.equal(page.data.preview.toLabel, '1 号 东家')
+  await page.submitEntry()
+  assert.deepEqual(writes, [{ type: 'PAIR', seat: 1, points: 9999 }])
+  page.accept({ ...next, seq: 3, revision: 3, handNo: 2, epoch: 2 }, false)
+  assert.equal(page.data.screen, 'table')
+  assert.equal(page.data.form, null)
+  await page.submitEntry()
+  assert.equal(writes.length, 1)
+  page.onUnload()
+})
+
+test('扑克两人桌可以直接填写分数，失去代记权限时不会改成本人扣分', async () => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'POKER' })
+  const seats = roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0, proxy: i === 2 }))
+  const room = { ...variants.setup('POKER', 'manual', true), roomId: 'pair', revision: 1,
+    seq: 1, handNo: 1, epoch: 1, mySeat: 1, hostSeat: 1, state: 'PLAYING', events: [], seats }
+  page.accept({ ...room, capacity: 2, seats: seats.slice(0, 2) }, true)
+  page.openEntry(tap({}))
+  assert.equal(page.data.form.seat, 2)
+  page.accept({ ...room, roomId: 'mixed' }, true)
+  page.chooseSeat(tap({ seat: 1 }))
+  assert.equal(page.data.form.from, 3)
+  page.changeEntry(tap({ cmd: 'points', value: 2 }))
+  page.accept({ ...room, roomId: 'mixed', revision: 2, seq: 2, hostSeat: 2 }, false)
+  assert.equal(page.data.form, null)
+  assert.equal(page.data.screen, 'table')
+  page.onUnload()
+})
+
+test('扑克本机一次记全桌，分数不平衡时不会写入，平衡后直接记录', async () => {
+  mockDevice()
+  const page = desk({ game: 'POKER' })
+  page.create()
+  page.openEntry(tap({}))
+  const input = (index, value) => page.changeEntry({ ...tap({ cmd: 'value', index }), detail: { value } })
+  input(0, '-20')
+  await page.submitEntry()
+  assert.equal(page.data.room.events.length, 0)
+  assert.equal(page.data.screen, 'entry')
+  input(2, '20')
+  await page.submitEntry()
+  assert.deepEqual(page.data.room.seats.map(p => p.score), [-20, 0, 20, 0])
+  assert.equal(page.data.screen, 'table')
+  page.onUnload()
+})
+
 test('八球按实际胜局编号，撤销、重记和战报明细保留正确的局次和单位', () => {
   mockDevice()
   const page = desk({ online: '1', game: 'EIGHT' })

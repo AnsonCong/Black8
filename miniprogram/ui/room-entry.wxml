@@ -2,25 +2,31 @@
   <text class="z-sub">{{table.name}} · 第 {{room.handNo}} 局</text>
   <button class="rule-link" bindtap="openRules">本桌规则 ›</button>
 </view>
-<block wx:if="{{form.type === 'PAIR'}}">
-  <view class="z-label">谁给分？</view>
-  <view class="cells {{room.capacity === 3 ? 'cols3' : 'cols4'}}">
-    <button wx:for="{{table.players}}" wx:key="seat" class="choice-card {{form.from === item.seat ? 'chosen' : ''}}"
-      disabled="{{!room.local && !item.me && !(table.host && item.proxy)}}" data-cmd="person" data-field="from" data-value="{{item.seat}}" bindtap="changeEntry">
-      <text class="truncate">{{item.seat}} {{item.nickname}}</text>
+<block wx:if="{{form.type === 'PAIR' && table.payers.length > 1}}">
+  <view class="between">
+    <view class="z-label">谁给分？</view>
+    <text wx:if="{{!room.local}}" class="z-sub">本人或代记位</text>
+  </view>
+  <view class="cells cols{{table.payers.length < 4 ? table.payers.length : 4}}">
+    <button wx:for="{{table.payers}}" wx:key="seat" class="choice-card {{form.from === item.seat ? 'chosen' : ''}}"
+      data-cmd="person" data-field="from" data-value="{{item.seat}}" bindtap="changeEntry">
+      <text class="truncate">{{item.me ? '我' : item.proxy ? item.nickname : item.seat + ' ' + item.nickname}}</text>
     </button>
   </view>
 </block>
 <block wx:if="{{form.type !== 'VECTOR'}}">
   <view class="between"><view class="z-label">{{form.type === 'HU' ? '谁胡了？' : form.type === 'KONG' ? '谁开杠？' : '记给谁？'}}</view>
-    <text class="z-sub">{{table.host && !room.local && form.type !== 'PAIR' ? '房主可代记' : '按座位选择'}}</text>
+    <text class="z-sub">{{form.type === 'PAIR' && table.payers.length === 1 ? '我减分，对方加分' : table.host && !room.local && form.type !== 'PAIR' ? '房主可代记' : '按座位选择'}}</text>
   </view>
-  <view class="cells {{room.capacity === 3 ? 'cols3' : 'cols4'}}">
-    <button wx:for="{{table.players}}" wx:key="seat" data-cmd="person" data-field="seat" data-value="{{item.seat}}" bindtap="changeEntry"
-      class="choice-card {{item.seat === form.seat ? 'chosen' : ''}}"
-      disabled="{{form.type === 'PAIR' ? item.seat === form.from : item.retired || (!table.host && !item.me)}}">
-      <text class="truncate">{{item.seat}} {{item.nickname}}</text>
-    </button>
+  <view class="cells cols{{form.type === 'PAIR' ? table.receiverColumns : 4}}">
+    <block wx:for="{{table.players}}" wx:key="seat">
+      <button wx:if="{{form.type !== 'PAIR' || table.payers.length !== 1 || !item.me}}"
+        data-cmd="person" data-field="seat" data-value="{{item.seat}}" bindtap="changeEntry"
+        class="choice-card {{item.seat === form.seat ? 'chosen' : ''}}"
+        disabled="{{form.type === 'PAIR' ? item.seat === form.from : item.retired || (!table.host && !item.me)}}">
+        <text class="truncate">{{form.type === 'PAIR' && item.me ? '我' : item.proxy ? item.nickname : item.seat + ' ' + item.nickname}}</text>
+      </button>
+    </block>
   </view>
 </block>
 <block wx:if="{{form.type === 'PAIR'}}">

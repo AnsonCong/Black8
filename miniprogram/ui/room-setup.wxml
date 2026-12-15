@@ -94,7 +94,7 @@
     <button class="choice-card {{setup.style === 'SELF' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="SELF">{{online ? '各自记分' : '两人之间记分'}}</button>
     <button class="choice-card {{setup.style === 'HOST' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="HOST">{{online ? '房主统一记分' : '一次记全桌'}}</button>
   </view>
-  <view class="z-help">{{setup.style === 'HOST' ? '一次填写全桌增减分，合计为零后确认。' : online ? '自己给对方记分，只扣自己的分。' : '选给分人、收分人和分数。'}}</view>
+  <view class="z-help">{{setup.style === 'HOST' ? '一次填写全桌增减分，合计为零后记录。' : online ? '各自给对方记分，只扣自己的分。房主也可以替代记位给分。' : '选给分人、收分人和分数。'}}</view>
 </block>
 <block wx:if="{{!online}}">
   <view class="between"><text class="z-label">玩家称呼</text><text class="z-sub">仅本机保存</text></view>
