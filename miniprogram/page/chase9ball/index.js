@@ -4,10 +4,16 @@ const device = require('../../lib/device')
 
 Page(matchPage('nine', {
   data: { sizes: [2, 3, 4] },
-  present({ config, board }) {
+  present(match) {
+    const { config, board, steps } = match
     const keys = [1, 2, 3, 4, 5]
+    const recent = game.timeline(match, 3).reverse().map((item, i) => {
+      const step = steps[steps.length - i - 1]
+      const change = step.action.n * (config.linked ? config.names.length - 1 : 1)
+      return { ...item, name: config.names[step.before.turn], change: change > 0 ? '+' + change : String(change) }
+    })
     return {
-      plusKeys: keys.concat(config.plus), minusKeys: keys.concat(config.minus),
+      recent, plusKeys: keys.concat(config.plus), minusKeys: keys.concat(config.minus),
       leader: game.leaders(board.scores).length === 1 ? board.scores.indexOf(Math.max(...board.scores)) : -1
     }
   },

@@ -2,7 +2,7 @@
   <include src="../../ui/top.wxml"/>
   <view class="z-hero privacy-intro">
     <view class="z-title">本机记分，无需登录</view>
-    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，牌桌保留最近 50 场。记录只存在这台设备，可在「战绩」中删除。</view>
+    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台另存最近 20 场，牌桌保留最近 50 场。只存在这台设备，可在「战绩」中删除。麻将随手算不保存试算记录。</view>
     <button class="policy" bindtap="openPrivacy">查看《用户隐私保护指引》<text>›</text></button>
   </view>
 
@@ -40,7 +40,7 @@
     <view class="info-part">
       <view class="z-strong">扫码、复制与分享</view>
       <view class="z-sub">扫码只识别房间邀请，也可手输房间号。点「复制来源链接」时，只向剪贴板写入规则网址。</view>
-      <view class="z-sub">「微信邀请」会发送临时入座链接。「分享战报」会带上球友名称和比分，请先征得同意。已转发或保存的副本无法从这里撤回。</view>
+      <view class="z-sub">「微信邀请」会发送临时入座链接。「分享玩法」只带轮台人数和连胜规则，或麻将玩法和计分设置。「分享战报」会带上球友名称和比分，请先征得同意。已转发或保存的副本无法从这里撤回。</view>
     </view>
   </view>
 

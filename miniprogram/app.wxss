@@ -75,6 +75,10 @@ switch { transform: scale(.83); transform-origin: right center; }
 .primary[disabled] { background: #b0bcb5; color: #fff; }
 .secondary { background: #eaf0eb; color: #18382f; margin-top: 18rpx; }
 .ad-slot { width: 100%; margin-top: 44rpx; }
+.score-ad-area { width:100%; max-width:320px; margin:0 auto; }
+.score-ad-area .ad-slot { margin-top: 0; padding-top: 24px; }
+.match-screen .heading { margin:8rpx 0 16rpx; }
+.match-screen .toolbar { margin:16rpx 0; }
 
 /* 计分板 */
 .table {

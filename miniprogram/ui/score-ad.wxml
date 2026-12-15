@@ -1,0 +1,4 @@
+<view class="score-ad-area" id="score-ad-anchor"></view>
+<view class="score-ad-area" wx:if="{{ready && ((!started && !count) || spaceForAd)}}">
+  <include src="./ad.wxml" />
+</view>

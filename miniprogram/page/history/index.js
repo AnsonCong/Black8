@@ -26,6 +26,8 @@ Page({
   },
   onShow() {
     theme.refresh(this)
+    const rotation = store.read('rotation')
+    this.setData({ hasRotation: !!(rotation && (rotation.active || (rotation.history && rotation.history.length))) })
     this.refresh(this.data.filter, PAGE_SIZE)
     if (this.data.source === 'local') this.showLocal()
     if (this.data.source === 'cloud') {
@@ -69,6 +71,7 @@ Page({
     } finally { if (version === this._version) this.setData({ busy: false }) }
   },
   moreCloud() { this.loadCloud(true) },
+  rotation() { wx.navigateTo({ url: '/page/rotation/index?view=history' }) },
   openReport(e) {
     const id = e.currentTarget.dataset.id
     const view = id ? 'report&id=' + encodeURIComponent(id) : 'resume'
@@ -116,7 +119,7 @@ Page({
     wx.navigateTo({ url: '/page/result/index?id=' + e.currentTarget.dataset.id })
   },
   clearAll() {
-    device.confirm('清空本机桌球战绩？', '只删除本机桌球的已结算记录，无法恢复。牌桌与联机战绩会保留。', '清空', () => {
+    device.confirm('清空本机单项桌球战绩？', '只删除八球、九球和斯诺克的已结算记录，无法恢复。轮台、牌桌与联机战绩会保留。', '清空', () => {
       store.write('history', [])
       this.refresh('all', PAGE_SIZE)
     })

@@ -1,4 +1,4 @@
-<view class="between tools">
+<view wx:if="{{!calculator}}" class="between tools">
   <text class="z-sub">{{table.name}} · 第 {{room.handNo}} 局</text>
   <button class="rule-link" bindtap="openRules">本桌规则 ›</button>
 </view>
@@ -102,7 +102,7 @@
         <view wx:for="{{table.players}}" wx:key="seat" class="paycell"><view class="truncate">{{item.nickname}}</view><text>{{item.kongValue}} 番</text></view>
       </view>
     </block>
-    <button wx:if="{{needKong && !ownKong}}" class="z-text" bindtap="preKong">还没收杠分？先记杠 ›</button>
+    <button wx:if="{{needKong && !ownKong && !calculator}}" class="z-text" bindtap="preKong">还没收杠分？先记杠 ›</button>
     <view wx:if="{{preview.ignored.length}}" class="r-inline">
       <view wx:for="{{preview.ignored}}" wx:key="*this">{{item}}</view>
     </view>

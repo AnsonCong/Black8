@@ -1,5 +1,6 @@
-.eight-table .duel { margin-top: 24rpx; }
-.progress { display: flex; align-items: center; justify-content: center; height: 32rpx; margin: 6rpx 0 38rpx; }
+.eight-table { padding-top:12rpx; padding-bottom:22rpx; }
+.eight-table .duel { margin-top: 6rpx; }
+.progress { display: flex; align-items: center; justify-content: center; height: 32rpx; margin: 0 0 22rpx; }
 .pip { width: 32rpx; height: 9rpx; border-radius: 8rpx; margin: 0 5rpx; background: rgba(244, 255, 247, .23); }
 .target-note { color: #c6dfd4; font-size: 25rpx; }
 .score-controls { display: flex; align-items: center; justify-content: space-between; }
@@ -20,11 +21,12 @@
 .banner-title { font-size: 38rpx; font-weight: 750; margin-bottom: 22rpx; letter-spacing: -.7rpx; }
 .draw-button { height: 74rpx; background: #0c533e; color: #fff; font-size: 26rpx; font-weight: 600; padding: 0 28rpx; border-radius: 40rpx; display: inline-flex; }
 .draw-button .icon { width: 30rpx; height: 30rpx; }
-.rack-card { padding: 20rpx 32rpx 32rpx; }
-.breaker { margin-top: 12rpx; }
-.breaker .muted { margin-left: auto; padding-left: 16rpx; flex-shrink: 0; }
-.racks { border-top: 1rpx solid #e7eee8; padding-top: 26rpx; margin-top: 26rpx; display: flex; }
-.rack { width: 44rpx; height: 44rpx; border-radius: 50%; text-align: center; font-size: 22rpx; line-height: 44rpx; font-weight: 650; margin-right: 8rpx; }
+.rack-card { padding: 6rpx 26rpx 16rpx; }
+.breaker { min-width:0; font-weight:580; margin-right:10rpx; }
+.breaker .muted { margin-left:12rpx; flex:none; }
+.rack-summary { padding-top:8rpx; }
+.racks { display:flex; flex-wrap:wrap; gap:4rpx; }
+.rack { width: 44rpx; height: 44rpx; border-radius: 50%; text-align: center; font-size: 22rpx; line-height: 44rpx; font-weight: 650; }
 .wide {
   position: fixed; left: 50%; top: 50%; width: 100vh; height: 100vw;
   transform: translate(-50%, -50%) rotate(90deg);
@@ -56,5 +58,4 @@
 button.subtract[disabled] { background: rgba(238, 255, 237, .1) !important; color: white !important; }
 .night .draw-banner { background: linear-gradient(110deg, #193a32, #355648); }
 .night .draw-button { background: #007e59; }
-.night .racks { border-color: #394e44; }
 .night .rack { color: #162923; }

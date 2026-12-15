@@ -10,6 +10,14 @@
 .pool::before { content:""; position:absolute; inset:11rpx; border:2rpx solid #ffffff26; pointer-events:none; border-radius:26rpx; }
 .pool .z-title { color:#f8f7dc; }
 .online { color:#fff2c8; font-weight:620; background:#ffffff19; border:1rpx solid #ffffff32; padding:17rpx 24rpx; border-radius:40rpx; }
+.pool-actions { display:flex; gap:14rpx; }
+.pool-actions .online { font-size:25rpx; padding:0 19rpx; min-height:70rpx; }
+.pool-actions .rotate-tool { background:#ffdf8b; color:#173d32; }
+.fan-tool { color:var(--green); background:var(--soft); font-size:26rpx; font-weight:610;
+  border-radius:36rpx; min-height:66rpx; padding:0 22rpx; gap:12rpx; margin-top:12rpx; }
+.calc-icon { width:25rpx; height:31rpx; display:grid; grid-template-columns:1fr 1fr; gap:3rpx;
+  padding:9rpx 3rpx 3rpx; border-radius:6rpx; border:3rpx solid currentColor; }
+.calc-icon view { background:currentColor; }
 .games { display:flex; justify-content:space-between; margin:40rpx -5rpx 0; }
 .pool-game { flex:1; flex-direction:column; gap:14rpx; font-size:26rpx; font-weight:570; }
 .pool-game image { height:90rpx; width:90rpx; }

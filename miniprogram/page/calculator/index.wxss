@@ -1,0 +1,15 @@
+@import "../room/index.wxss";
+.calc-types .choice-card { padding:14rpx 5rpx; min-height:76rpx; font-size:26rpx; }
+.calc .options-link { margin:22rpx 0 0; }
+.calc .options-body { padding:28rpx; }
+.calc .options-body .switch-row { margin:14rpx 0 22rpx; }
+.calc .options-body .switch-row:last-child { margin-bottom:0; }
+.calc .prior { margin-top:16rpx; }
+.calc .rod-card .z-row { gap:38rpx; margin-top:19rpx; }
+.rod-control { display:flex; flex:1; align-items:center; justify-content:space-between; gap:8rpx; }
+.calc-amount { color:var(--green); font-size:37rpx; font-weight:710; }
+.calc-error { color:var(--red); font-size:26rpx; }
+.calc .room-footer .clear { flex:0 0 96rpx; }
+.calc .room-footer .detail { flex:0 0 190rpx; }
+.calc-ad { padding-bottom:24px; }
+.calc .share-rules { margin-right:18rpx; }

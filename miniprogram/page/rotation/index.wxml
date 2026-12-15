@@ -1,0 +1,104 @@
+<view class="z-page rotation {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <block wx:if="{{screen === 'setup'}}">
+    <view class="z-hero intro">
+      <view class="z-chip">3 至 8 人 · 本机记分</view>
+      <view class="z-title">这局谁赢，下局谁上？</view>
+      <view class="z-sub">输家排队，赢家留台。每局只点一次。</view>
+    </view>
+    <view class="between"><text class="z-label">今天几位？</text><button wx:if="{{history.length}}" class="z-text" bindtap="history">往期记录 ›</button></view>
+    <view class="picks sizes">
+      <button wx:for="{{sizes}}" wx:key="*this" class="{{size === item ? 'selected' : ''}}" bindtap="choose" data-field="size" data-value="{{item}}">{{item}}</button>
+    </view>
+    <view class="names">
+      <block wx:for="{{labels}}" wx:key="id">
+        <view wx:if="{{index < size}}" class="z-row name-box">
+          <image class="mini-ball" src="/assets/balls/{{index + 1}}.png"/>
+          <input class="z-fill" value="{{item.text}}" placeholder="{{item.hint}}" maxlength="8" data-id="{{index}}" bindinput="type" aria-label="第{{index+1}}位球友"/>
+        </view>
+      </block>
+    </view>
+    <button class="shuffle" bindtap="choose" data-field="shuffled">
+      <text class="z-fill">{{shuffled ? '开局随机抽签排队' : '按上面顺序排队'}}</text>
+      <text class="z-tag">{{shuffled ? '改用顺序' : '随机抽签'}}</text>
+    </button>
+    <view class="z-label">赢几局换人？</view>
+    <view class="picks">
+      <button wx:for="{{caps}}" wx:key="*this" class="{{limit === item ? 'selected' : ''}}" bindtap="choose" data-field="limit" data-value="{{item}}">{{item ? item + ' 连胜休息' : '一直留台'}}</button>
+    </view>
+    <view class="z-help">{{limit ? '达到连胜上限，输家先排队，赢家排在最后。' : '胜者继续，输家去队尾。首两位球友先上场。'}}</view>
+    <button class="z-main full" bindtap="start">{{shuffled ? '抽签并开局' : '开始轮台'}}</button>
+  </block>
+  <block wx:elif="{{screen === 'play'}}">
+    <view class="z-hero rotation-table">
+      <view class="between match-cap"><text>{{rule}}</text><text>第 {{count+1}} 局</text></view>
+      <view class="duel-row">
+        <view class="contender" wx:for="{{pair}}" wx:key="id">
+          <view class="player"><image class="mini-ball" src="/assets/balls/{{item.ball}}.png"/><text class="truncate">{{item.name}}</text></view>
+          <view class="wins {{item.wins>99 ? 'compact' : ''}}">{{item.wins}}</view>
+          <view class="form-note">{{item.streak ? '已连胜 ' + item.streak + ' 局' : item.played ? '累计胜局' : '首次上场'}}</view>
+          <button class="won won-{{index}}" bindtap="win" data-id="{{item.id}}" data-count="{{count}}" aria-label="{{item.name}}赢了这局">本局胜出</button>
+        </view>
+      </view>
+    </view>
+    <view class="actions">
+      <button bindtap="undo" disabled="{{!count}}">撤销上局</button>
+      <button bindtap="rank">本场排名</button>
+      <button bindtap="finish" class="end">{{count ? '结束对局' : '取消本场'}}</button>
+    </view>
+    <view class="z-card queue">
+      <view class="between">
+        <view class="z-row z-fill"><text class="z-chip">下一位</text><image class="mini-ball" src="/assets/balls/{{waiting[0].ball}}.png"/><text class="truncate z-strong">{{waiting[0].name}}</text></view>
+        <text class="z-sub">{{waiting.length}} 人候场</text>
+      </view>
+      <view class="lineup" wx:if="{{waiting.length > 1}}">
+        <text class="z-sub">随后</text><block wx:for="{{waiting}}" wx:key="id"><text class="follower" wx:if="{{index}}">{{item.name}}</text></block>
+      </view>
+    </view>
+    <view class="z-sub last truncate">{{last ? '上局 · ' + last.winner + ' 胜 ' + last.loser + (last.rest ? '，连胜休息' : '') : '点本局赢家，自动换人并累计胜局'}}</view>
+  </block>
+  <block wx:elif="{{screen === 'history'}}">
+    <view class="z-help">本机保留最近 20 场轮台记录</view>
+    <button class="z-group" wx:for="{{history}}" wx:key="ended" data-index="{{index}}" bindtap="readReport">
+      <view class="z-fill"><view class="truncate z-strong">第一名 · {{item.leaders}}</view>
+        <view class="z-sub">{{item.when}} · {{item.size}} 人 · {{item.count}} 局</view></view>›
+    </button>
+  </block>
+  <block wx:else>
+    <view class="z-hero intro">
+      <view class="between">
+        <text class="z-sub">{{rule}} · {{ranking.length}} 人 · 共 {{count}} 局</text>
+        <button class="z-text" wx:if="{{screen === 'report'}}" open-type="share" data-kind="rules" aria-label="只分享人数和轮台规则">分享玩法</button>
+      </view>
+      <view wx:if="{{!count}}" class="z-title">首局进行中</view>
+      <view wx:elif="{{ranking[1].rank === 1}}" class="z-title">并列第一 · {{ranking[0].wins}} 胜</view>
+      <view wx:else class="z-title truncate">{{ranking[0].name}} · {{ranking[0].wins}} 胜</view>
+    </view>
+    <view class="z-card scoreboard">
+      <view class="score-row z-sub"><text>排名</text><text>球友</text><text>出场</text><text>胜局</text><text>最高连胜</text></view>
+      <view class="score-row" wx:for="{{ranking}}" wx:key="id">
+        <text class="place {{item.rank === 1 ? 'first' : ''}}">{{item.rank}}</text><text class="truncate">{{item.name}}</text>
+        <text>{{item.played}}</text><text class="z-tag">{{item.wins}}</text><text>{{item.best}}</text>
+      </view>
+      <view class="z-sub">按胜局排名，同分先看最高连胜，再并列。</view>
+    </view>
+    <button wx:if="{{screen === 'rank'}}" class="z-main full" bindtap="back">继续轮台</button>
+    <view wx:else class="z-row">
+      <button class="z-light" bindtap="remove">删除记录</button>
+      <button class="z-main" wx:if="{{canRematch}}" bindtap="again">原班人马再开一场</button>
+    </view>
+    <block wx:if="{{count}}">
+      <view class="z-label">逐局记录</view>
+      <view class="z-card">
+        <view class="z-row round" wx:for="{{rounds}}" wx:key="num">
+          <text class="z-sub">#{{item.num}}</text><text class="z-fill">{{item.winner}} 胜 {{item.loser}}</text>
+          <text class="z-chip" wx:if="{{item.streak > 1}}">{{item.streak}} 连胜{{item.rest ? ' · 休息' : ''}}</text>
+        </view>
+        <button class="z-text full" bindtap="more" wx:if="{{rounds.length < count}}">更早的记录 ›</button>
+      </view>
+    </block>
+  </block>
+  <view wx:if="{{ready}}" hidden="{{screen !== 'play'}}">
+    <include src="../../ui/score-ad.wxml"/>
+  </view>
+</view>

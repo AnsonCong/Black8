@@ -13,7 +13,10 @@
   <view class="z-hero pool">
     <view class="between">
       <view><view class="z-title">桌球</view><view class="z-sub">点选玩法，本机开局</view></view>
-      <button class="online" bindtap="room" data-game="EIGHT" data-online="1">联机开桌 ›</button>
+      <view class="pool-actions">
+        <button class="online rotate-tool" bindtap="rotation">{{hasRotation ? '继续轮台' : '球房轮台'}} ›</button>
+        <button class="online" bindtap="room" data-game="EIGHT" data-online="1">联机开桌 ›</button>
+      </view>
     </view>
     <view class="games">
       <button wx:for="{{games}}" wx:key="id" class="pool-game" data-id="{{item.id}}" bindtap="pool">
@@ -21,7 +24,10 @@
       </button>
     </view>
   </view>
-  <view class="between below"><text class="z-label">牌桌记分</text><text class="z-sub">本机或多人同步</text></view>
+  <view class="between below">
+    <text class="z-label">牌桌记分</text>
+    <button class="fan-tool" bindtap="calculator"><view class="calc-icon"><view/><view/><view/><view/></view>麻将随手算 ›</button>
+  </view>
   <button wx:if="{{localName}}" class="z-group continue" bindtap="room" data-view="resume">
     <text class="z-chip">本机</text><text class="z-fill">继续{{localName}}</text><text>›</text>
   </button>

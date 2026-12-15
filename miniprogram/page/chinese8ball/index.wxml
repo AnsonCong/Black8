@@ -1,5 +1,5 @@
 <view class="{{night ? 'night' : 'day'}}">
-<view class="screen {{panel ? 'covered' : ''}}" wx:if="{{!wide}}">
+<view class="screen match-screen {{panel ? 'covered' : ''}}" wx:if="{{!wide}}">
   <include src="../../ui/header.wxml" />
   <include src="../../ui/match-heading.wxml" />
 
@@ -41,16 +41,22 @@
   </view>
   <view wx:else class="card rack-card">
     <view class="between">
-      <view class="card-heading">{{over ? result : '第 ' + frame + ' 局'}}</view>
+      <view wx:if="{{over}}" class="card-heading">{{result}}</view>
+      <view wx:else class="breaker">
+        <image class="avatar" src="/assets/balls/{{turn + 1}}.png"/><text class="truncate">{{names[turn]}} 开球</text>
+        <text wx:if="{{rackList.length > 8}}" class="muted">{{breakRule}}</text>
+      </view>
       <button wx:if="{{!over}}" class="detail-link" bindtap="openLog">本场明细<image class="tiny" src="/assets/icons/next.png" /></button>
       <button wx:else class="detail-link" bindtap="finish">查看结果<image class="tiny" src="/assets/icons/next.png" /></button>
     </view>
-    <view class="breaker" wx:if="{{!over}}"><image class="avatar" src="/assets/balls/{{turn + 1}}.png"/><text class="truncate">{{names[turn]}} 开球</text><text class="muted">{{breakRule}}</text></view>
-    <view class="racks">
-      <view class="rack won-{{item.p}}" wx:for="{{rackList}}" wx:key="num">{{item.num}}</view>
+    <view class="between rack-summary">
+      <view class="racks">
+        <view class="rack won-{{item.p}}" wx:for="{{rackList}}" wx:key="num">{{item.num}}</view>
+      </view>
+      <text class="muted" wx:if="{{rackList.length <= 8}}">{{breakRule}}</text>
     </view>
   </view>
-  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
+  <include src="../../ui/score-ad.wxml" />
 </view>
 
 <view class="wide" wx:else style="padding-left:{{statusHeight + barHeight}}px">

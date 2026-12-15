@@ -12,11 +12,12 @@ const placements = {
   home: units.home,
   eight: units.pool, nine: units.pool, snooker: units.pool, draw: units.pool,
   mahjong: units.mahjong, poker: units.poker, generic: units.poker,
-  history: units.history, result: units.history
+  history: units.history, result: units.history,
+  rotation: units.pool, calculator: units.mahjong
 }
 
 // 按使用场景启用微信原生刷新。分球与桌球共用 ID，但分球不刷新。
-const scoreSlots = ['eight', 'nine', 'snooker', 'mahjong', 'poker', 'generic']
+const scoreSlots = ['eight', 'nine', 'snooker', 'mahjong', 'poker', 'generic', 'rotation']
 const scoreIntervalSeconds = 120
 
 function data(slot = '') {

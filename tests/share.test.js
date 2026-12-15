@@ -1,6 +1,6 @@
 const { test, beforeEach, afterEach } = require('node:test')
 const assert = require('node:assert/strict')
-const { launch, mockDevice, restart } = require('./helpers')
+const { launch, mockDevice, restart, tap } = require('./helpers')
 const routes = require('../miniprogram/app.json').pages
 
 const menu = { from: 'menu' }
@@ -14,6 +14,56 @@ function open(name, query = {}) {
 beforeEach(() => { restart(); mockDevice() })
 afterEach(() => pages.splice(0).forEach(p => p.onUnload?.()))
 
+function queryOf(card) {
+  return Object.fromEntries(new URLSearchParams(card.path.split('?')[1]))
+}
+
+test('主动分享麻将玩法只带规则，接收者用空白表单，异常参数回退到默认规则', () => {
+  const page = open('calculator', { variant: 'battle' })
+  page.adjust(tap({ field: 'base', value: 5 }))
+  page.adjust(tap({ field: 'cap', value: 0 }))
+  page.adjust(tap({ field: 'closed', value: 'yes' }))
+  page.adjust(tap({ field: 'draw', value: 'fan' }))
+  page.changeEntry(tap({ cmd: 'flag', value: '清一色' }))
+  page.retire(tap({ seat: 2 }))
+  page.details()
+  const card = page.onShareAppMessage(button('rules'))
+  const query = queryOf(card)
+  assert.deepEqual(query, { variant: 'battle', base: '5', cap: '0', draw: 'fan', closed: '1' })
+  assert.doesNotMatch(JSON.stringify(card), /清一色|flags|payer|won|deltas|seat/)
+  assert.equal(page.onShareAppMessage(menu).path, '/page/calculator/index')
+  const other = open('calculator', query)
+  assert.deepEqual(other.data.room.options, page.data.room.options)
+  assert.deepEqual(other.data.room.hands.won, [])
+  assert.deepEqual(other.data.form.flags, [])
+  const invalid = open('calculator', { ...query, base: '-5', hand: 'secret' })
+  assert.deepEqual(invalid.data.room.options, require('../miniprogram/lib/variants').defaults())
+  const qiao = open('calculator', { variant: 'qiao', closed: '1', base: '5' })
+  qiao.details()
+  assert.deepEqual(queryOf(qiao.onShareAppMessage(button('rules'))), { variant: 'qiao' })
+})
+
+test('轮台分享不带名字、输赢或签位，已开场的接收者优先恢复自己的对局', () => {
+  const page = open('rotation', { size: '6', limit: '3' })
+  page.type({ ...tap({ id: 1 }), detail: { value: '不公开' } })
+  page.start()
+  page.win(tap({ count: 0, id: 1 }))
+  page.finish()
+  const card = page.onShareAppMessage(button('rules'))
+  assert.doesNotMatch(JSON.stringify(card), /不公开|winner|order|names|score|rank/)
+  assert.deepEqual(queryOf(card), { size: '6', limit: '3' })
+  assert.equal(page.onShareAppMessage(menu).path, '/page/rotation/index')
+  const fresh = open('rotation', queryOf(card))
+  assert.equal(fresh.data.size, 6)
+  assert.equal(fresh.data.limit, 3)
+  assert.equal(fresh.data.labels[1].text, '')
+  fresh.start()
+  const existing = open('rotation', { size: '8', limit: '2' })
+  assert.equal(existing.data.screen, 'play')
+  assert.equal(existing.data.ranking.length, 6)
+  assert.equal(existing.data.limit, 3)
+})
+
 test('每个公开页面转发均使用桌麻牌新封面和有效路径，朋友圈使用方图且不附带原始参数', () => {
   for (const route of routes) {
     const name = route.split('/')[1]
@@ -23,7 +73,7 @@ test('每个公开页面转发均使用桌麻牌新封面和有效路径，朋�
       continue
     }
     const card = page.onShareAppMessage(menu)
-    const game = ['chinese8ball', 'chase9ball', 'snooker', 'ballDivide'].includes(name)
+    const game = ['chinese8ball', 'chase9ball', 'snooker', 'ballDivide', 'rotation', 'calculator'].includes(name)
     assert.equal(card.path, game ? '/' + route : '/page/home/index')
     assert.equal(card.imageUrl, '/assets/share-zmp.jpg')
     assert.match(card.title, /桌麻牌记分工具/)

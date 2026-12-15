@@ -1,0 +1,90 @@
+<import src="../../ui/room-detail.wxml"/>
+<view class="z-page r-page calc {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml" />
+  <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" enhanced="{{true}}" bindscroll="scrolled" show-scrollbar="{{false}}">
+    <view class="r-inside" wx:if="{{room}}">
+      <block wx:if="{{screen === 'entry'}}">
+        <view class="between tools">
+          <text class="z-sub">本机试算 · 不写入战绩</text>
+          <button class="rule-link" bindtap="openRules">规则 ›</button>
+        </view>
+        <view class="cells cols3 calc-types">
+          <button class="choice-card {{room.variant === item.id ? 'filled' : ''}}" wx:for="{{types}}" wx:key="id" data-id="{{item.id}}" bindtap="choose">{{item.name}}</button>
+        </view>
+        <button class="z-group options-link" wx:if="{{table.canKong}}" bindtap="preKong">
+          <view class="z-fill">
+            <view class="z-strong">{{room.variant === 'battle' ? '底分、在场人数与杠牌' : '各家杠牌'}}</view>
+            <view class="z-sub">{{room.variant === 'battle' ? table.short + ' · ' + (4-room.hands.won.length) + ' 家在场' : '已录入 ' + room.hands.kongs.length + ' 杠，随胡牌结算'}}</view>
+          </view>
+          <text class="z-tag">调整 ›</text>
+        </button>
+        <include src="../../ui/room-entry.wxml"/>
+        <view wx:if="{{room.variant === 'battle'}}" class="z-help">只算本次胡牌。已开的杠自动计根，另收的杠分不计在内。</view>
+      </block>
+      <block wx:elif="{{screen === 'conditions'}}">
+        <block wx:if="{{room.variant === 'battle'}}">
+          <view class="z-card options-body">
+            <include src="../../ui/battle-options.wxml"/>
+          </view>
+          <view class="z-label">本局已经胡过的玩家</view>
+          <view class="z-sub">已胡的玩家不再付分，至少保留两家在场。</view>
+          <view class="cells cols4 prior">
+            <button wx:for="{{kongList}}" wx:key="seat" class="choice-card {{item.retired ? 'chosen' : ''}}" data-seat="{{item.seat}}" bindtap="retire" disabled="{{item.seat === form.seat}}">{{item.retired ? '✓ ' : ''}}{{item.name}}</button>
+          </view>
+        </block>
+        <view class="z-label">已经开的杠</view>
+        <view class="z-help">{{room.variant === 'battle' ? '用于胡牌计根。另收的杠分不计在本次试算里。' : '明杠加 1 番，暗杠加 2 番，按实际开杠者结算。'}}</view>
+        <view wx:for="{{kongList}}" wx:key="seat" class="z-card rod-card">
+          <view class="z-strong">{{item.name}}{{form.seat === item.seat ? ' · 胡牌' : ''}}</view>
+          <view class="z-row">
+            <view class="rod-control">
+              <text>明</text>
+              <button class="stepper" disabled="{{!item.open}}" data-kind="引杠" data-seat="{{item.seat}}" data-delta="-1" bindtap="kong">−</button>
+              <text>{{item.open}}</text>
+              <button class="stepper" disabled="{{item.count >= 4}}" data-kind="引杠" data-seat="{{item.seat}}" data-delta="1" bindtap="kong">＋</button>
+            </view>
+            <view class="rod-control">
+              <text>暗</text>
+              <button class="stepper" disabled="{{!item.hidden}}" data-kind="暗杠" data-seat="{{item.seat}}" data-delta="-1" bindtap="kong">−</button>
+              <text>{{item.hidden}}</text>
+              <button class="stepper" disabled="{{item.count >= 4}}" data-kind="暗杠" data-seat="{{item.seat}}" data-delta="1" bindtap="kong">＋</button>
+            </view>
+          </view>
+        </view>
+      </block>
+      <block wx:elif="{{screen === 'rules' || screen === 'catalog'}}">
+        <include src="../../ui/room-rules.wxml"/>
+        <template wx:if="{{screen === 'rules' && ruleTab === 2}}" is="detail" data="{{record:rule.sample, night:night}}"/>
+      </block>
+      <block wx:elif="{{screen === 'preview'}}">
+        <view class="between tools">
+          <text class="z-sub z-fill">{{table.name}}</text>
+          <button class="z-text share-rules" open-type="share" data-kind="rules" aria-label="分享玩法，不含试算内容">分享玩法</button>
+          <button class="rule-link" bindtap="openRules">规则 ›</button>
+        </view>
+        <template is="detail" data="{{record:preview, night:night}}"/>
+      </block>
+      <view wx:if="{{seenResult}}" hidden="{{screen !== 'preview'}}" class="calc-ad">
+        <include src="../../ui/ad.wxml"/>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="room-footer">
+    <view class="z-row" wx:if="{{screen === 'entry'}}">
+      <view class="z-fill">
+        <view class="calc-error" wx:if="{{preview.error}}">{{preview.error}}</view>
+        <block wx:else>
+          <view class="calc-amount">{{preview.totalText}} 分</view>
+          <view class="z-sub">{{preview.caption}}{{preview.each ? ' · 每家 ' + preview.each + ' 分' : ''}}</view>
+        </block>
+      </view>
+      <button class="z-text clear" bindtap="clear">重置</button>
+      <button class="z-main detail" disabled="{{!!preview.error}}" bindtap="details">看明细 ›</button>
+    </view>
+    <view class="z-row" wx:elif="{{screen === 'preview'}}">
+      <button class="z-light" bindtap="back">返回修改</button>
+      <button class="z-main grow" bindtap="clear">再算一手</button>
+    </view>
+    <button wx:else class="z-main" bindtap="back">{{screen === 'catalog' ? '已选 ' + form.flags.length + ' 项 · 返回试算' : screen === 'rules' ? '返回' : '完成设置'}}</button>
+  </view>
+</view>

@@ -75,7 +75,7 @@
       <button bindtap="strike" data-type="reds" data-value="1" disabled="{{board.reds >= config.reds || board.on > 2}}" aria-label="增加一颗红球">+</button>
     </view>
   </view>
-  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
+  <include src="../../ui/score-ad.wxml" />
 </view>
 <include src="../../ui/panels.wxml" />
 </view>

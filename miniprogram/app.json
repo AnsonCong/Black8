@@ -9,7 +9,9 @@
     "page/result/index",
     "page/me/index",
     "page/room/index",
-    "page/privacy/index"
+    "page/privacy/index",
+    "page/rotation/index",
+    "page/calculator/index"
   ],
   "window": {
     "navigationStyle": "custom",

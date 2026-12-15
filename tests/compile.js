@@ -93,7 +93,7 @@ for (const route of app.pages) {
         if (route === 'page/home/index') assert.ok(genericFound, '首页广告必须在通用记分入口之后')
         assert.match(attrs.unitId, /^adunit-[0-9a-f]{16}$/)
         assert.equal(attrs.unitId, page.data.adUnit, route + ' 广告位与当前页面不一致')
-        const scoring = ['page/chinese8ball/index', 'page/chase9ball/index', 'page/snooker/index'].includes(route) ||
+        const scoring = ['page/chinese8ball/index', 'page/chase9ball/index', 'page/snooker/index', 'page/rotation/index'].includes(route) ||
           (route === 'page/room/index' && page.data.room.state === 'PLAYING')
         assert.equal(attrs.adIntervals, scoring && !hidden ? 120 : undefined, route + ' 刷新间隔不正确')
         if (!scoring) assert.ok(!Object.hasOwn(attrs, 'adIntervals'), route + ' 静态广告不应传刷新参数')
@@ -169,6 +169,74 @@ for (const route of app.pages) {
     return controls
   }
   try {
+    if (route === 'page/rotation/index') {
+      for (const value of page.data.sizes) {
+        page.choose(tap({ field: 'size', value }))
+        check()
+      }
+      page.start()
+      check()
+      page.setData({ spaceForAd: true })
+      check(1)
+      page.onHide()
+      check(1, 0)
+      page.onShow()
+      page.win(tap({ id: 0, count: 0 }))
+      check()
+      page.setData({ spaceForAd: true })
+      check(1)
+      page.rank()
+      check(1, 0)
+      page.back()
+      check()
+      page.finish()
+      check()
+      page.back()
+      page.history()
+      check()
+      page.readReport(tap({ index: 0 }))
+      check()
+      page.again()
+      check()
+      continue
+    }
+    if (route === 'page/calculator/index') {
+      for (const type of page.data.types) {
+        page.choose(tap({ id: type.id }))
+        const checkEditor = () => check(page.data.seenResult ? 1 : 0, 0)
+        checkEditor()
+        if (page.data.table.canKong) {
+          page.preKong()
+          checkEditor()
+          page.back()
+        }
+        if (type.id === 'mcr') {
+          page.showCatalog()
+          checkEditor()
+          page.changeEntry(tap({ cmd: 'flag', value: '清一色' }))
+          page.back()
+        }
+        if (type.id === 'qing') page.changeEntry(tap({ cmd: 'flag', value: '碰碰胡' }))
+        page.openRules()
+        for (const index of [0, 1, 2]) {
+          page.setRuleTab(tap({ index }))
+          checkEditor()
+        }
+        page.back()
+        page.details()
+        assert.equal(page.data.screen, 'preview', type.id)
+        check(1)
+        page.onHide()
+        check(1, 0)
+        page.onShow()
+        page.clear()
+        checkEditor()
+      }
+      page.adClose()
+      page.details()
+      check()
+      continue
+    }
     if (route === 'page/privacy/index') {
       check(0)
       page.setData({ signedIn: true, nickname: '青竹', active: true, error: '请先结束当前对局' })
@@ -189,6 +257,9 @@ for (const route of app.pages) {
       page.toggleTheme()
       assert.equal(page.onShareAppMessage().path, '/page/home/index')
       if (home) {
+        for (const handler of ['rotation', 'calculator']) {
+          assert.ok(check(1).some(n => n.attr.bindtap === handler))
+        }
         page.setData({ active: 'sample', localName: '麻将' })
         check(1)
         page.adError({ detail: { errCode: 1004 } })
@@ -262,9 +333,12 @@ for (const route of app.pages) {
         page.strike(tap({ type: 'pot', value: 1 }))
       }
       check()
+      page.setData({ spaceForAd: true })
+      check(1)
       page.openLog()
-      check()
+      check(1, 0)
       page.closePanel()
+      check()
       if (page.data.mode === 'snooker') {
         page.strike(tap({ type: 'foul', value: 6 }))
         check()

@@ -1,5 +1,5 @@
 <view class="{{night ? 'night' : 'day'}}">
-<view class="screen {{panel ? 'covered' : ''}}">
+<view class="screen match-screen {{panel ? 'covered' : ''}}">
   <include src="../../ui/header.wxml" />
   <include src="../../ui/match-heading.wxml" />
 
@@ -45,11 +45,13 @@
       <view class="card-heading">最近记分</view>
       <text wx:if="{{leader >= 0}}" class="muted truncate">{{names[leader]}} 领先</text>
     </view>
-    <view class="log-row" wx:for="{{recent}}" wx:key="num">
-      <text class="log-text">{{item.text}}</text><text class="muted">{{item.time}}</text>
+    <view class="recent-scores">
+      <view class="recent-point" wx:for="{{recent}}" wx:key="num" aria-label="{{item.time}} {{item.text}}">
+        <text class="truncate">{{item.name}}</text><text class="delta">{{item.change}}</text>
+      </view>
     </view>
   </view>
-  <block wx:if="{{ready && !started && !count}}"><include src="../../ui/ad.wxml" /></block>
+  <include src="../../ui/score-ad.wxml" />
 </view>
 <include src="../../ui/panels.wxml" />
 </view>

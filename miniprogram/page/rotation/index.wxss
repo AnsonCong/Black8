@@ -1,0 +1,42 @@
+@import "../../ui/zmp.wxss";
+.rotation { max-width:740px; margin:auto; }
+.intro { padding:34rpx; }
+.intro .z-title { font-size:38rpx; margin:12rpx 0 4rpx; }
+.intro .z-chip { background:#ffffff1f; color:#ffe4a5; }
+.full { width:100%; }
+.picks,.actions,.duel-row { display:flex; gap:12rpx; }
+.picks button,.actions button { flex:1; min-width:0; font-size:27rpx; font-weight:620; border-radius:22rpx; background:var(--panel); min-height:82rpx; }
+.sizes button { font-size:32rpx; }
+.picks button.selected { background:var(--primary); color:white; }
+.names { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14rpx; margin-top:22rpx; }
+.name-box { padding:14rpx 19rpx; background:var(--panel); border-radius:22rpx; }
+.name-box input { min-height:56rpx; color:var(--ink); }
+.mini-ball { width:48rpx; height:48rpx; flex:none; }
+.shuffle { width:100%; text-align:left; min-height:76rpx; margin:12rpx 0; font-size:26rpx; color:var(--dim); }
+.rotation-table { padding:30rpx; border:7rpx solid #044938; background:radial-gradient(ellipse at 50% -20%,#148066,transparent 75%),linear-gradient(148deg,#075b46,#033a30); }
+.match-cap { font-size:26rpx; color:#d7eee0; font-weight:570; margin:0 6rpx 28rpx; }
+.match-cap text:last-child { color:#ffdf8b; }
+.duel-row { gap:24rpx; }
+.contender { flex:1; min-width:0; text-align:center; }
+.player { display:flex; align-items:center; justify-content:center; gap:12rpx; font-size:32rpx; font-weight:640; }
+.wins { line-height:1.1; height:144rpx; font-weight:720; font-size:128rpx; margin-top:10rpx; }
+.wins.compact { font-size:95rpx; line-height:144rpx; }
+.form-note { font-size:24rpx; color:#d7eee0; margin:0 0 24rpx; }
+.won { width:100%; min-height:98rpx; border-radius:26rpx; font-size:32rpx; color:#15312b; background:#ffdf8b; font-weight:680; }
+.won-1 { background:#a9dcfd; }
+.actions { margin:18rpx 0; }
+.actions button { color:var(--green); }
+.actions button.end { background:#ffdf8b; color:#553d10; }
+.queue .z-fill { margin-right:16rpx; }
+.queue .mini-ball { width:43rpx; height:43rpx; }
+.lineup { display:flex; flex-wrap:wrap; gap:12rpx; align-items:center; margin-top:22rpx; border-top:1px solid var(--line); padding-top:20rpx; }
+.follower { padding:6rpx 15rpx; font-size:25rpx; color:var(--ink); background:var(--paper); border-radius:15rpx; }
+.last { text-align:center; }
+.scoreboard { margin:20rpx 0; }
+.score-row { display:grid; align-items:center; grid-template-columns:66rpx minmax(0,1fr) 78rpx 78rpx 114rpx; text-align:center; gap:6rpx; min-height:76rpx; }
+.score-row text:nth-child(2) { text-align:left; }
+.score-row .place { width:47rpx; height:47rpx; margin:auto; background:var(--soft); border-radius:50%; font-weight:640; line-height:47rpx; }
+.score-row .first { background:#ffdf8b; color:#42331a; }
+.scoreboard > .z-sub:last-child { margin-top:16rpx; }
+.round { padding:18rpx 0; }
+.round + .round { border-top:1px solid var(--line); }

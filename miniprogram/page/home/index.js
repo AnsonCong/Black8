@@ -7,6 +7,7 @@ const game = require('../../lib/game')
 const local = require('../../lib/local-room')
 const variants = require('../../lib/variants')
 const share = require('../../lib/share')
+const store = require('../../lib/store')
 
 Page({
   data: {
@@ -26,7 +27,9 @@ Page({
     theme.refresh(this)
     const draft = local.current()
     const stamp = this._stamp = (this._stamp || 0) + 1
-    this.setData({ localName: draft ? variants.title(draft) : '', active: null, pendingRoom: false })
+    const rotation = store.read('rotation')
+    this.setData({ localName: draft ? variants.title(draft) : '', active: null, pendingRoom: false,
+      hasRotation: !!(rotation && rotation.active) })
     if (api.ready()) {
       api.profile().then(me => {
         if (stamp === this._stamp) this.setData({ active: me.roomId || null, pendingRoom: !!(me.requestId || api.pending()) })
@@ -35,6 +38,8 @@ Page({
   },
   onHide() { this._stamp++ },
   onUnload() { this._unloaded = true },
+  rotation() { wx.navigateTo({ url: '/page/rotation/index' }) },
+  calculator() { wx.navigateTo({ url: '/page/calculator/index' }) },
   scanInvite() {
     invite.scan(this, value => wx.navigateTo({ url: invite.path(value) }))
   },

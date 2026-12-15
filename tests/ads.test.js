@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { mockDevice, launch } = require('./helpers')
+const { mockDevice, launch, tap, restart } = require('./helpers')
 const variants = require('../miniprogram/lib/variants')
 const ads = require('../miniprogram/lib/ads')
 
@@ -24,7 +24,8 @@ test('首页、桌球、麻将、扑克、战绩五个原生模板按场景独�
   const ids = ['home', 'eight', 'mahjong', 'poker', 'history'].map(id)
   for (const value of ids) assert.match(value, /^adunit-[0-9a-f]{16}$/)
   assert.equal(new Set(ids).size, 5)
-  for (const slot of ['nine', 'snooker', 'draw']) assert.equal(id(slot), id('eight'))
+  for (const slot of ['nine', 'snooker', 'draw', 'rotation']) assert.equal(id(slot), id('eight'))
+  assert.equal(id('calculator'), id('mahjong'))
   assert.equal(id('result'), id('history'))
   assert.equal(id('generic'), id('poker'))
   for (const [game, slot] of Object.entries({
@@ -38,13 +39,108 @@ test('首页、桌球、麻将、扑克、战绩五个原生模板按场景独�
   assert.equal(id(ads.roomSlot({ game: 'DRAW', state: 'PLAYING' })), '')
 })
 
-test('只有六种记分场景配置 120 秒原生刷新，共用桌球位的分球保持静态', () => {
-  for (const slot of ['eight', 'nine', 'snooker', 'mahjong', 'poker', 'generic']) {
+test('仅记分场景配置 120 秒原生刷新，分球和随手算共用原生位但保持静态', () => {
+  for (const slot of ['eight', 'nine', 'snooker', 'mahjong', 'poker', 'generic', 'rotation']) {
     assert.equal(ads.data(slot).adInterval, 120, slot)
   }
-  for (const slot of ['home', 'draw', 'history', 'result', '', 'unknown']) {
+  for (const slot of ['home', 'draw', 'history', 'result', 'calculator', '', 'unknown']) {
     assert.equal(ads.data(slot).adInterval, null, slot)
   }
+})
+
+function scoringSpace() {
+  const tasks = []
+  wx.getWindowInfo = () => ({ windowHeight: 844, screenHeight: 844, safeArea: { bottom: 810 } })
+  wx.createSelectorQuery = () => ({
+    select(selector) {
+      assert.equal(selector, '#score-ad-anchor')
+      return { boundingClientRect() {} }
+    },
+    exec(done) { tasks.push((top, width = 320) => done([{ top, width }])) }
+  })
+  return tasks
+}
+
+test('竖屏单机广告给安全区和操作区留足距离，旧尺寸、后台和关闭后的回调无效', t => {
+  restart()
+  mockDevice()
+  const tasks = scoringSpace()
+  const page = launch('page/chinese8ball/index')
+  t.after(() => page.onUnload())
+  const current = () => page.data.spaceForAd
+  const stale = tasks.shift()
+  page.score(tap({ index: 0, delta: 1 }))
+  tasks.shift()(607)
+  assert.equal(current(), false)
+  stale(606)
+  assert.equal(current(), false)
+  page.onResize()
+  tasks.shift()(606)
+  assert.equal(current(), true)
+  page.onResize()
+  const hidden = tasks.shift()
+  page.onHide()
+  hidden(700)
+  assert.equal(current(), true)
+  page.onShow()
+  tasks.shift()(700)
+  assert.equal(current(), false)
+  page.onResize()
+  tasks.shift()(650, 200)
+  assert.equal(current(), true)
+  page.toggleWide()
+  assert.equal(current(), false)
+  assert.equal(tasks.length, 0)
+  page.toggleWide()
+  page.adClose()
+  tasks.shift()(400)
+  page.onResize()
+  assert.equal(current(), false)
+  assert.equal(tasks.length, 0)
+  page.score(tap({ index: 1, delta: 1 }))
+  assert.deepEqual(page.data.board.scores, [1, 1])
+})
+
+test('轮台看排名时收起同一个广告，返回不重置，广告失败不阻塞换人或撤销', () => {
+  restart()
+  mockDevice()
+  const tasks = scoringSpace()
+  const page = launch('page/rotation/index')
+  page.start()
+  tasks.shift()(600)
+  assert.equal(page.data.spaceForAd, true)
+  page.rank()
+  assert.equal(page.data.panel, 'rank')
+  assert.equal(page.data.spaceForAd, true)
+  page.back()
+  tasks.shift()(600)
+  assert.equal(page.data.spaceForAd, true)
+  page.adError({ detail: { errCode: 1004 } })
+  page.win(tap({ count: 0, id: 0 }))
+  assert.equal(page.data.pair[1].id, 2)
+  page.undo()
+  assert.equal(page.data.pair[1].id, 1)
+  assert.equal(page.data.adHidden, true)
+  assert.equal(tasks.length, 0)
+  page.onUnload()
+})
+
+test('九球最近三笔显示每次实际变化，换人和撤回保持与完整明细一致', t => {
+  restart()
+  mockDevice()
+  const page = launch('page/chase9ball/index')
+  const game = require('../miniprogram/lib/game')
+  t.after(() => page.onUnload())
+  page.update(game.configure(page.match, { names: ['甲', '乙', '丙', '丁'], linked: true }))
+  for (const [index, value] of [[0, 1], [1, -3], [0, 4], [3, 10]]) {
+    page.selectPlayer(tap({ index }))
+    page.score(tap({ value }))
+  }
+  const latest = () => page.data.recent.map(item => [item.name, item.change])
+  assert.deepEqual(latest(), [['丁', '+30'], ['甲', '+12'], ['乙', '-9']])
+  assert.deepEqual(page.data.recent.map(r => r.text), game.timeline(page.match, 3).reverse().map(r => r.text))
+  page.undo()
+  assert.deepEqual(latest(), [['甲', '+12'], ['乙', '-9'], ['甲', '+3']])
 })
 
 test('同一桌进入战报切换广告位，记分时关过的广告不会在出报时重新出现', async () => {

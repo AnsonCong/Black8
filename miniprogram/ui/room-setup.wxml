@@ -28,22 +28,7 @@
         <text class="z-sub">{{options.short}}</text><button wx:if="{{setup.variant === 'battle'}}" class="z-text" bindtap="adjust" data-cmd="expand">{{choicesOpen ? '收起' : '调整'}}</button>
       </view>
       <view class="options-body" wx:if="{{setup.variant === 'battle' && choicesOpen}}">
-        <view class="z-tag">底分</view>
-        <view class="z-row switch-row">
-          <button wx:for="{{baseOptions}}" wx:key="*this" class="choice-card {{setup.options.base === item ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="base" data-value="{{item}}">{{item}} 分</button>
-        </view>
-        <view class="z-tag">封顶</view>
-        <view class="z-row switch-row">
-          <button wx:for="{{caps}}" wx:key="*this" class="choice-card {{setup.options.cap === item ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="cap" data-value="{{item}}">{{item ? item + ' 番' : '不限'}}</button>
-        </view>
-        <view class="z-row switch-row">
-          <button class="choice-card {{setup.options.draw === 'base' ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="draw" data-value="base">自摸加底</button>
-          <button class="choice-card {{setup.options.draw === 'fan' ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="draw" data-value="fan">自摸加番</button>
-        </view>
-        <view class="z-row switch-row">
-          <button class="choice-card {{!setup.options.closed ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="closed" data-value="no">门清不加</button>
-          <button class="choice-card {{setup.options.closed ? 'filled' : ''}}" bindtap="adjust" data-cmd="options" data-field="closed" data-value="yes">门清加番</button>
-        </view>
+        <include src="./battle-options.wxml"/>
       </view>
     </block>
   </view>

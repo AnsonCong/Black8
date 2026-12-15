@@ -1,6 +1,7 @@
 const game = require('./game')
 const device = require('./device')
 const ads = require('./ads')
+const scoreAd = require('./score-ad')
 const store = require('./store')
 const names = require('./names')
 const theme = require('./theme')
@@ -23,7 +24,6 @@ function matchPage(mode, options) {
       clock: game.clockText(game.duration(match, Date.now())),
       rule: game.ruleText(mode, config),
       result: game.resultText(config.names, board.scores),
-      recent: mode === 'nine' ? game.timeline(match, 3).reverse() : [],
       ...options.present(match)
     }
   }
@@ -31,7 +31,7 @@ function matchPage(mode, options) {
   return {
     data: {
       ...present(game.create(mode)), ...ads.data(mode), adBackground: false, title: info.title, mode,
-      panel: '', wide: false, backButton: true, prefs: {}, ready: false, ...options.data
+      panel: '', wide: false, spaceForAd: false, backButton: true, prefs: {}, ready: false, ...options.data
     },
     ...ads.events,
     ...names,
@@ -42,6 +42,7 @@ function matchPage(mode, options) {
     onLoad() {
       this.setData(device.header())
     },
+    onReady() { scoreAd.measure(this) },
     onShow() {
       theme.refresh(this)
       this.visible = true
@@ -52,6 +53,7 @@ function matchPage(mode, options) {
     },
     onHide() {
       this.visible = false
+      this._adStamp = (this._adStamp || 0) + 1
       if (!this._unloaded && !this.data.adBackground) this.setData({ adBackground: true })
       this.syncTimer()
     },
@@ -61,10 +63,13 @@ function matchPage(mode, options) {
     },
     onShareAppMessage() { return share.card(mode) },
     onShareTimeline() { return share.timeline(mode) },
+    onResize() { scoreAd.measure(this) },
 
     renderMatch(match, ready = true) {
       this.match = match
-      this.setData({ ...present(match), ready })
+      this.setData({ ...present(match), ready }, () => {
+        if (ready) scoreAd.measure(this)
+      })
       this.syncTimer()
     },
     update(match) {
@@ -118,7 +123,7 @@ function matchPage(mode, options) {
     },
     toggleWide() {
       const wide = !this.data.wide
-      this.setData({ wide })
+      this.setData({ wide, spaceForAd: false }, () => scoreAd.measure(this))
       theme.refresh(this)
       this.syncTimer()
     },
@@ -186,7 +191,7 @@ function matchPage(mode, options) {
         this.update(game.toggleClock(this.match, Date.now()))
       }
       this.resumeClock = false
-      this.setData({ panel: '' })
+      this.setData({ panel: '' }, () => scoreAd.measure(this))
     },
     preventMove() {}
   }
