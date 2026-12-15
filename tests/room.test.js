@@ -420,9 +420,11 @@ test('新房间分享只在等待中携带邀请，分球松手后迟到的私�
     seats: roomNames.slice(0, 3).map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })),
     invite: { scene: 'abcdefghijklmnopqrstuv', expiresAt: Date.now() + 30000 } }
   page.accept(room, true)
-  assert.match(page.onShareAppMessage().path, /scene=/)
+  const inviteButton = { from: 'button', target: { dataset: { kind: 'invite' } } }
+  assert.match(page.onShareAppMessage(inviteButton).path, /scene=/)
+  assert.equal(page.onShareAppMessage({ from: 'menu' }).path, '/page/home/index')
   page.accept({ ...room, handNo: 1, revision: 2, state: 'PLAYING', board: { seen: [] } }, true)
-  assert.doesNotMatch(page.onShareAppMessage().path, /scene=/)
+  assert.doesNotMatch(page.onShareAppMessage(inviteButton).path, /scene=/)
   const api = require('../miniprogram/lib/online')
   const call = api.call
   try {

@@ -3,6 +3,7 @@ const theme = require('../../lib/theme')
 const account = require('../../lib/account')
 const api = require('../../lib/online')
 const avatars = require('../../lib/avatars')
+const share = require('../../lib/share')
 
 Page({
   data: { ...account.data, navTitle: '我的', me: null, message: '', connected: false },
@@ -12,10 +13,13 @@ Page({
   onShow() {
     theme.refresh(this)
     if (api.ready()) {
-      api.profile().then(info => this.present(info)).catch(err => {
-        this.setData({ me: null, message: err.message })
+      api.profile().then(info => {
+        const current = api.identity()
+        if (!this._unloaded && current && current.accountScope === info.accountScope) this.present(info)
+      }).catch(err => {
+        if (!this._unloaded) this.setData({ me: null, message: api.ready() ? err.message : '' })
       })
-    } else this.setData({ me: null })
+    } else this.setData({ me: null, message: '' })
   },
   present(info) {
     this.setData({
@@ -23,6 +27,11 @@ Page({
         avatar: avatars.image(info.avatar), current: !!(info.roomId || info.requestId) },
       message: ''
     })
+  },
+  openProfile(info) {
+    // Closing an unfinished nickname form still leaves a signed-in account to manage.
+    this.present(info)
+    account.actions.openProfile.call(this, info)
   },
   signIn() { this.requirePlayer(info => this.present(info)) },
   edit() { this.requirePlayer(info => this.present(info), true) },
@@ -36,5 +45,5 @@ Page({
     })
   },
   onUnload() { this._unloaded = true },
-  onShareAppMessage() { return { title: '桌麻牌记分工具', path: '/page/home/index' } }
+  onShareAppMessage() { return share.card() }
 })

@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { launch, mockDevice, restart } = require('./helpers')
+const { launch, mockDevice, restart, tap } = require('./helpers')
 
 function client(t, overrides = {}, disk) {
   restart()
@@ -37,6 +37,144 @@ function client(t, overrides = {}, disk) {
   }
   return { api: require('../miniprogram/lib/online'), device, calls }
 }
+
+const privacyReady = { statusCode: 200, data: { status: 'UP', privacyVersion: '2' } }
+
+test('隐私指引未登录也能查看，微信不支持时回到本地说明，拒绝授权不请求云端', async t => {
+  const { api, calls, device } = client(t)
+  const me = launch('page/me/index')
+  me.signIn()
+  let opened = 0
+  wx.openPrivacyContract = options => { opened++; options.fail() }
+  me.openPrivacy()
+  assert.deepEqual(device.events.at(-1), ['navigateTo', '/page/privacy/index'])
+  const policy = launch('page/privacy/index')
+  assert.equal(policy.data.signedIn, false)
+  policy.confirmErase(tap({ scope: 'ACCOUNT' }))
+  policy.openPrivacy()
+  assert.equal(opened, 2)
+  assert.equal(device.events.at(-1)[0], 'modal')
+  delete wx.openPrivacyContract
+  me.openPrivacy()
+  assert.deepEqual(device.events.at(-1), ['navigateTo', '/page/privacy/index'])
+  wx.requirePrivacyAuthorize = options => options.fail()
+  await me.allowLogin()
+  assert.match(me.data.accountError, /本机记分/)
+  assert.equal(api.ready(), false)
+  assert.deepEqual(calls, [])
+  me.closeAccount()
+  assert.equal(me.data.accountPanel, '')
+})
+
+test('同意后才登录，重新进入时若微信要求重新授权则停止自动同步，不在首页弹窗', async t => {
+  const { api, calls, device } = client(t)
+  device.health = privacyReady
+  let prompts = 0
+  wx.requirePrivacyAuthorize = o => { prompts++; o.success({}) }
+  await api.login(true)
+  const before = calls.slice()
+  api.recheckPrivacy()
+  wx.getPrivacySetting = o => o.success({ needAuthorization: true })
+  await assert.rejects(api.profile(), { code: 'CONSENT' })
+  assert.equal(api.ready(), false)
+  assert.equal(api.identity(), null)
+  assert.equal(prompts, 1)
+  assert.deepEqual(calls, before)
+})
+
+test('同意记录不能在别的设备注销后自动重建账号，旧服务只接受原版登录字段', async t => {
+  const { api, device } = client(t)
+  device.health = privacyReady
+  const original = wx.cloud.callContainer
+  wx.cloud.callContainer = options => {
+    if (options.path === '/v1/sessions/wechat') {
+      assert.deepEqual(options.data, { code: 'sample', noticeVersion: '2', resumeOnly: false })
+    }
+    return original(options)
+  }
+  await api.login(true)
+  const next = client(t, {}, device.disk)
+  next.device.health = privacyReady
+  const again = wx.cloud.callContainer
+  wx.cloud.callContainer = async options => {
+    if (options.path === '/v1/sessions/wechat') {
+      assert.equal(options.data.resumeOnly, true)
+      return { statusCode: 409, data: { code: 'ACCOUNT_GONE' } }
+    }
+    return again(options)
+  }
+  await assert.rejects(next.api.login(), { code: 'ACCOUNT_GONE' })
+  assert.equal(next.api.ready(), false)
+  const old = client(t)
+  old.device.health = { statusCode: 200, data: { status: 'UP' } }
+  const legacy = wx.cloud.callContainer
+  wx.cloud.callContainer = options => {
+    if (options.path === '/v1/sessions/wechat') assert.deepEqual(options.data, { code: 'sample', noticeVersion: '1' })
+    return legacy(options)
+  }
+  await old.api.login(true)
+  assert.equal(launch('page/privacy/index').data.legacy, true)
+  await assert.rejects(old.api.erase('ACCOUNT', 'test-user'), { code: 'UNAVAILABLE' })
+})
+
+test('清除和注销须本人确认，用新微信码，禁止重复提交，保留本机记录', async t => {
+  const { api, device } = client(t)
+  device.health = privacyReady
+  await api.login(true)
+  const pending = 'zmp.v3.pending.test-user'
+  device.disk.set(pending, { id: 'previous' })
+  device.disk.set('black8.v1.history', ['local'])
+  const policy = launch('page/privacy/index')
+  const requests = []
+  wx.login = o => o.success({ code: 'fresh-' + requests.length })
+  wx.cloud.callContainer = async o => {
+    assert.equal(o.path, '/v1/me/erase')
+    assert.equal(o.header.Authorization, 'Bearer test-session')
+    requests.push(o.data)
+    return { statusCode: 200, data: { scope: o.data.scope } }
+  }
+  const action = scope => policy.confirmErase(tap({ scope }))
+  wx.confirmed = false
+  action('ACCOUNT')
+  action('OTHER')
+  assert.equal(requests.length, 0)
+  await assert.rejects(api.erase('ACCOUNT', 'not-this-person'), { code: 'ACCOUNT' })
+  wx.confirmed = true
+  action('HISTORY')
+  action('ACCOUNT')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(requests, [{ scope: 'HISTORY', code: 'fresh-0' }])
+  assert.equal(policy.data.signedIn, true)
+  assert.ok(device.disk.get(pending))
+  action('ACCOUNT')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(requests[1], { scope: 'ACCOUNT', code: 'fresh-1' })
+  assert.equal(policy.data.signedIn, false)
+  assert.match(policy.data.done, /已注销/)
+  assert.equal(api.ready(), false)
+  assert.ok(!device.disk.get(pending))
+  assert.deepEqual(device.disk.get('black8.v1.history'), ['local'])
+})
+
+test('房间未结束时提示回桌，注销响应丢失时不重试、不误报成功', async t => {
+  const { api, device } = client(t)
+  device.health = privacyReady
+  await api.login(true)
+  let attempts = 0
+  wx.cloud.callContainer = async () => {
+    if (++attempts === 1) return { statusCode: 409, data: { code: 'ACTIVE', message: '请先结束' } }
+    throw new Error('lost')
+  }
+  const policy = launch('page/privacy/index')
+  await policy.erase('ACCOUNT', 'test-user')
+  assert.equal(policy.data.active, true)
+  assert.equal(api.ready(), true)
+  await policy.erase('ACCOUNT', 'test-user')
+  assert.equal(policy.data.done, '')
+  assert.match(policy.data.error, /未能确认/)
+  assert.equal(api.ready(), false)
+  assert.equal(attempts, 2)
+})
 
 test('首次联机先同意，云端 404 或返回示例页面时不获取登录码，服务恢复后可重试', async t => {
   const { api, device, calls } = client(t)
@@ -108,6 +246,9 @@ test('健康检查成功但微信换码返回 503 时不重复提交，不存会
   assert.equal(page.data.accountPanel, 'name')
   assert.equal(page.data.accountError, '')
   assert.equal(calls.filter(x => x === 'wx.login').length, 2)
+  page.closeAccount()
+  assert.equal(page.data.me.nickname, '')
+  assert.equal(launch('page/privacy/index').data.signedIn, true)
   page.onUnload()
 })
 

@@ -41,5 +41,5 @@ for (let i = 1; i <= 15; i++) {
   verify(path.join(root, 'assets/balls/' + i + '.png'))
   if (i <= 7) verify(path.join(root, 'assets/balls/s' + i + '.png'))
 }
-for (const name of ['logo.png', 'logo-night.png', 'share.jpg']) verify(path.join(root, 'assets', name))
+for (const name of ['share-zmp.jpg', 'share-zmp-invite.jpg', 'share-zmp-square.jpg']) verify(path.join(root, 'assets', name))
 console.log('静态检查通过。已验证 ' + checked.size + ' 个入口、模块与资源文件。')

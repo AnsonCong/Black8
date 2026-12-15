@@ -1,0 +1,49 @@
+<view class="z-page {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <view class="z-hero privacy-intro">
+    <view class="z-title">本机记分，无需登录</view>
+    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，牌桌保留最近 50 场。记录只存在这台设备，可在「战绩」中删除。</view>
+    <button class="policy" bindtap="openPrivacy">查看《用户隐私保护指引》<text>›</text></button>
+  </view>
+
+  <block wx:if="{{signedIn || done || error}}">
+    <view class="z-label">管理联机数据</view>
+    <view class="z-card management">
+      <view wx:if="{{done}}" class="status">{{done}}</view>
+      <view wx:if="{{error}}" class="z-error">{{error}}</view>
+      <button wx:if="{{active}}" class="z-alt" bindtap="currentRoom">回到当前房间 ›</button>
+      <view class="z-sub" wx:if="{{legacy}}">当前服务尚未开放自助删除。可通过下方「隐私问题与反馈」申请清除联机战绩或注销账号。</view>
+      <block wx:elif="{{signedIn}}">
+        <view class="z-sub truncate">当前账号 · {{nickname || '未设置昵称'}}</view>
+        <button class="manage-action" bindtap="confirmErase" data-scope="HISTORY" disabled="{{!!busy}}" loading="{{busy === 'HISTORY'}}">
+          <view class="z-fill">清除联机战绩<view class="z-sub">包括已隐藏战绩，同桌保留匿名比分</view></view>›
+        </button>
+        <button class="manage-action danger" bindtap="confirmErase" data-scope="ACCOUNT" disabled="{{!!busy}}" loading="{{busy === 'ACCOUNT'}}">
+          <view class="z-fill">注销小程序账号<view class="z-sub">同时删除账号资料，退出所有设备</view></view>›
+        </button>
+      </block>
+    </view>
+  </block>
+
+  <view class="z-label">联机时会保存什么？</view>
+  <view class="z-card privacy-info">
+    <view class="info-part">
+      <view class="between"><text class="z-strong">账号与资料</text><text class="z-chip">保留至注销</text></view>
+      <view class="z-sub">微信登录会提供 OpenID。我们只保存由它计算出的账号标识，用来识别你和恢复房间。登录会话最长 7 天。在「我的」退出可停止本机自动登录。</view>
+      <view class="z-sub">昵称可自填，保存时会经微信内容安全检查。头像可选，只保存压缩小图，随时可移除。申请入座时房主可见昵称，入座后同桌可见昵称和头像。</view>
+    </view>
+    <view class="info-part">
+      <view class="between"><text class="z-strong">联机战报</text><text wx:if="{{!legacy}}" class="z-chip">结算后 {{reportDays}} 天</text></view>
+      <view class="z-sub">同桌可回看当场昵称、座位、比分和记分明细。战报不保存头像。分球结束后清除球号，不生成战报。</view>
+      <view wx:if="{{!signedIn && !done}}" class="z-sub">在「我的」登录后，可在这里清除联机战绩或注销小程序账号。本机记录不受影响。</view>
+    </view>
+    <view class="info-part">
+      <view class="z-strong">扫码、复制与分享</view>
+      <view class="z-sub">扫码只识别房间邀请，也可手输房间号。点「复制来源链接」时，只向剪贴板写入规则网址。</view>
+      <view class="z-sub">「微信邀请」会发送临时入座链接。「分享战报」会带上球友名称和比分，请先征得同意。已转发或保存的副本无法从这里撤回。</view>
+    </view>
+  </view>
+
+  <button class="z-group contact" open-type="feedback"><text class="z-fill">隐私问题与反馈</text>›</button>
+  <view class="z-sub footnote">如需更正或删除其他个人信息，可通过反馈联系开发者。请勿提交密码或登录凭证。</view>
+</view>

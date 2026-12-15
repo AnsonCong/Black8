@@ -1,3 +1,5 @@
+const { brand } = require('./share')
+
 // 5:4 的分享图，不含本地战绩 ID、操作记录或广告。
 function paint(ctx, info, players) {
   const cream = '#fffdf3'
@@ -30,11 +32,8 @@ function paint(ctx, info, players) {
   for (const x of [170, 335, 500, 665, 830]) {
     for (const y of [20, 780]) circle(x, y, 4, '#92c1ab')
   }
-  ctx.save()
-  ctx.transform(1, 0, -.16, 1, 0, 0)
-  label('BLACK8', 86, 85, 44, cream, 'left')
-  ctx.restore()
-  label(info.title + '   /   ' + info.rule, 922, 85, 34, dim, 'right', 605, 'normal')
+  label(brand, 78, 85, 37, cream, 'left', 280)
+  label(info.title + '   /   ' + info.rule, 922, 85, 34, dim, 'right', 535, 'normal')
   ctx.fillStyle = 'rgba(205,245,211,0.26)'
   ctx.fillRect(76, 140, 848, 2)
   ctx.fillRect(76, 657, 848, 2)

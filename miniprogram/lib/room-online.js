@@ -4,6 +4,7 @@ const feed = require('./room-feed')
 const avatars = require('./avatars')
 const local = require('./local-room')
 const invite = require('./invite')
+const share = require('./share')
 
 function reason(err) {
   const text = err && err.message || '暂时无法连接'
@@ -72,7 +73,7 @@ const actions = {
         if (record.state !== 'PENDING') return this.endView(record.state === 'REJECTED' ? '房主已拒绝本次申请' : '申请已失效，请重新加入')
         this.setData({ requestHint: '请房主确认昵称和申请尾号 · ' + Math.max(0, Math.ceil((record.expiresAt - Date.now()) / 1000)) + ' 秒' })
       } catch (err) {
-        if (['AUTH', 'ACCOUNT', 'NOT_FOUND'].includes(err.code)) return this.endView(err.message)
+        if (['AUTH', 'ACCOUNT', 'ACCOUNT_GONE', 'CONSENT', 'NOT_FOUND'].includes(err.code)) return this.endView(err.message)
         this.setData({ requestHint: '网络不稳定，正在重试' })
       }
       if (this._visible && this._request === id) this._poll = setTimeout(poll, 1800)
@@ -213,13 +214,16 @@ const actions = {
     this._privateKey++
     if (this.data.balls.length || this.data.revealing) this.setData({ balls: [], revealing: false })
   },
-  onShareAppMessage() {
+  onShareAppMessage(event) {
     this.hideBalls()
+    const data = event && event.from === 'button' && event.target && event.target.dataset
+    const token = data && data.kind === 'invite' && invite.activeInvite(this)
+    if (!token) return share.card()
     const { room, table } = this.data
-    if (room && table.host && table.inviteValid && room.state === 'WAITING' && room.invite && room.invite.expiresAt > Date.now()) {
-      return { title: '一起记分 · ' + table.name, path: invite.path(room.invite.scene) }
-    }
-    return { title: '桌麻牌记分工具 · 和朋友一起记分', path: '/page/home/index' }
+    let name = table.name
+    if (room.game === 'MAHJONG' && room.variant === 'manual') name = '麻将自定义记分'
+    if (room.game === 'POKER' || room.game === 'GENERIC') name += '记分'
+    return share.invitation(name, room.capacity, invite.path(token))
   }
 }
 module.exports = { actions, reason }

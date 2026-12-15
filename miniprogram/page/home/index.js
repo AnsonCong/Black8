@@ -6,6 +6,7 @@ const invite = require('../../lib/invite')
 const game = require('../../lib/game')
 const local = require('../../lib/local-room')
 const variants = require('../../lib/variants')
+const share = require('../../lib/share')
 
 Page({
   data: {
@@ -45,7 +46,6 @@ Page({
     const { view = 'setup', game = 'MAHJONG', online = 0 } = e.currentTarget.dataset
     wx.navigateTo({ url: '/page/room/index?view=' + view + '&game=' + game + '&online=' + online })
   },
-  onShareAppMessage() {
-    return { title: '桌麻牌记分工具 · 和朋友一起记分', path: '/page/home/index' }
-  }
+  onShareAppMessage() { return share.card() },
+  onShareTimeline() { return share.timeline() }
 })

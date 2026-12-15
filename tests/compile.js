@@ -109,11 +109,22 @@ for (const route of app.pages) {
       for (const child of node.children || []) visit(child, inDisplay, inButton, hidden)
     }
     visit(tree)
+    if (route === 'page/result/index' && page.data.info) {
+      assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'report'))
+    }
+    if (page.data.accountPanel === 'notice') {
+      for (const binding of ['openPrivacy', 'dataCenter', 'allowLogin', 'closeAccount']) {
+        assert.ok(controls.some(n => n.attr.bindtap === binding), binding)
+      }
+    }
     if (route === 'page/home/index' || page.data.screen === 'join') {
       assert.equal(controls.filter(n => n.attr.bindtap === 'scanInvite').length, 1, '扫码入口必须可见')
     }
     if (route === 'page/room/index') {
       const { screen, table, room, accountBusy, code, busy, unresolved, connection, scene } = page.data
+      if (screen === 'lobby' && table.host && table.inviteValid) {
+        assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'invite'))
+      }
       if (screen === 'join') {
         const join = controls.find(n => n.attr.bindtap === 'join')
         assert.equal(!!join.attr.disabled, !!(busy || accountBusy || unresolved || (!scene && code.length !== 6)))
@@ -158,6 +169,18 @@ for (const route of app.pages) {
     return controls
   }
   try {
+    if (route === 'page/privacy/index') {
+      check(0)
+      page.setData({ signedIn: true, nickname: '青竹', active: true, error: '请先结束当前对局' })
+      check(0)
+      page.setData({ night: true, busy: 'HISTORY', active: false, error: '' })
+      check(0)
+      page.setData({ busy: '', signedIn: false, done: '已注销小程序账号' })
+      check(0)
+      page.setData({ signedIn: true, legacy: true, done: '' })
+      assert.ok(!check(0).some(n => n.attr.bindtap === 'confirmErase'))
+      continue
+    }
     if (route === 'page/home/index' || route === 'page/me/index' || route === 'page/room/index') {
       const home = route === 'page/home/index'
       check(home ? 1 : 0)

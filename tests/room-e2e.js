@@ -158,7 +158,8 @@ async function cardRooms() {
   const id = host.data.room.roomId
   b.scanResult = { result: 'ZMP1:' + previous.scene }
   c.scanResult = { result: 'ZMP1:' + invite.scene }
-  d.scanResult = { path: host.onShareAppMessage().path.slice(1), scanType: 'WX_CODE' }
+  const invitation = host.onShareAppMessage({ from: 'button', target: { dataset: { kind: 'invite' } } })
+  d.scanResult = { path: invitation.path.slice(1), scanType: 'WX_CODE' }
   for (const [guest, nick] of [[b, '小满'], [c, '小满'], [d, '北风']]) {
     const q = guest.page
     q.scanInvite()
@@ -321,6 +322,21 @@ async function cardRooms() {
   }
   console.log('PASS 六种麻将从原生表单到 Java 复算及冻结战报，逐座分数和番数一致')
   for (const game of ['POKER', 'GENERIC']) await directScoring(game, a, b, c, d)
+  const original = await a.api.call('GET', '/rooms/' + id)
+  await c.api.erase('HISTORY', c.api.identity().accountScope)
+  assert.equal((await c.api.call('GET', '/history')).length, 0)
+  assert.equal((await c.api.profile()).nickname, '更名后')
+  const former = d.api.identity().accountScope
+  await d.api.erase('ACCOUNT', former)
+  assert.equal(d.api.ready(), false)
+  assert.equal(d.api.identity(), null)
+  await assert.rejects(d.api.profile(), { code: 'CONSENT' })
+  const anonymized = await a.api.call('GET', '/rooms/' + id)
+  assert.deepEqual(anonymized.seats.map(p => p.score), original.seats.map(p => p.score))
+  assert.deepEqual(anonymized.seats.slice(2).map(p => p.nickname), ['已匿名', '已匿名'])
+  assert.notEqual((await d.api.login(true)).accountScope, former)
+  assert.equal((await d.api.call('GET', '/history')).length, 0)
+  console.log('PASS 四人同桌清除个人战绩与注销，其他人保留匿名比分，重新登录不恢复已删除记录')
 }
 
 async function directScoring(game, a, b, c, d) {

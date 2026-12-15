@@ -49,7 +49,7 @@ function follow(roomId, onRoom, onConnection, onTerminal, onPresence) {
       })
       .catch(err => {
         if (!alive) return
-        if (['ACCOUNT', 'CONSENT', 'CLOSED', 'NOT_FOUND', 'AUTH'].includes(err.code)) {
+        if (['ACCOUNT', 'ACCOUNT_GONE', 'CONSENT', 'CLOSED', 'NOT_FOUND', 'AUTH'].includes(err.code)) {
           stop()
           onTerminal(err)
         } else onConnection('重连中')

@@ -65,7 +65,7 @@
   </block>
   <block wx:else>
     <button wx:if="{{source === 'local' && draft}}" class="z-alt" bindtap="openReport">继续本机牌桌</button>
-    <view class="z-help">{{source === 'local' ? '本机保留最近 50 场牌桌战报。' : '显示当前账号的联机战报，分球结束后不保存球号。'}}</view>
+    <view class="z-help">{{source === 'local' ? '本机保留最近 50 场牌桌战报。' : legacy ? '仅显示当前账号的联机战报。' : '联机战报自结算起保存 ' + reportDays + ' 天。分球结束后清除球号。'}}</view>
     <view wx:for="{{reports}}" wx:key="roomId" class="z-card">
       <button class="report-item" data-id="{{item.roomId}}" bindtap="openReport">
         <view class="z-fill"><view class="z-strong">{{item.title}}</view><view class="z-help">{{item.text}}</view></view>

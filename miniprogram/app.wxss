@@ -1,4 +1,4 @@
-/* Black8 · 台呢、象牙白与两侧球色 */
+/* 桌麻牌记分工具 · 台呢、象牙白与两侧球色 */
 page {
   background: #f5f6f2;
   color: #152c26;
@@ -37,7 +37,9 @@ switch { transform: scale(.83); transform-origin: right center; }
 .muted, .hint { font-size: 25rpx; color: #677972; font-weight: 400; }
 .hint { line-height: 1.6; margin: 16rpx 0; }
 .brand-bar { box-sizing: content-box; }
-.brand { width: 172rpx; height: 34rpx; }
+.brand { font-size: 32rpx; font-weight: 750; letter-spacing: -1rpx; white-space: nowrap; }
+.brand text { color: #00694e; }
+.night .brand text { color: #ffdf8b; }
 .back-button { width: 72rpx; height: 80rpx; margin-left: -20rpx; margin-right: 4rpx; }
 .heading { margin: 26rpx 0 28rpx; min-height: 72rpx; }
 .title { font-size: 50rpx; letter-spacing: -1.5rpx; font-weight: 800; line-height: 1.22; }

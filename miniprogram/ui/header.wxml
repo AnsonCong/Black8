@@ -1,6 +1,6 @@
 <view class="brand-bar" style="padding-top:{{statusHeight}}px;height:{{barHeight}}px">
   <button class="back-button" wx:if="{{backButton}}" bindtap="back" aria-label="返回"><image class="icon" src="/assets/icons/back.png" /></button>
-  <image class="brand" src="{{night ? '/assets/logo-night.png' : '/assets/logo.png'}}" mode="aspectFit" />
+  <view class="brand"><text>桌麻牌</text>记分工具</view>
   <button class="theme-button" bindtap="toggleTheme" aria-label="{{night ? '切换到日间模式' : '切换到夜间模式'}}">
     <image src="{{night ? '/assets/icons/sun.png' : '/assets/icons/moon.png'}}" />
   </button>

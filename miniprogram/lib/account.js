@@ -1,11 +1,14 @@
 const api = require('./online')
 const device = require('./device')
 const avatars = require('./avatars')
+const privacy = require('./privacy')
 
 const editor = { profileName: '', profileMark: '友', profileAvatar: '', avatarChange: '', canChooseAvatar: false }
-const data = { ...editor, accountPanel: '', accountBusy: false, accountError: '' }
+const data = { ...editor, accountPanel: '', accountBusy: false, accountError: '', reportDays: privacy.reportDays }
 
 const actions = {
+  dataCenter() { if (!this.data.accountBusy) privacy.dataCenter() },
+  openPrivacy() { if (!this.data.accountBusy) privacy.openContract() },
   openProfile(me) {
     this._editingScope = me.accountScope
     this._savedPhoto = avatars.image(me.avatar)

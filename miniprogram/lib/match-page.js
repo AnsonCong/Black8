@@ -4,12 +4,7 @@ const ads = require('./ads')
 const store = require('./store')
 const names = require('./names')
 const theme = require('./theme')
-
-const shareTitles = {
-  eight: '中式八球记分，谁先开球抽个签',
-  nine: '九球追分，2～4 人一起记',
-  snooker: '斯诺克记分，单杆和台面分随手看'
-}
+const share = require('./share')
 
 function matchPage(mode, options) {
   const info = game.MODES[mode]
@@ -64,12 +59,8 @@ function matchPage(mode, options) {
       this._unloaded = true
       this.onHide()
     },
-    onShareAppMessage() {
-      return { title: shareTitles[mode] + ' · Black8', path: info.path, imageUrl: '/assets/share.jpg' }
-    },
-    onShareTimeline() {
-      return { title: shareTitles[mode] + ' · Black8', imageUrl: '/assets/balls/8.png' }
-    },
+    onShareAppMessage() { return share.card(mode) },
+    onShareTimeline() { return share.timeline(mode) },
 
     renderMatch(match, ready = true) {
       this.match = match

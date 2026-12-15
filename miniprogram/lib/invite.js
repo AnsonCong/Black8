@@ -138,4 +138,4 @@ const hostActions = {
   }
 }
 
-module.exports = { scene, path, readScan, scan, roomCode, hostActions }
+module.exports = { scene, path, readScan, scan, roomCode, activeInvite, hostActions }

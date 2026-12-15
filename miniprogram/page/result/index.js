@@ -4,6 +4,7 @@ const ads = require('../../lib/ads')
 const store = require('../../lib/store')
 const results = require('../../lib/results')
 const poster = require('../../lib/poster')
+const share = require('../../lib/share')
 const split = require('../../lib/split')
 const theme = require('../../lib/theme')
 
@@ -86,13 +87,10 @@ Page({
     })
   },
   back: device.back,
-  onShareAppMessage() {
+  onShareAppMessage(event) {
     const { info, posterPath } = this.data
-    if (!info) return { title: 'Black8 台球记分', path: game.MODES.eight.path, imageUrl: '/assets/share.jpg' }
-    return {
-      title: info.title + '  ' + info.scores + ' · ' + info.outcome,
-      path: game.MODES[info.mode].path,
-      imageUrl: posterPath || '/assets/share.jpg'
-    }
+    const data = event && event.from === 'button' && event.target && event.target.dataset
+    if (info && data && data.kind === 'report') return share.report(info, posterPath)
+    return share.card(info && info.mode)
   }
 })

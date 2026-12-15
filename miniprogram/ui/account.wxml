@@ -5,11 +5,15 @@
       <button class="z-close" bindtap="closeAccount" disabled="{{accountBusy}}" aria-label="关闭">×</button>
     </view>
     <block wx:if="{{accountPanel === 'notice'}}">
-      <view class="z-help">微信登录用于识别你的座位、恢复房间和同步战绩。昵称由你选择，同桌成员能看到昵称和比分。已结束的战报保留当场昵称。</view>
-      <view class="z-help">头像选填，不需要手机号。本机记分无需登录，记录仍保存在本机。</view>
+      <view class="z-help">用微信身份标识确认座位、恢复房间和同步战绩。昵称可自填，头像选填，无需手机号。</view>
+      <view class="z-help">申请入座时房主可见昵称。同桌可见昵称、头像和比分。战报保留当场昵称和记分明细，结算后保存 {{reportDays}} 天。</view>
+      <view class="privacy-links">
+        <button bindtap="openPrivacy" disabled="{{accountBusy}}">《用户隐私保护指引》</button>
+        <button bindtap="dataCenter" disabled="{{accountBusy}}">数据管理 ›</button>
+      </view>
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>
       <button class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy}}" bindtap="allowLogin">同意并使用微信登录</button>
-      <button class="z-text" bindtap="closeAccount">暂不登录</button>
+      <button class="z-text" bindtap="closeAccount" disabled="{{accountBusy}}">暂不登录，本机记分随时可用</button>
     </block>
     <form wx:else bindsubmit="submitNickname">
       <view class="profile-photo-row" wx:if="{{canChooseAvatar || profileAvatar || avatarChange}}">

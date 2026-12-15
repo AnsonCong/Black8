@@ -22,10 +22,10 @@
       </view>
     </view>
     <view class="result-actions">
-      <button class="primary" open-type="share"><image src="/assets/icons/share-w.png" class="icon" />分享战报</button>
+      <button class="primary" open-type="share" data-kind="report"><image src="/assets/icons/share-w.png" class="icon" />分享战报</button>
       <button class="secondary" bindtap="rematch"><image src="/assets/icons/reset.png" class="icon" />再来一场</button>
     </view>
-    <view class="hint share-note">长按大图可保存，分享卡片会带上球友名称和比分。</view>
+    <view class="hint share-note">分享战报会带上球友名称和比分。只想分享工具，请用右上角菜单。</view>
     <include src="../../ui/split.wxml" />
     <view wx:if="{{rivalry}}" class="card rivalry">
       <view class="between"><text class="card-heading">双方交手</text><text class="muted">同名同玩法 · 共 {{rivalry.total}} 场</text></view>

@@ -4,6 +4,7 @@ const device = require('../../lib/device')
 const ads = require('../../lib/ads')
 const names = require('../../lib/names')
 const theme = require('../../lib/theme')
+const share = require('../../lib/share')
 
 Page({
   data: {
@@ -31,11 +32,11 @@ Page({
   onResize() { this.hideHand() },
   onShareAppMessage() {
     this.hideHand()
-    return { title: '三人分球，按住看自己的 5 颗球 · Black8', path: '/page/ballDivide/index', imageUrl: '/assets/share.jpg' }
+    return share.card('draw')
   },
   onShareTimeline() {
     this.hideHand()
-    return { title: '三人分球，传一圈手机就分好 · Black8', imageUrl: '/assets/balls/8.png' }
+    return share.timeline('draw')
   },
   refresh() {
     // 其余两手球留在逻辑层，隐藏时不把号码传到页面。

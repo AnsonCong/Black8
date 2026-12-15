@@ -1,0 +1,18 @@
+@import "../../ui/zmp.wxss";
+.privacy-intro .z-title { font-size:38rpx; }
+.privacy-intro .z-sub,.info-part .z-sub,.manage-action .z-sub { margin-top:12rpx; }
+.policy { width:100%; justify-content:space-between; margin-top:24rpx; padding:20rpx 24rpx;
+  background:rgba(255,255,255,.14); color:#fff5d7; border-radius:22rpx; font-weight:640; }
+.policy text { font-size:36rpx; }
+.privacy-info,.management { padding:30rpx; }
+.info-part + .info-part { border-top:2rpx solid var(--line); margin-top:26rpx; padding-top:26rpx; }
+.info-part .z-sub { line-height:1.65; }
+.manage-action { width:100%; color:var(--ink); font-weight:650; text-align:left; line-height:1.4;
+  padding-top:26rpx; margin-top:24rpx; gap:18rpx; border-top:2rpx solid var(--line); }
+.manage-action .z-sub { margin-top:6rpx; }
+.manage-action.danger { color:var(--red); }
+.management .z-alt { margin-bottom:24rpx; }
+.status { color:var(--green); font-size:26rpx; font-weight:600; }
+.status + .z-sub { margin-top:16rpx; }
+.contact { padding:30rpx; }
+.footnote { margin:0 10rpx 20rpx; }

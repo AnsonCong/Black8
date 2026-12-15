@@ -1,13 +1,17 @@
 const config = require('./cloud-config')
+const privacy = require('./privacy')
 // A simulator login or consent to another environment must not trigger a real login.
 const target = config.local ? 'local.' + config.localActor : config.env + '.' + config.service
-const consentKey = 'zmp.v3.notice.1.' + target
+const consentKey = 'zmp.v3.notice.' + privacy.noticeVersion + '.' + target
 const pendingKey = 'zmp.v3.pending.'
 let session
 let refreshing
 let cloudReady = false
-let serviceChecked = false
+let serviceVersion = ''
 let generation = 0
+let checkPrivacy = true
+
+function recheckPrivacy() { checkPrivacy = true }
 
 function issue(message, code = 'NETWORK') {
   const error = new Error(message)
@@ -24,9 +28,11 @@ function local() {
 }
 
 function enabled() { return config.local ? local() : !!(config.env && config.service) }
-function consented() {
-  try { return wx.getStorageSync(consentKey) === true } catch (e) { return false }
+function notice() {
+  try { return wx.getStorageSync(consentKey) } catch (e) { return false }
 }
+function consented() { return [true, 'legacy'].includes(notice()) }
+function supportsErasure() { return local() || serviceVersion === privacy.noticeVersion }
 function ready() { return !!session || (enabled() && consented()) }
 function identity() {
   return session ? { accountScope: session.accountScope, nickname: session.nickname } : null
@@ -113,7 +119,7 @@ function raw(method, path, data, token, key) {
 
 // Check once per app launch, after consent and before obtaining any WeChat login code.
 async function checkCloudService() {
-  if (local() || serviceChecked) return
+  if (local() || serviceVersion) return
   const unavailable = () => issue('联机服务暂未就绪，请稍后重试或先用本机记分', 'UNAVAILABLE')
   let health
   try {
@@ -123,27 +129,43 @@ async function checkCloudService() {
     throw err
   }
   if (!health || health.status !== 'UP') throw unavailable()
-  serviceChecked = true
+  serviceVersion = health.privacyVersion || '1'
 }
 
 async function login(allow = false) {
-  if (session && session.expiresAt > Date.now() + 20000) return identity()
+  if (session && !checkPrivacy && session.expiresAt > Date.now() + 20000) return identity()
   if (refreshing) return refreshing
-  if (!allow && !consented()) throw issue('请先同意使用微信登录', 'CONSENT')
-  init()
+  if (!allow && !session && !consented()) throw issue('请先同意使用微信登录', 'CONSENT')
+  if (!enabled()) throw issue('联机尚未配置，可以先用本机记分', 'CONFIG')
   const gen = generation
   const load = (async () => {
+    if (!local()) await privacy.authorize(allow)
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    checkPrivacy = false
+    if (session && session.expiresAt > Date.now() + 20000) return identity()
+    init()
     await checkCloudService()
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
-    const reply = await withLoginCode(value => raw('POST', '/sessions/wechat', { code: value, noticeVersion: '1' }))
+    // A previous deployment only accepts the v1 request. Never downgrade a v2
+    // automatic resume to an endpoint that would create a missing account.
+    const legacy = !supportsErasure()
+    if (legacy && !allow && notice() !== 'legacy') {
+      throw issue('服务版本已变更，请重新同意登录', 'CONSENT')
+    }
+    const reply = await withLoginCode(value => raw('POST', '/sessions/wechat', legacy
+      ? { code: value, noticeVersion: '1' }
+      : { code: value, noticeVersion: privacy.noticeVersion, resumeOnly: !allow }))
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
     if (!reply || !reply.token || !reply.accountScope) throw issue('登录响应无效')
     session = reply
-    try { wx.setStorageSync(consentKey, true) } catch (e) { /* in memory only */ }
+    try { wx.setStorageSync(consentKey, legacy ? 'legacy' : true) } catch (e) { /* in memory only */ }
     return identity()
   })()
   refreshing = load
-  try { return await load } finally { if (refreshing === load) refreshing = null }
+  try { return await load } catch (err) {
+    if (gen === generation && (err.code === 'ACCOUNT_GONE' || err.code === 'CONSENT')) forget()
+    throw err
+  } finally { if (refreshing === load) refreshing = null }
 }
 
 async function call(method, path, data, key, scope) {
@@ -181,13 +203,52 @@ async function rename(nickname, avatar, scope) {
   if (session && session.accountScope === info.accountScope) session.nickname = info.nickname
   return info
 }
-async function logout() {
-  const old = session
+function removeKey(key) {
+  try { wx.removeStorageSync(key) } catch (e) {
+    try { wx.setStorageSync(key, '') } catch (err) { /* storage unavailable */ }
+  }
+}
+function forget() {
   generation++
   session = null
   refreshing = null
-  try { wx.removeStorageSync(consentKey) } catch (e) { wx.setStorageSync(consentKey, false) }
+  serviceVersion = ''
+  checkPrivacy = true
+  removeKey(consentKey)
+  removeKey('zmp.v3.notice.1.' + target)
+}
+async function logout() {
+  const old = session
+  forget()
   if (old) await raw('DELETE', '/sessions/current', undefined, old.token)
+}
+
+async function erase(scope, accountScope) {
+  if (!['HISTORY', 'ACCOUNT'].includes(scope)) throw issue('请选择要清除的数据', 'INVALID')
+  if (!accountScope || !session || session.accountScope !== accountScope) throw issue('账号已切换，请重新进入', 'ACCOUNT')
+  const gen = generation
+  const current = await login()
+  if (gen !== generation || current.accountScope !== accountScope) throw issue('账号已切换，请重新进入', 'ACCOUNT')
+  if (!supportsErasure()) throw issue('当前服务暂不支持自助删除，请通过隐私反馈联系开发者', 'UNAVAILABLE')
+  const auth = session
+  try {
+    // Never queue this operation as a recoverable room command or replay a lost response.
+    const result = await withLoginCode(value => raw('POST', '/me/erase', { code: value, scope }, auth.token))
+    if (!result || result.scope !== scope) throw issue('无法确认操作结果')
+    if (scope === 'ACCOUNT') {
+      const key = pendingKey + accountScope
+      delete memory[key]
+      removeKey(key)
+      if (gen === generation) forget()
+    }
+    return result
+  } catch (err) {
+    if (err.code === 'AUTH' || err.code === 'NETWORK') {
+      if (gen === generation && (scope === 'ACCOUNT' || err.code === 'AUTH')) forget()
+      throw issue('未能确认操作结果，请重新核实账号状态', 'UNCONFIRMED')
+    }
+    throw err
+  }
 }
 
 // Preserve the same actor, command and UUID through a lost response. Never replay in a different account.
@@ -236,4 +297,5 @@ async function socket() {
   return result.socketTask
 }
 
-module.exports = { local, enabled, ready, identity, login, profile, rename, logout, call, write, pending, socket, issue }
+module.exports = { local, enabled, ready, identity, login, profile, rename, logout, erase, recheckPrivacy, supportsErasure,
+  call, write, pending, socket, issue }

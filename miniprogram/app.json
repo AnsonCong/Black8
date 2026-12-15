@@ -8,7 +8,8 @@
     "page/history/index",
     "page/result/index",
     "page/me/index",
-    "page/room/index"
+    "page/room/index",
+    "page/privacy/index"
   ],
   "window": {
     "navigationStyle": "custom",

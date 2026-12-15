@@ -19,11 +19,13 @@
   <button wx:if="{{me.current}}" class="z-group" bindtap="room"><text class="z-fill">回到我的房间</text>›</button>
   <button class="z-group" bindtap="history"><text class="z-fill">我的战绩</text>›</button>
   <button class="z-group" bindtap="rules"><text class="z-fill">麻将规则与算番示例</text>›</button>
-  <view class="z-card">
-    <view class="z-strong">数据存在哪里？</view>
-    <view class="z-help">本机记分只保存在这台设备。联机后会保存账号标识、昵称与对局记录。自选头像仅保存小图，可随时移除。战报保留当场昵称，不保存头像。联机分球结束后清除球号。</view>
-    <view class="z-sub" wx:if="{{!connected}}">此版本尚未配置云托管，可使用全部本机功能。</view>
-  </view>
+  <button class="z-group" bindtap="dataCenter">
+    <view class="z-fill">
+      <view>隐私与数据</view>
+      <view class="z-sub">{{me ? '隐私指引、清除联机战绩与注销账号' : '本机记分无需登录，查看数据保存方式'}}</view>
+    </view>›
+  </button>
+  <view class="z-sub" wx:if="{{!connected}}">此版本尚未配置云托管，可使用全部本机功能。</view>
   <button wx:if="{{me}}" class="z-danger" bindtap="signOut">退出登录</button>
   <include src="../../ui/account.wxml"/>
 </view>

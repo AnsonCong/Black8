@@ -8,7 +8,7 @@
   <block wx:if="{{table.inviteValid}}">
     <view class="invite-number" user-select>{{room.invite.code}}</view>
     <view class="z-row">
-      <button class="z-light" open-type="share">微信邀请</button>
+      <button class="z-light" open-type="share" data-kind="invite">微信邀请</button>
       <button class="pale" bindtap="showCode" disabled="{{busy || unresolved}}">
         <view class="scan-mark"><view></view></view>{{qr ? '收起房间码' : '出示房间码'}}
       </button>

@@ -2,6 +2,7 @@ const device = require('../../lib/device')
 const ads = require('../../lib/ads')
 const store = require('../../lib/store')
 const game = require('../../lib/game')
+const share = require('../../lib/share')
 const results = require('../../lib/results')
 const theme = require('../../lib/theme')
 const local = require('../../lib/local-room')
@@ -29,6 +30,7 @@ Page({
     if (this.data.source === 'local') this.showLocal()
     if (this.data.source === 'cloud') {
       this.setData({ reports: [], cloudMore: false })
+      if (this.data.accountPanel) return
       if (api.ready()) this.loadCloud()
       else this.setData({ source: 'pool' })
     }
@@ -61,7 +63,7 @@ Page({
       this.setData({ reports: current.concat(items.map(item => ({
         roomId: item.roomId, title: variants.title(item), date: variants.date(item.closedAt),
         text: item.nickname + ' · ' + item.mySeat + ' 号 · ' + variants.score(item.score)
-      }))), cloudMore: items.length === 30 })
+      }))), cloudMore: items.length === 30, legacy: !api.supportsErasure() })
     } catch (err) {
       if (version === this._version) this.setData({ historyError: err.message })
     } finally { if (version === this._version) this.setData({ busy: false }) }
@@ -76,7 +78,7 @@ Page({
     const online = this.data.source === 'cloud'
     const id = e.currentTarget.dataset.id
     device.confirm(online ? '从我的战绩隐藏？' : '删除本机战报？',
-      online ? '同桌其他人的战报不会改变。' : '删除后无法恢复。', online ? '隐藏' : '删除', async () => {
+      online ? '只从你的列表隐藏。同桌仍可看见当场昵称和比分。要清除关联，请到「我的 → 隐私与数据」。' : '删除后无法恢复。', online ? '隐藏' : '删除', async () => {
         try {
           if (online) await api.call('DELETE', '/history/' + id)
           else local.remove(id)
@@ -119,10 +121,6 @@ Page({
       this.refresh('all', PAGE_SIZE)
     })
   },
-  onShareAppMessage() {
-    return { title: 'Black8 · 球友聚会，随手记分', path: game.MODES.eight.path, imageUrl: '/assets/share.jpg' }
-  },
-  onShareTimeline() {
-    return { title: 'Black8 · 球友聚会，随手记分', imageUrl: '/assets/balls/8.png' }
-  }
+  onShareAppMessage() { return share.card() },
+  onShareTimeline() { return share.timeline() }
 })
