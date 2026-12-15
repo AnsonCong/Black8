@@ -17,11 +17,10 @@ const screens = {
   WAITING: ['lobby', '等待入座'], PLAYING: ['table', '记分'],
   REVIEW: ['review', '核对比分'], FINISHED: ['report', '本场战报']
 }
-const slot = game => variants.cardGames.includes(game) ? 'score' : 'poolScore'
 
 Page({
   data: {
-    ...account.data, ...ads.data('score'), adAllowed: false, navTitle: '创建房间', backButton: true,
+    ...account.data, ...ads.data(), adAllowed: false, adBackground: false, navTitle: '创建房间', backButton: true,
     screen: 'setup', online: false, connection: '同步中', busy: false, unresolved: false, scrollTop: 0,
     gameList: variants.cardGames.map(id => ({ id, label: variants.labels[id] })),
     poolList: variants.poolGames.map(id => ({ id, label: variants.labels[id] })),
@@ -64,6 +63,7 @@ Page({
   },
   onShow() {
     this._visible = true
+    if (this.data.adBackground) this.setData({ adBackground: false })
     theme.refresh(this)
     if (this._started) {
       if (this._roomId || this._request) this.restoreOnline()
@@ -96,12 +96,14 @@ Page({
   },
   onHide() {
     this._visible = false
+    if (!this._unloaded && !this.data.adBackground) this.setData({ adBackground: true })
+    this._adMeasure = null
     avatars.clearRoom(this)
     this.hideBalls()
     this.stopWatch()
     device.awake(false)
-    if (this.data.adAllowed) this.setData({ adAllowed: false })
   },
+  onResize() { this.measureAd() },
   onUnload() { this._unloaded = true; this.onHide() },
   scrolled(e) {
     this._scrollTop = e.detail.scrollTop
@@ -128,7 +130,9 @@ Page({
     if (screen === 'rules') {
       if (this._standaloneRules) return device.back()
       const last = this._beforeRules || { screen: 'setup', navTitle: '创建房间' }
-      this.setData({ screen: last.screen, navTitle: last.navTitle, picking: last.screen === 'catalog' })
+      this.setData({ screen: last.screen, navTitle: last.navTitle, picking: last.screen === 'catalog' }, () => {
+        if (last.screen === 'table') this.measureAd()
+      })
       if (last.screen === 'catalog') {
         this.setData(this._catalogBackup)
         this.refreshCatalog(form)
@@ -171,17 +175,20 @@ Page({
     const reset = force || changed || old.state !== r.state || invalidDraft || this.data.screen === 'recover'
     const patch = { room: r, table: t, online: !r.local, qr: r.invite && old && old.invite &&
       old.invite.scene === r.invite.scene ? this.data.qr : '' }
-    if (changed) {
-      patch.selected = r.mySeat
-      patch.adClosed = false
-      patch.adHidden = false
-      patch.adUnit = ads.data(slot(r.game)).adUnit
+    if (changed) patch.selected = r.mySeat
+    const adSlot = ads.roomSlot(r)
+    if (changed || adSlot !== this.data.adSlot) {
+      Object.assign(patch, ads.data(adSlot))
+      // Generating the report must respect a dismissal on this same table.
+      if (!changed && this.data.adClosed) patch.adClosed = true
     }
+    // A score, undo or return from the entry form can reset the screen without changing rooms.
+    if (changed || r.state !== 'PLAYING') patch.adAllowed = false
     if (reset) {
       const [screen, name] = screens[r.state]
       const navTitle = screen === 'table' ? (r.game === 'DRAW' ? '三人分球' : variants.labels[r.game] + '记分') : name
       Object.assign(patch, { screen, navTitle, form: null, preview: null, receipt: null,
-        historyItems: t.events, more: !r.local && t.events.length === 30, adAllowed: false })
+        historyItems: t.events, more: !r.local && t.events.length === 30 })
       if (invalidDraft && !this.data.busy) device.tip('同桌已更新，请重新核对')
     } else if (old.revision !== r.revision && (this.data.screen === 'log' || this.data.receipt ||
         (this.data.screen === 'rules' && this._beforeRules && this._beforeRules.screen === 'log'))) {
@@ -284,19 +291,24 @@ Page({
     this.resetScroll()
   },
   measureAd() {
-    const { room, screen, adClosed, adHidden, adUnit, connection } = this.data
-    if (!room || !adUnit || adClosed || adHidden || screen !== 'table' || room.game === 'DRAW' ||
-      !wx.createSelectorQuery || (!room.local && connection === '重连中')) return
-    const id = room.roomId
-    if (this._adId === id && !this.data.adAllowed) return
+    const { room } = this.data
+    if (!wx.createSelectorQuery || !this.canMeasureAd(room)) return
     const q = wx.createSelectorQuery()
+    this._adMeasure = q
     q.select('#ad-placeholder').boundingClientRect()
     q.select('#room-footer').boundingClientRect()
     q.exec(rects => {
-      if (!this._visible || this.data.screen !== 'table' || !this.data.room || this.data.room.roomId !== id) return
-      const ok = rects && rects[0] && rects[1] && rects[0].top >= 0 && rects[1].top - rects[0].top >= 120
-      if (ok) this._adId = id
-      this.setData({ adAllowed: !!ok })
+      if (this._adMeasure !== q) return
+      this._adMeasure = null
+      if (!this.canMeasureAd(this.data.room) || this.data.room.roomId !== room.roomId ||
+        !rects || !rects[0] || !rects[1]) return
+      const fits = rects[0].top >= 0 && rects[1].top - rects[0].top >= 120
+      if (this.data.adAllowed !== fits) this.setData({ adAllowed: fits })
     })
+  },
+  canMeasureAd(room) {
+    const { screen, adClosed, adUnit, connection, unresolved, accountPanel } = this.data
+    return this._visible && room && room.state === 'PLAYING' && room.game !== 'DRAW' &&
+      screen === 'table' && adUnit && !adClosed && !accountPanel && !unresolved && connection !== '重连中'
   }
 })

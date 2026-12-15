@@ -1,4 +1,5 @@
 const device = require('../../lib/device')
+const ads = require('../../lib/ads')
 const theme = require('../../lib/theme')
 const api = require('../../lib/online')
 const game = require('../../lib/game')
@@ -7,6 +8,7 @@ const variants = require('../../lib/variants')
 
 Page({
   data: {
+    ...ads.data('home'),
     navTitle: '桌麻牌记分工具', active: null, pendingRoom: false, localName: '',
     games: [
       { id: 'eight', name: '中式八球', ball: '8' },
@@ -15,6 +17,7 @@ Page({
       { id: 'draw', name: '三人分球', ball: '13' }
     ]
   },
+  ...ads.events,
   toggleTheme: theme.toggleTheme,
   onLoad() { this.setData(device.header()) },
   onShow() {

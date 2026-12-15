@@ -117,9 +117,4 @@
     <text class="z-strong {{table.recent.negative ? 'z-negative' : 'z-positive'}}">{{table.recent.amount}}</text> ›
   </button>
   <view wx:else class="z-card z-sub">记下第一笔，明细会显示在这里。</view>
-  <view id="ad-placeholder">
-    <view class="room-ad" wx:if="{{adAllowed && !accountPanel && !unresolved && connection !== '重连中'}}">
-      <ad-custom wx:if="{{adUnit && !adClosed && !adHidden}}" unit-id="{{adUnit}}" bindload="adLoad" binderror="adError" bindclose="adClose" />
-    </view>
-  </view>
 </block>

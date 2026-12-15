@@ -35,4 +35,5 @@
     <view class="z-fill"><view class="z-strong">通用记分</view><view class="z-sub">自定义每位玩家的增减分</view></view>
     <text class="z-tag">开桌 ›</text>
   </button>
+  <include src="../../ui/ad.wxml" />
 </view>

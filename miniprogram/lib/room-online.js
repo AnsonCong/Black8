@@ -100,7 +100,10 @@ const actions = {
     this._feed = feed.follow(id,
       room => this.accept(room, false),
       state => {
-        if (this.data.connection !== state) this.setData({ connection: state })
+        const previous = this.data.connection
+        if (previous !== state) this.setData({ connection: state }, () => {
+          if (previous === '重连中') this.measureAd()
+        })
         if (state === '重连中') this.hideBalls()
       },
       err => this.endView(err.message),

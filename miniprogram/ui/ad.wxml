@@ -1,3 +1,2 @@
-<view wx:if="{{adUnit && !adClosed}}" hidden="{{adHidden || panel}}" class="ad-slot">
-  <ad-custom unit-id="{{adUnit}}" bindload="adLoad" binderror="adError" bindclose="adClose" />
-</view>
+<import src="./ad-slot.wxml" />
+<template is="ad-slot" data="{{adUnit, adClosed, adInterval, hidden: adHidden || panel || accountPanel || adBackground}}" />

@@ -1,0 +1,8 @@
+<template name="ad-slot">
+  <view wx:if="{{adUnit && !adClosed}}" class="{{onTable ? 'room-ad' : 'ad-slot'}}" hidden="{{hidden}}">
+    <!-- 收起时保留同一个组件，只撤掉刷新间隔。静态位始终不传 ad-intervals。 -->
+    <ad-custom wx:if="{{adInterval}}" unit-id="{{adUnit}}" ad-intervals="{{hidden ? undefined : adInterval}}"
+      bindload="adLoad" binderror="adError" bindclose="adClose" />
+    <ad-custom wx:else unit-id="{{adUnit}}" bindload="adLoad" binderror="adError" bindclose="adClose" />
+  </view>
+</template>

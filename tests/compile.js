@@ -44,17 +44,21 @@ const sampleResult = store.finish(sample, 2000)
 for (const route of app.pages) {
   const page = launch(route, { id: sampleResult.id })
   const render = context.$gwx('./' + route + '.wxml')
-  const check = (expectedAds = 0) => {
+  const check = (expectedAds = 0, expectedVisible = expectedAds) => {
     const tree = render(page.data)
     assert.ok(tree.children.length, '空白页面 ' + route)
     let ads = 0
+    let visibleAds = 0
+    let genericFound = false
     const revealed = []
     let masked = 0
     let buttons = 0
     let wideUndo = 0
-    function visit(node, inDisplay = false, inButton = false) {
+    function visit(node, inDisplay = false, inButton = false, hidden = false) {
       if (!node || typeof node !== 'object') return
       const attrs = node.attr || {}
+      hidden = hidden || !!attrs.hidden
+      if (node.tag === 'wx-button' && attrs['data-game'] === 'GENERIC') genericFound = true
       const classes = String(attrs.class || '').split(/\s+/)
       if (classes.includes('wide-undo')) {
         wideUndo++
@@ -75,14 +79,24 @@ for (const route of app.pages) {
       if (node.tag === 'wx-image') asset(attrs.src)
       if (node.tag === 'wx-ad-custom') {
         ads++
-        assert.match(attrs.unitId, /^adunit-/)
+        if (!hidden) visibleAds++
+        if (route === 'page/home/index') assert.ok(genericFound, '首页广告必须在通用记分入口之后')
+        assert.match(attrs.unitId, /^adunit-[0-9a-f]{16}$/)
+        assert.equal(attrs.unitId, page.data.adUnit, route + ' 广告位与当前页面不一致')
+        const scoring = ['page/chinese8ball/index', 'page/chase9ball/index', 'page/snooker/index'].includes(route) ||
+          (route === 'page/room/index' && page.data.room.state === 'PLAYING')
+        assert.equal(attrs.adIntervals, scoring && !hidden ? 120 : undefined, route + ' 刷新间隔不正确')
+        if (!scoring) assert.ok(!Object.hasOwn(attrs, 'adIntervals'), route + ' 静态广告不应传刷新参数')
+        assert.equal(attrs.bindload, 'adLoad')
+        assert.equal(attrs.binderror, 'adError')
+        assert.equal(attrs.bindclose, 'adClose')
       }
       for (const [attr, handler] of Object.entries(attrs)) {
         if (/^(bind|catch)/.test(attr)) {
           assert.equal(typeof page[handler], 'function', route + ' 缺失事件处理 ' + handler)
         }
       }
-      for (const child of node.children || []) visit(child, inDisplay, inButton)
+      for (const child of node.children || []) visit(child, inDisplay, inButton, hidden)
     }
     visit(tree)
     if (page.data.mode === 'eight') assert.equal(wideUndo, page.data.wide ? 1 : 0)
@@ -92,16 +106,32 @@ for (const route of app.pages) {
       assert.deepEqual(revealed, page.data.visibleBalls.map(n => '/assets/balls/' + n + '.png'))
     }
     assert.equal(ads, expectedAds, route + ' 广告数量不符合预期')
+    assert.equal(visibleAds, expectedVisible, route + ' 广告位可见状态不符合预期')
     assert.deepEqual(errors, [])
     assertions++
   }
   try {
     if (route === 'page/home/index' || route === 'page/me/index' || route === 'page/room/index') {
-      check()
+      const home = route === 'page/home/index'
+      check(home ? 1 : 0)
       page.toggleTheme()
-      check()
+      check(home ? 1 : 0)
       page.toggleTheme()
       assert.equal(page.onShareAppMessage().path, '/page/home/index')
+      if (home) {
+        page.setData({ active: 'sample', localName: '麻将' })
+        check(1)
+        page.adError({ detail: { errCode: 1004 } })
+        check(1, 0)
+        page.adLoad()
+        check(1)
+        page.adClose()
+        page.onHide()
+        page.onShow()
+        check()
+        page.setData({ adClosed: false, adUnit: '' })
+        check()
+      }
       if (route === 'page/me/index') {
         page.setData({ accountPanel: 'notice' })
         check()
@@ -125,11 +155,19 @@ for (const route of app.pages) {
     assert.ok(app.pages.includes(share.path.slice(1)), '无效的分享路径 ' + share.path)
     if (share.imageUrl) asset(share.imageUrl)
     if (page.data.mode) {
-      page.openSettings()
+      page.onHide()
+      check(1, 0)
+      page.onShow()
       check(1)
+      page.adError({ detail: { errCode: 1004 } })
+      check(1, 0)
+      page.adLoad()
+      check(1)
+      page.openSettings()
+      check(1, 0)
       page.closePanel()
       page.editName(tap({ index: 0 }))
-      check(1)
+      check(1, 0)
       page.closePanel()
       if (page.data.mode === 'eight') {
         page.drawFirst()

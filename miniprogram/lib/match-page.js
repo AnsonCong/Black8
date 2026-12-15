@@ -35,7 +35,7 @@ function matchPage(mode, options) {
 
   return {
     data: {
-      ...present(game.create(mode)), ...ads.data(mode), title: info.title, mode,
+      ...present(game.create(mode)), ...ads.data(mode), adBackground: false, title: info.title, mode,
       panel: '', wide: false, backButton: true, prefs: {}, ready: false, ...options.data
     },
     ...ads.events,
@@ -52,14 +52,16 @@ function matchPage(mode, options) {
       this.visible = true
       const match = store.current(mode)
       if (match !== this.match) this.setData({ panel: game.isOver(match) ? 'finish' : '' })
-      this.setData({ prefs: store.preferences() })
+      this.setData({ prefs: store.preferences(), adBackground: false })
       this.renderMatch(match)
     },
     onHide() {
       this.visible = false
+      if (!this._unloaded && !this.data.adBackground) this.setData({ adBackground: true })
       this.syncTimer()
     },
     onUnload() {
+      this._unloaded = true
       this.onHide()
     },
     onShareAppMessage() {

@@ -108,7 +108,7 @@
 .event { width:100%; min-height:106rpx; padding-top:20rpx; padding-bottom:20rpx; }
 .event .z-sub { margin-top:7rpx; font-size:23rpx; }
 .event .z-chip { font-size:26rpx; min-width:62rpx; min-height:62rpx; justify-content:center; }
-.room-ad { min-height:72px; margin:24px 0; }
+.room-ad { padding:24px 0; }
 .player-card { flex-direction:column; font-weight:570; gap:14rpx; padding:26rpx 20rpx; }
 .player-card .truncate { max-width:100%; }
 .player-score { font-size:45rpx; font-weight:690; }

@@ -1,4 +1,5 @@
 <import src="../../ui/room-detail.wxml"/>
+<import src="../../ui/ad-slot.wxml"/>
 <view class="z-page r-page {{night ? 'night' : 'day'}}">
   <include src="../../ui/top.wxml" />
   <view wx:if="{{unresolved}}" class="reconnect">
@@ -85,6 +86,13 @@
         <view class="r-inline" wx:if="{{screen === 'review' && table.host && !room.local}}">可直接生成战报，未确认成员会如实标注。</view>
         <button class="z-text" bindtap="log">查看全部明细 ›</button>
       </block>
+      <!-- 保留同一桌已加载的广告，进入记分表单或查看明细时仅收起外层。 -->
+      <view wx:if="{{room && room.state === 'PLAYING' && room.game !== 'DRAW'}}" id="ad-placeholder">
+        <template wx:if="{{adAllowed}}" is="ad-slot"
+          data="{{adUnit, adClosed, adInterval, onTable: true, hidden: adBackground || screen !== 'table' || adHidden || accountPanel || unresolved || connection === '重连中'}}" />
+      </view>
+      <template wx:elif="{{room && room.state === 'FINISHED' && room.game !== 'DRAW'}}" is="ad-slot"
+        data="{{adUnit, adClosed, hidden: screen !== 'report' || adHidden || accountPanel}}" />
     </view>
   </scroll-view>
   <view id="room-footer" class="room-footer" wx:if="{{screen !== 'join' && screen !== 'closed' && screen !== 'loading' && screen !== 'request' && screen !== 'recover'}}">
