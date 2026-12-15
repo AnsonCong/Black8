@@ -278,8 +278,8 @@ const actions = {
   },
   async submitEntry() {
     const { form, preview, room, table, screen, busy, unresolved } = this.data
-    if (!room || !form || !preview || preview.error || busy || unresolved) return
-    if (screen !== 'preview' && !(screen === 'entry' && room.game === 'POKER')) return
+    if (!room || !table || !form || !preview || preview.error || busy || unresolved) return
+    if (screen !== 'preview' && !(screen === 'entry' && table.directScore)) return
     if (form.type === 'VECTOR' && !table.host) return
     if (form.type === 'PAIR' && !table.payers.some(p => p.seat === form.from)) return
     if (form.type !== 'PAIR' && this._entryVersion !== room.seq) {

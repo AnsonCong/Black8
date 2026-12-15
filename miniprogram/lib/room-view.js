@@ -96,6 +96,7 @@ function table(room) {
   return {
     duel: room.capacity === 2 && room.mySeat === 2 ? players.slice().reverse() : players,
     ...info, host, smart, players, payers, ranking, remaining, locked, desk, tip, events, last: last || null,
+    directScore: room.game === 'POKER' || room.game === 'GENERIC',
     receiverColumns: Math.min(4, players.length - (payers.length === 1 ? 1 : 0)),
     recent: events.find(e => e.type !== 'FINISH') || null,
     drawn: board.seen || [], registered: !!(board.seen || []).includes(room.mySeat),

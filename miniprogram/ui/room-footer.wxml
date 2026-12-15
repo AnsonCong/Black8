@@ -52,7 +52,7 @@
     <button wx:else class="z-light" bindtap="log">明细</button>
   </view>
 </block>
-<view wx:elif="{{screen === 'entry' && room.game === 'POKER'}}" class="z-row">
+<view wx:elif="{{screen === 'entry' && table.directScore}}" class="z-row">
   <view class="z-fill">
     <view wx:if="{{form.type === 'PAIR' && preview.fromLabel && preview.toLabel}}" class="pair-summary">
       <text class="truncate">{{preview.fromLabel}}</text><text class="pair-arrow">→</text><text class="truncate">{{preview.toLabel}}</text>

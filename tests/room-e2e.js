@@ -7,6 +7,7 @@ const vm = require('node:vm')
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 const { root, tap } = require('./helpers')
+const { labels } = require('../miniprogram/lib/variants')
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const clone = value => structuredClone(value)
 const devices = []
@@ -298,36 +299,38 @@ async function run() {
     assert.equal(host.data.screen, 'report')
   }
   console.log('PASS 六种麻将从原生表单到 Java 复算及冻结战报，逐座分数和番数一致')
-  await pokerScoring(a, b, c, d)
+  for (const game of ['POKER', 'GENERIC']) await directScoring(game, a, b, c, d)
 }
 
-async function pokerScoring(a, b, c, d) {
+async function directScoring(game, a, b, c, d) {
+  const label = labels[game]
   async function start(owner, guests, style = 'SELF') {
     const host = owner.page
     host.again()
-    host.changeGame(tap({ game: 'POKER' }))
+    host.changeGame(tap({ game }))
     host.adjust(tap({ cmd: 'style', value: style }))
     host.create()
-    await until(() => host.data.screen === 'lobby' && !host.data.busy, '扑克开桌')
+    await until(() => host.data.screen === 'lobby' && !host.data.busy, label + '开桌')
+    assert.equal(host.data.room.game, game)
     for (const { page } of guests) {
       page.again()
       page.onLoad({ view: 'join' })
       page.enterCode({ detail: { value: host.data.room.invite.code } })
       page.join()
-      await until(() => host.data.room.applications.length === 1, '扑克入座申请')
+      await until(() => host.data.room.applications.length === 1, label + '入座申请')
       await host.action(tap({ type: 'APPROVE', ticket: host.data.room.applications[0].requestId }))
-      await until(() => page.data.screen === 'lobby', '扑克入座')
+      await until(() => page.data.screen === 'lobby', label + '入座')
     }
     for (let i = guests.length; i < 3; i++) assert.equal(await host.send({ type: 'ADD_PROXY' }), true)
     assert.equal(await host.send({ type: 'START' }), true)
     const group = [owner, ...guests]
-    await until(() => group.every(p => p.page.data.screen === 'table' && p.page.data.connection === '已同步'), '扑克同步')
+    await until(() => group.every(p => p.page.data.screen === 'table' && p.page.data.connection === '已同步'), label + '同步')
     return group
   }
   async function finish(group) {
     await group[0].page.action(tap({ type: 'REVIEW' }))
     await group[0].page.action(tap({ type: 'FINISH' }))
-    await until(() => group.every(p => p.page.data.screen === 'report'), '扑克出报')
+    await until(() => group.every(p => p.page.data.screen === 'report'), label + '出报')
   }
   const players = await start(a, [b, c, d])
   const initial = a.page.data.room.seq
@@ -346,7 +349,7 @@ async function pokerScoring(a, b, c, d) {
   await until(() => players.every(p => p.page.data.room.seq === initial + 4 && p.page.data.screen === 'table'), '四人直接记分')
   for (const { page } of players) assert.deepEqual(page.data.room.seats.map(p => p.score), [9, -1, -3, -5])
   await finish(players)
-  console.log('PASS 扑克四个账号各自直接给分，双击各记一笔，四端一致 +9/-1/-3/-5')
+  console.log('PASS ' + label + '四个账号各自直接给分，双击各记一笔，四端一致 +9/-1/-3/-5')
 
   const mixed = await start(b, [a])
   assert.deepEqual(b.page.data.table.payers.map(p => p.seat), [1, 3, 4])
@@ -359,7 +362,7 @@ async function pokerScoring(a, b, c, d) {
   await until(() => a.page.data.room.seats[0].score === 10, '代记位给房主记分')
   for (const { page } of mixed) assert.deepEqual(page.data.room.seats.map(p => p.score), [10, 0, -10, 0])
   await finish(mixed)
-  console.log('PASS 真实账号和代记位混桌，房主只可代记未登录座位，代记位可给房主记分')
+  console.log('PASS ' + label + '账号和代记位混桌，房主只可代记未登录座位，代记位可给房主记分')
 
   const unified = await start(c, [d], 'HOST')
   assert.equal(d.page.data.table.canEnter, false)
@@ -374,7 +377,7 @@ async function pokerScoring(a, b, c, d) {
   assert.deepEqual(c.lastScore.changes, [-5, -5, 10, 0])
   await until(() => d.page.data.room.seats[2].score === 10, '统一记分同步')
   await finish(unified)
-  console.log('PASS 扑克房主统一记分，收支平衡后一次提交，成员查看同步结果')
+  console.log('PASS ' + label + '房主统一记分，收支平衡后一次提交，成员查看同步结果')
 }
 
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java'

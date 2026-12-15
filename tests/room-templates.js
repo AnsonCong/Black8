@@ -5,7 +5,7 @@ const rules = require('../miniprogram/lib/mahjong-data')
 const mj = require('../miniprogram/lib/mahjong')
 const view = require('../miniprogram/lib/room-view')
 
-function pokerEntry(page, room, check) {
+function directEntry(page, room, check) {
   function record(enabled, from, to) {
     const controls = check(1, 0)
     const choices = field => controls.filter(n => n.attr['data-field'] === field).map(n => n.attr['data-value'])
@@ -192,12 +192,13 @@ module.exports = function exercise(page, check) {
         check(1, 0)
         page.back()
       }
-    } else if (game === 'POKER') {
-      pokerEntry(page, room, check)
+    } else if (game === 'POKER' || game === 'GENERIC') {
+      directEntry(page, room, check)
     } else if (page.data.table.cards) {
       page.openEntry(tap({ type: 'PAIR', seat: 2 }))
       const controls = check(1, 0)
       assert.ok(controls.some(n => n.attr.bindtap === 'previewEntry'))
+      assert.ok(!controls.some(n => n.attr.bindtap === 'submitEntry'))
       assert.ok(!controls.some(n => n.attr['data-field'] === 'from'))
       page.back()
       page.openEntry(tap({ type: 'VECTOR' }))

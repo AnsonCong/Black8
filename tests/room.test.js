@@ -159,9 +159,13 @@ test('各自记分没有杠牌数据时，记一笔和更新草稿都传布尔�
   }
 })
 
-test('扑克本机两人之间记分需选明双方，改为给分人时不猜收分人，点记录后可撤回', async () => {
+function directScoreTest(description, run) {
+  for (const game of ['POKER', 'GENERIC']) test(variants.labels[game] + description, () => run(game))
+}
+
+directScoreTest('本机两人之间记分需选明双方，改为给分人时不猜收分人，点记录后可撤回', async game => {
   mockDevice()
-  const page = desk({ game: 'POKER' })
+  const page = desk({ game })
   page.adjust(tap({ cmd: 'style', value: 'SELF' }))
   page.create()
   page.chooseSeat(tap({ seat: 2 }))
@@ -185,10 +189,10 @@ test('扑克本机两人之间记分需选明双方，改为给分人时不猜�
   page.onUnload()
 })
 
-test('扑克各自记分不默认选多人桌的收分人，无效分数不提交，别人记分不清空草稿，换局清空', async () => {
+directScoreTest('各自记分不默认选多人桌的收分人，无效分数不提交，别人记分不清空草稿，换局清空', async game => {
   mockDevice()
-  const page = desk({ online: '1', game: 'POKER' })
-  const room = { ...variants.setup('POKER', 'manual', true), roomId: 'poker', revision: 1,
+  const page = desk({ online: '1', game })
+  const room = { ...variants.setup(game, 'manual', true), roomId: game, revision: 1,
     seq: 1, handNo: 1, epoch: 1, mySeat: 3, hostSeat: 1, state: 'PLAYING', events: [],
     seats: roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })) }
   page.accept(room, true)
@@ -223,11 +227,11 @@ test('扑克各自记分不默认选多人桌的收分人，无效分数不提�
   page.onUnload()
 })
 
-test('扑克两人桌可以直接填写分数，失去代记权限时不会改成本人扣分', async () => {
+directScoreTest('两人桌可以直接填写分数，失去代记权限时不会改成本人扣分', game => {
   mockDevice()
-  const page = desk({ online: '1', game: 'POKER' })
+  const page = desk({ online: '1', game })
   const seats = roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0, proxy: i === 2 }))
-  const room = { ...variants.setup('POKER', 'manual', true), roomId: 'pair', revision: 1,
+  const room = { ...variants.setup(game, 'manual', true), roomId: 'pair', revision: 1,
     seq: 1, handNo: 1, epoch: 1, mySeat: 1, hostSeat: 1, state: 'PLAYING', events: [], seats }
   page.accept({ ...room, capacity: 2, seats: seats.slice(0, 2) }, true)
   page.openEntry(tap({}))
@@ -242,9 +246,9 @@ test('扑克两人桌可以直接填写分数，失去代记权限时不会改�
   page.onUnload()
 })
 
-test('扑克本机一次记全桌，分数不平衡时不会写入，平衡后直接记录', async () => {
+directScoreTest('本机一次记全桌，分数不平衡时不会写入，平衡后直接记录', async game => {
   mockDevice()
-  const page = desk({ game: 'POKER' })
+  const page = desk({ game })
   page.create()
   page.openEntry(tap({}))
   const input = (index, value) => page.changeEntry({ ...tap({ cmd: 'value', index }), detail: { value } })
