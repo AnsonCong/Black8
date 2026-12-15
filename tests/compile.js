@@ -31,6 +31,7 @@ const warn = (...args) => errors.push(args.join(' '))
 const context = { window: {}, console: { warn, log: warn, error: warn } }
 vm.runInNewContext(source, context, { timeout: 5000 })
 const asset = name => assert.ok(fs.existsSync(path.join(root, name)), '缺失资源 ' + name)
+const label = node => typeof node === 'string' ? node : (node.children || []).map(label).join('')
 for (const tab of app.tabBar.list) {
   assert.ok(app.pages.includes(tab.pagePath))
   asset(tab.iconPath)
@@ -115,13 +116,29 @@ for (const route of app.pages) {
         assert.equal(!!join.attr.disabled, !!(busy || accountBusy || unresolved || (!scene && code.length !== 6)))
       }
       if (screen === 'table' && table.cards) {
+        const action = type => controls.find(n => n.attr['data-type'] === type)
+        const locked = busy || unresolved || connection === '重连中'
+        const undo = action('REVERSE')
+        assert.equal(!!undo, table.host || table.canUndo)
+        if (undo) {
+          assert.equal(!!undo.attr.disabled, !table.canUndo || locked)
+          if (table.canUndo) assert.equal(undo.attr['data-target'], table.last.seq)
+        }
+        assert.equal(!!action('CANCEL'), table.host && !room.hasScore)
+        assert.equal(!!action('VECTOR'), table.host && table.smart)
+        assert.equal(!!action('KONG'), table.canEnter && table.canKong)
+        assert.equal(!!action('NEXT'), table.host)
+        if (table.host) assert.equal(!!action('NEXT').attr.disabled, !table.canNext || locked)
+        const primary = controls.find(n => n.attr.class === (table.canEnter ? 'record-hand' : 'hand-log'))
+        assert.equal(primary.attr.bindtap, table.canEnter ? 'openEntry' : 'log')
+        assert.equal(label(primary).trim(), !table.canEnter ? '本局明细' : table.smart ? '记胡牌' : '记一笔')
         const end = controls.filter(n => n.attr['data-type'] === 'REVIEW')
         assert.equal(end.length, table.host && room.hasScore ? 1 : 0)
         if (end.length) {
           assert.equal(end[0].attr.class, 'end-match')
           assert.equal(end[0].attr.bindtap, 'action')
-          assert.match(end[0].children.join(''), /结束对局/)
-          assert.equal(!!end[0].attr.disabled, busy || unresolved || connection === '重连中')
+          assert.equal(label(end[0]).trim(), '结束对局')
+          assert.equal(!!end[0].attr.disabled, locked)
         }
       }
     }

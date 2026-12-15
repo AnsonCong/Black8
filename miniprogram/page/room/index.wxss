@@ -9,19 +9,56 @@
 .room-footer .z-row .z-light,.room-footer .z-row .z-alt { flex:0 0 auto; padding:12rpx 23rpx; min-width:139rpx; white-space:nowrap; }
 .room-footer .z-row .z-main { white-space:nowrap; }
 .room-footer .z-row .grow.z-alt { flex:1; }
-.room-footer .minor { justify-content:center; margin:9rpx 0 -10rpx; min-height:54rpx; }
-.minor .z-text { min-height:58rpx; font-size:25rpx; flex:0 1 auto; padding:8rpx 18rpx; }
-.with-end .room-footer { padding-top:14rpx; padding-bottom:calc(12rpx + env(safe-area-inset-bottom)); }
-.with-end .desk-tip { margin-bottom:8rpx; }
-.with-end .log-head { margin:6rpx 0; }
-.with-end .event { margin-bottom:0; }
-.with-end .minor { margin:12rpx 0 0; gap:8rpx; }
-.minor .end-match {
-  flex:none; gap:10rpx; min-height:78rpx; padding:12rpx 28rpx; border-radius:23rpx;
-  background:var(--warm); color:#403113; font-size:29rpx; font-weight:660; white-space:nowrap;
+.card-table .desk-tip { margin-bottom:8rpx; }
+.card-table .log-head { margin:6rpx 0; }
+.card-table .event { margin-bottom:0; }
+/* 牌桌底栏：上排管理本场，下排处理本局。 */
+.card-table .room-footer {
+  position:relative; border:0; border-radius:38rpx 38rpx 0 0; box-shadow:0 -8rpx 30rpx rgba(3,54,39,.055);
+  padding:0 32rpx calc(16rpx + env(safe-area-inset-bottom));
 }
-.end-match image { width:32rpx; height:32rpx; }
-.with-end .minor .z-text { min-height:74rpx; padding:8rpx 14rpx; }
+.card-actions { max-width:740px; margin:auto; }
+.card-tools,.card-buttons { display:flex; align-items:center; }
+.card-tools { height:92rpx; min-height:44px; }
+.card-tools button,.finish-label { gap:10rpx; color:#405e54; font-size:27rpx; font-weight:500; white-space:nowrap; }
+.card-tools button { flex:1; height:100%; position:relative; }
+.card-tools button + button::before {
+  content:""; position:absolute; left:0; width:1px; height:24rpx; background:var(--line);
+}
+.card-tools image,.hand-log image { width:33rpx; height:33rpx; }
+.card-tool image,.hand-log image { opacity:.79; }
+.night .card-tools button { color:#c4dacf; }
+.night .card-tool image,.night .hand-log image { filter:brightness(0) invert(1); }
+.finish-label {
+  display:flex; align-items:center; padding:12rpx 19rpx; border-radius:32rpx; font-weight:580;
+  color:#884d13; background:#fff3dc;
+}
+.finish-label image { filter:sepia(1) saturate(4) brightness(1.95); }
+.night .finish-label { color:#ffdf93; background:#423824; }
+.night .finish-label image { filter:brightness(0) invert(1) sepia(1) saturate(2.5); }
+.card-hint { color:var(--dim); font-size:24rpx; text-align:center; margin:auto; }
+.card-buttons { gap:14rpx; }
+.card-buttons button {
+  flex:1; height:96rpx; min-height:44px; gap:13rpx; border-radius:26rpx; font-size:31rpx;
+  font-weight:600; white-space:nowrap; box-shadow:inset 0 -5rpx rgba(9,74,54,.08); padding-bottom:4rpx;
+}
+.card-buttons .next-hand { flex:1.12; background:#eff4f0; color:var(--ink); }
+.night .card-buttons .next-hand { background:#2a3e37; }
+.card-buttons .record-hand,.card-buttons .hand-log + .next-hand {
+  flex:1.65; color:white; font-size:33rpx; font-weight:640;
+  background:linear-gradient(125deg,#007959,#006348); box-shadow:inset 0 -5rpx rgba(0,54,39,.25);
+}
+.card-buttons .record-kong,.card-buttons .hand-log { background:var(--soft); color:var(--green); }
+.card-buttons .next-hand[disabled] { background:var(--paper); color:var(--dim); opacity:.72; box-shadow:none; }
+.card-buttons .button-hover { transform:translateY(2rpx); opacity:.9; box-shadow:inset 0 -2rpx rgba(0,54,39,.15); }
+.score-plus {
+  width:32rpx; height:38rpx; margin:0 2rpx 4rpx 0; border-radius:7rpx; transform:rotate(-10deg);
+  display:flex; align-items:center; justify-content:center; position:relative;
+  background:white; color:#00694e; box-shadow:0 4rpx 0 #abd9c7;
+}
+.score-plus::before,.score-plus::after { content:""; position:absolute; width:66%; height:4rpx; border-radius:4rpx; background:currentColor; }
+.score-plus::after { transform:rotate(90deg); }
+.score-next { width:15rpx; height:15rpx; border-right:3rpx solid; border-top:3rpx solid; transform:rotate(45deg); }
 .z-row .next-step { flex:0 0 52%; }
 .z-row .record-points { flex:0 0 42%; }
 .pair-summary { display:flex; align-items:center; gap:10rpx; font-size:28rpx; font-weight:640; }
@@ -207,7 +244,10 @@
 .unconfirmed { background:var(--paper); color:var(--dim); }
 .star { font-size:55rpx; color:#ffe6ac; margin-bottom:8rpx; }
 @media(max-width:350px) {
-  .minor .end-match { min-height:38px; }
+  .card-table .room-footer { padding:0 22rpx calc(8px + env(safe-area-inset-bottom)); }
+  .card-tools button,.finish-label { font-size:13px; gap:7rpx; }
+  .card-hint { font-size:12px; }
+  .card-buttons button { font-size:14px; }
   .r-inside { padding:8rpx 22rpx 26rpx; }
   .room-footer { padding:15rpx 22rpx calc(16rpx + env(safe-area-inset-bottom)); }
   .variant-art { width:98rpx; height:89rpx; }

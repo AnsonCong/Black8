@@ -17,30 +17,40 @@
     </view>
     <button wx:else class="z-alt" bindtap="manage">查看房间</button>
   </block>
-  <block wx:else>
-    <view class="z-row" wx:if="{{table.cards}}">
-      <button wx:if="{{table.canEnter}}" class="z-main grow" bindtap="openEntry" disabled="{{busy}}">{{table.smart ? '＋ 记胡牌' : '记一笔'}}</button>
-      <button wx:else class="z-alt grow" bindtap="log">本局明细</button>
-      <button wx:if="{{table.canKong && table.canEnter}}" class="z-alt" bindtap="openEntry" data-type="KONG">记杠</button>
-      <button wx:if="{{table.host}}" class="z-light" bindtap="action" data-type="NEXT" disabled="{{!table.canNext || busy}}">下一局 →</button>
-    </view>
-    <view class="z-row" wx:else>
-      <button wx:if="{{table.canUndo}}" class="z-alt" data-type="POOL_UNDO" data-target="{{table.last.seq}}" bindtap="action" disabled="{{busy}}">撤销上一步</button>
-      <button wx:if="{{table.host && room.hasScore}}" class="z-main" bindtap="action" data-type="REVIEW">发起核对</button>
-      <button wx:elif="{{table.host}}" class="z-light" bindtap="action" data-type="CANCEL">取消本桌</button>
-      <button wx:else class="z-light" bindtap="log">明细</button>
-    </view>
-    <view class="z-row minor" wx:if="{{table.cards}}">
-      <button wx:if="{{table.host && room.hasScore}}" class="end-match" bindtap="action" data-type="REVIEW" disabled="{{busy || unresolved || connection === '重连中'}}" aria-label="结束对局，核对最终比分">
-        <image src="/assets/icons/end.png" />结束对局
+  <view wx:elif="{{table.cards}}" class="card-actions">
+    <view class="card-tools">
+      <button wx:if="{{table.host || table.canUndo}}" class="card-tool" bindtap="action" data-type="REVERSE"
+        data-target="{{table.last ? table.last.seq : 0}}" disabled="{{!table.canUndo || busy || unresolved || connection === '重连中'}}">
+        <image src="/assets/icons/undo.png" />撤回上笔
       </button>
-      <button wx:elif="{{table.host}}" class="z-text" bindtap="action" data-type="CANCEL">取消本桌</button>
-      <view wx:if="{{table.host && room.hasScore}}" class="z-fill"></view>
-      <button wx:if="{{table.canUndo}}" class="z-text" data-type="REVERSE" data-target="{{table.last.seq}}" bindtap="action">撤回上笔</button>
-      <button wx:if="{{table.smart && table.host}}" class="z-text" bindtap="openEntry" data-type="VECTOR">手动补记</button>
-      <text class="z-sub" wx:if="{{!table.host && !table.canUndo}}">由房主开启下一局或结束对局</text>
+      <button wx:if="{{table.smart && table.host}}" class="card-tool" bindtap="openEntry" data-type="VECTOR" disabled="{{busy}}">
+        <image src="/assets/icons/edit.png" />手动补记
+      </button>
+      <button wx:if="{{table.host && room.hasScore}}" class="end-match" bindtap="action" data-type="REVIEW"
+        disabled="{{busy || unresolved || connection === '重连中'}}" aria-label="结束对局，核对最终比分">
+        <view class="finish-label"><image src="/assets/icons/end.png" />结束对局</view>
+      </button>
+      <button wx:elif="{{table.host}}" class="card-tool" bindtap="action" data-type="CANCEL" disabled="{{busy || unresolved || connection === '重连中'}}">
+        <image src="/assets/icons/close.png" />取消本桌
+      </button>
+      <text wx:else class="card-hint">由房主开启下一局或结束对局</text>
     </view>
-  </block>
+    <view class="card-buttons">
+      <button wx:if="{{table.canEnter}}" class="record-hand" bindtap="openEntry" disabled="{{busy}}">
+        <view class="score-plus"></view>{{table.smart ? '记胡牌' : '记一笔'}}
+      </button>
+      <button wx:else class="hand-log" bindtap="log"><image src="/assets/icons/list.png" />本局明细</button>
+      <button wx:if="{{table.canKong && table.canEnter}}" class="record-kong" bindtap="openEntry" data-type="KONG" disabled="{{busy}}">记杠</button>
+      <button wx:if="{{table.host}}" class="next-hand" bindtap="action" data-type="NEXT"
+        disabled="{{!table.canNext || busy || unresolved || connection === '重连中'}}">下一局<view class="score-next"></view></button>
+    </view>
+  </view>
+  <view class="z-row" wx:else>
+    <button wx:if="{{table.canUndo}}" class="z-alt" data-type="POOL_UNDO" data-target="{{table.last.seq}}" bindtap="action" disabled="{{busy}}">撤销上一步</button>
+    <button wx:if="{{table.host && room.hasScore}}" class="z-main" bindtap="action" data-type="REVIEW">发起核对</button>
+    <button wx:elif="{{table.host}}" class="z-light" bindtap="action" data-type="CANCEL">取消本桌</button>
+    <button wx:else class="z-light" bindtap="log">明细</button>
+  </view>
 </block>
 <view wx:elif="{{screen === 'entry' && room.game === 'POKER'}}" class="z-row">
   <view class="z-fill">

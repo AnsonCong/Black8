@@ -1,6 +1,6 @@
 <import src="../../ui/room-detail.wxml"/>
 <import src="../../ui/ad-slot.wxml"/>
-<view class="z-page r-page {{night ? 'night' : 'day'}} {{screen === 'table' && table.cards && table.host && room.hasScore ? 'with-end' : ''}}">
+<view class="z-page r-page {{night ? 'night' : 'day'}} {{screen === 'table' && table.cards ? 'card-table' : ''}}">
   <include src="../../ui/top.wxml" />
   <view wx:if="{{unresolved}}" class="reconnect">
     <text class="z-fill">上一笔还没收到回执</text>

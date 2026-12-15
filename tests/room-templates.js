@@ -116,8 +116,21 @@ module.exports = function exercise(page, check) {
     room.state = 'PLAYING'
     page.accept({ ...room, mySeat: 2 }, true)
     check()
-    page.accept({ ...room, hasScore: false }, true)
+    page.accept({ ...room, hasScore: false, hasCurrent: false, events: [] }, true)
     check()
+    if (key === 'battle') {
+      page.accept({ ...room, mySeat: 2, events: [{ ...room.events[0], actor: 2, createdAt: Date.now() }] }, true)
+      assert.ok(check().some(n => n.attr['data-type'] === 'REVERSE' && !n.attr.disabled))
+      page.accept({ ...room, handNo: 2, hasCurrent: false }, true)
+      check()
+      page.setData({ busy: true, night: true })
+      check()
+      page.setData({ busy: false, night: false })
+    }
+    if (key === 'mcr') {
+      page.accept({ ...room, hands: { won: [1], kongs: [] } }, true)
+      assert.ok(check().some(n => n.attr.class === 'hand-log'))
+    }
     page.accept(room, true)
     check()
     page.setData({ seatAvatars: { 1: '/assets/balls/1.png' } })
