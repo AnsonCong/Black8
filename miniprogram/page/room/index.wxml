@@ -1,0 +1,94 @@
+<import src="../../ui/room-detail.wxml"/>
+<view class="z-page r-page {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml" />
+  <view wx:if="{{unresolved}}" class="reconnect">
+    <text class="z-fill">上一笔还没收到回执</text>
+    <button class="z-text" bindtap="recover" disabled="{{busy}}">核实这笔 ›</button>
+  </view>
+  <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" bindscroll="scrolled" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="r-inside">
+      <block wx:if="{{screen === 'setup'}}"><include src="../../ui/room-setup.wxml"/></block>
+      <block wx:elif="{{screen === 'join'}}">
+        <view class="z-hero join-hero">
+          <view class="z-title">{{scene ? '收到同桌邀请' : '输入房间号'}}</view>
+          <view class="z-sub">房主同意后即可入座，记分会同步给同桌玩家。</view>
+        </view>
+        <view class="z-card">
+          <block wx:if="{{!scene}}">
+            <input class="room-code" type="number" maxlength="6" value="{{code}}" bindinput="enterCode" placeholder="6 位房间号" confirm-type="done" />
+            <view class="z-help">房间号由房主提供，开局后或邀请过期后失效。</view>
+          </block>
+          <button class="z-main" disabled="{{busy || unresolved}}" loading="{{busy}}" bindtap="join">申请入座</button>
+          <button wx:if="{{scene}}" class="z-text" bindtap="changeCode">改用房间号</button>
+        </view>
+      </block>
+      <view wx:elif="{{screen === 'request'}}" class="z-card center-copy">
+        <view class="z-title">申请尾号 {{requestTail}}</view>
+        <view class="z-help">{{requestHint}}</view>
+        <button class="z-alt" bindtap="cancelRequest">取消申请</button>
+      </view>
+      <view wx:elif="{{screen === 'loading' || screen === 'recover' || screen === 'closed'}}" class="z-card center-copy">
+        <view class="z-help">{{screen === 'closed' ? closeMessage : screen === 'loading' ? '正在核对房间和登录身份…' : '核实请求时会沿用原请求号，不会重复记分。'}}</view>
+        <button wx:if="{{screen === 'loading' && !accountPanel}}" class="z-main" bindtap="connect">重新连接</button>
+        <button class="z-text" bindtap="home">返回首页</button>
+      </view>
+      <block wx:elif="{{screen === 'lobby' || screen === 'manage'}}"><include src="../../ui/room-lobby.wxml" /></block>
+      <block wx:elif="{{screen === 'table'}}"><include src="../../ui/room-table.wxml"/></block>
+      <block wx:elif="{{screen === 'rules' || screen === 'catalog'}}">
+        <include src="../../ui/room-rules.wxml" />
+        <template wx:if="{{screen === 'rules' && ruleTab === 2}}" is="detail" data="{{record:rule.sample, night:night}}" />
+      </block>
+      <block wx:elif="{{screen === 'entry'}}"><include src="../../ui/room-entry.wxml"/></block>
+      <block wx:elif="{{screen === 'preview' || screen === 'receipt'}}">
+        <view class="between tools">
+          <text class="z-sub">{{table.name}} · 第 {{screen === 'receipt' ? receipt.handNo : room.handNo}} 局</text>
+          <button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
+        </view>
+        <template is="detail" data="{{record:screen === 'preview' ? preview : receipt, night:night}}" />
+      </block>
+      <block wx:elif="{{screen === 'log'}}">
+        <view class="between tools"><text class="z-sub">{{table.name}}</text><button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button></view>
+        <view class="z-card" wx:if="{{!historyItems.length}}">还没有记分记录</view>
+        <view class="z-card eventlist" wx:else>
+          <button wx:for="{{historyItems}}" wx:key="seq" class="event" bindtap="receipt" data-seq="{{item.seq}}">
+            <text class="z-chip">#{{item.seq}}</text>
+            <view class="z-fill"><view>{{item.summary}}</view><view class="z-sub">{{item.sub}}</view></view>
+            <text class="{{item.negative ? 'z-negative' : 'z-positive'}}">{{item.amount}}</text><text wx:if="{{item.detail.deltas}}">›</text>
+          </button>
+        </view>
+        <button class="z-text" wx:if="{{more}}" bindtap="moreItems" loading="{{busy}}">更早的记录</button>
+      </block>
+      <block wx:elif="{{screen === 'review' || screen === 'report'}}">
+        <view class="between tools"><text class="z-sub">{{table.name}} · {{room.handCount}} 局</text>
+          <button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
+        </view>
+        <view class="z-hero center-copy">
+          <view class="star">{{screen === 'review' ? '≡' : '✦'}}</view>
+          <view class="z-title">{{screen === 'review' ? '请核对最终比分' : '本场战报'}}</view>
+          <view class="z-sub" wx:if="{{room.local}}">本机记分 · {{table.date}}</view>
+          <view class="z-sub" wx:elif="{{table.remaining}}">{{screen === 'review' ? '待确认' : '未确认'}} {{table.remaining}} 人</view>
+          <view class="z-sub" wx:else>全部成员已确认</view>
+        </view>
+        <view class="z-card member-list">
+          <view wx:for="{{table.ranking}}" wx:key="seat" class="member">
+            <image wx:if="{{screen === 'review' && seatAvatars[item.seat]}}" class="z-avatar" mode="aspectFill" src="{{seatAvatars[item.seat]}}"/>
+            <text wx:else class="z-avatar z-avatar-{{item.seat}}">{{item.mark}}</text>
+            <view class="z-fill">
+              <view class="truncate">{{item.nickname}}{{item.me ? ' · 我' : ''}}</view>
+              <text class="z-sub">{{item.seat}} 号{{item.host && !room.local ? ' · 房主' : ''}}</text>
+            </view>
+            <text class="z-chip {{item.confirmed ? '' : 'unconfirmed'}}" wx:if="{{!room.local}}">{{item.proxy ? '代记' : item.confirmed ? '已确认' : screen === 'report' ? '未确认' : '待确认'}}</text>
+            <text class="rankscore {{item.score < 0 ? 'z-negative' : 'z-positive'}}">{{item.points}}</text>
+          </view>
+        </view>
+        <view wx:if="{{room.game === 'SNOOKER'}}" class="z-help">最高单杆 · 1 号 {{room.board.best[0]}} 分，2 号 {{room.board.best[1]}} 分</view>
+        <view class="r-inline" wx:if="{{screen === 'review' && table.host && !room.local}}">可直接生成战报，未确认成员会如实标注。</view>
+        <button class="z-text" bindtap="log">查看全部明细 ›</button>
+      </block>
+    </view>
+  </scroll-view>
+  <view id="room-footer" class="room-footer" wx:if="{{screen !== 'join' && screen !== 'closed' && screen !== 'loading' && screen !== 'request' && screen !== 'recover'}}">
+    <include src="../../ui/room-footer.wxml"/>
+  </view>
+  <include src="../../ui/account.wxml"/>
+</view>

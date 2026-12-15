@@ -1,0 +1,19 @@
+@import "../../ui/zmp.wxss";
+.create-row { margin: 28rpx 0; gap:20rpx; }
+.create-row button { height:108rpx; font-size:32rpx; }
+.create-row text { font-size:40rpx; }
+.pool { position:relative; margin-top:24rpx; padding:34rpx 29rpx; box-shadow:0 10rpx 32rpx #0a44361c; border:6rpx solid #084538; }
+.pool::before { content:""; position:absolute; inset:11rpx; border:2rpx solid #ffffff26; pointer-events:none; border-radius:26rpx; }
+.pool .z-title { color:#f8f7dc; }
+.online { color:#fff2c8; font-weight:620; background:#ffffff19; border:1rpx solid #ffffff32; padding:17rpx 24rpx; border-radius:40rpx; }
+.games { display:flex; justify-content:space-between; margin:40rpx -5rpx 0; }
+.pool-game { flex:1; flex-direction:column; gap:14rpx; font-size:26rpx; font-weight:570; }
+.pool-game image { height:90rpx; width:90rpx; }
+.below .z-label { margin:34rpx 0 22rpx; font-size:36rpx; }
+.cards { gap:22rpx; }
+.cards .z-card { display:flex; flex-direction:column; align-items:flex-start; background:var(--panel); min-width:0; border-radius:34rpx; padding:25rpx 23rpx 30rpx; gap:10rpx; text-align:left; font-size:36rpx; font-weight:680; margin:0; }
+.cards image { height:100rpx; width:134rpx; margin:0 0 5rpx -8rpx; }
+.manual { width:84rpx; height:78rpx; }
+.continue { font-size:27rpx; color:var(--green); font-weight:600; }
+.z-group .z-sub { margin-top:9rpx; }
+.z-group { margin:20rpx 0; }

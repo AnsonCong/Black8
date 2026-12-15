@@ -1,0 +1,239 @@
+const config = require('./cloud-config')
+// A simulator login or consent to another environment must not trigger a real login.
+const target = config.local ? 'local.' + config.localActor : config.env + '.' + config.service
+const consentKey = 'zmp.v3.notice.1.' + target
+const pendingKey = 'zmp.v3.pending.'
+let session
+let refreshing
+let cloudReady = false
+let serviceChecked = false
+let generation = 0
+
+function issue(message, code = 'NETWORK') {
+  const error = new Error(message)
+  error.code = code
+  return error
+}
+
+function local() {
+  if (!config.local) return false
+  try {
+    return wx.getAccountInfoSync().miniProgram.envVersion === 'develop' &&
+      wx.getDeviceInfo().platform === 'devtools'
+  } catch (e) { return false }
+}
+
+function enabled() { return config.local ? local() : !!(config.env && config.service) }
+function consented() {
+  try { return wx.getStorageSync(consentKey) === true } catch (e) { return false }
+}
+function ready() { return !!session || (enabled() && consented()) }
+function identity() {
+  return session ? { accountScope: session.accountScope, nickname: session.nickname } : null
+}
+function init() {
+  if (!enabled()) throw issue('联机尚未配置，可以先用本机记分', 'CONFIG')
+  if (!local() && !cloudReady) {
+    if (!wx.cloud || !wx.cloud.callContainer) throw issue('请升级微信以使用云托管', 'CONFIG')
+    wx.cloud.init({ env: config.env, traceUser: false })
+    cloudReady = true
+  }
+}
+
+function requestId() {
+  // An idempotency key is for deduplication only. Session, invitation and socket secrets are server-generated.
+  let seed = Date.now()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const n = (seed + Math.floor(Math.random() * 16)) % 16
+    seed = Math.floor(seed / 16)
+    return (c === 'x' ? n : (n & 3) | 8).toString(16)
+  })
+}
+
+function code() {
+  if (local()) return Promise.resolve('dev:' + config.localActor)
+  return new Promise((resolve, reject) => {
+    const fail = () => reject(issue('微信登录失败，请重试', 'LOGIN'))
+    wx.login({ timeout: 8000, success: res => res.code ? resolve(res.code) : fail(), fail })
+  })
+}
+
+// A rejected one-time WeChat code does not invalidate our existing room session.
+// Only an explicit code rejection permits one fresh attempt. Never retry a timeout or 503 here.
+async function withLoginCode(submit) {
+  const gen = generation
+  const attempt = async () => {
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    const value = await code()
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    return submit(value)
+  }
+  try { return await attempt() } catch (err) {
+    if (err.code !== 'WECHAT_CODE' || err.status !== 401) throw err
+    return attempt()
+  }
+}
+
+function request(method, path, data, token, key) {
+  init()
+  const header = { 'content-type': 'application/json' }
+  if (token) header.Authorization = 'Bearer ' + token
+  if (key) header['Idempotency-Key'] = key
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(issue('暂未收到回执，请核对网络')), 16000)
+    const success = res => {
+      clearTimeout(timeout)
+      const { statusCode, data: body } = res
+      if (statusCode >= 200 && statusCode < 300) return resolve(body)
+      const authError = body && body.code === 'WECHAT_CODE' ? 'WECHAT_CODE' : 'AUTH'
+      const err = issue((body && body.message) || '服务暂时不可用',
+        statusCode === 401 ? authError : statusCode >= 500 ? 'NETWORK' : (body && body.code) || 'REQUEST')
+      err.status = statusCode
+      reject(err)
+    }
+    const fail = () => { clearTimeout(timeout); reject(issue('连接失败，请检查网络后重试')) }
+    const params = { method, header, success, fail }
+    if (data !== undefined) params.data = data
+    try {
+      if (local()) {
+        wx.request({ ...params, timeout: 15000, url: 'http://127.0.0.1:' + config.localPort + path })
+      } else {
+        header['X-WX-SERVICE'] = config.service
+        const task = wx.cloud.callContainer({ ...params, config: { env: config.env }, path })
+        // Some SDKs also return a promise when callbacks are supplied. Only consume a real response.
+        if (task && typeof task.then === 'function') task.then(res => { if (res) success(res) }, fail)
+      }
+    } catch (e) { fail() }
+  })
+}
+
+function raw(method, path, data, token, key) {
+  return request(method, '/v1' + path, data, token, key)
+}
+
+// Check once per app launch, after consent and before obtaining any WeChat login code.
+async function checkCloudService() {
+  if (local() || serviceChecked) return
+  const unavailable = () => issue('联机服务暂未就绪，请稍后重试或先用本机记分', 'UNAVAILABLE')
+  let health
+  try {
+    health = await request('GET', '/health')
+  } catch (err) {
+    if (err.status) throw unavailable()
+    throw err
+  }
+  if (!health || health.status !== 'UP') throw unavailable()
+  serviceChecked = true
+}
+
+async function login(allow = false) {
+  if (session && session.expiresAt > Date.now() + 20000) return identity()
+  if (refreshing) return refreshing
+  if (!allow && !consented()) throw issue('请先同意使用微信登录', 'CONSENT')
+  init()
+  const gen = generation
+  const load = (async () => {
+    await checkCloudService()
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    const reply = await withLoginCode(value => raw('POST', '/sessions/wechat', { code: value, noticeVersion: '1' }))
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    if (!reply || !reply.token || !reply.accountScope) throw issue('登录响应无效')
+    session = reply
+    try { wx.setStorageSync(consentKey, true) } catch (e) { /* in memory only */ }
+    return identity()
+  })()
+  refreshing = load
+  try { return await load } finally { if (refreshing === load) refreshing = null }
+}
+
+async function call(method, path, data, key, scope) {
+  const before = scope || (session && session.accountScope)
+  await login()
+  const auth = session
+  if (!auth || (before && before !== auth.accountScope)) throw issue('账号已切换，请重新进入', 'ACCOUNT')
+  const gen = generation
+  let response
+  try {
+    response = await raw(method, path, data, auth.token, key)
+  } catch (err) {
+    if (err.code !== 'AUTH' || gen !== generation) throw err
+    if (session === auth) session = null
+    await login()
+    if (!session || auth.accountScope !== session.accountScope || gen !== generation) throw issue('账号已切换', 'ACCOUNT')
+    response = await raw(method, path, data, session.token, key)
+  }
+  if (!session || gen !== generation || auth.accountScope !== session.accountScope) throw issue('账号已切换', 'ACCOUNT')
+  return response
+}
+
+async function profile() {
+  const info = await call('GET', '/me')
+  if (session && session.accountScope === info.accountScope) session.nickname = info.nickname
+  return info
+}
+async function rename(nickname, avatar, scope) {
+  const before = await login()
+  if (scope && scope !== before.accountScope) throw issue('账号已切换，请重新进入', 'ACCOUNT')
+  const changes = { nickname: nickname.trim() }
+  if (avatar !== undefined) changes.avatar = avatar
+  const info = await withLoginCode(value =>
+    call('PUT', '/me', { code: value, ...changes }, undefined, before.accountScope))
+  if (session && session.accountScope === info.accountScope) session.nickname = info.nickname
+  return info
+}
+async function logout() {
+  const old = session
+  generation++
+  session = null
+  refreshing = null
+  try { wx.removeStorageSync(consentKey) } catch (e) { wx.setStorageSync(consentKey, false) }
+  if (old) await raw('DELETE', '/sessions/current', undefined, old.token)
+}
+
+// Preserve the same actor, command and UUID through a lost response. Never replay in a different account.
+const memory = {}
+function pending() {
+  if (!session) return null
+  const k = pendingKey + session.accountScope
+  if (Object.prototype.hasOwnProperty.call(memory, k)) return memory[k]
+  try { return wx.getStorageSync(k) || null } catch (e) { return null }
+}
+function savePending(k, item) {
+  memory[k] = item
+  try { wx.setStorageSync(k, item || '') } catch (e) { /* keep this attempt in memory */ }
+}
+async function write(path, data, retry = false) {
+  const { accountScope } = await login()
+  const k = pendingKey + accountScope
+  let item = pending()
+  if (item && !retry) throw issue('上一笔尚未收到回执，请先核实', 'PENDING')
+  if (!item && retry) throw issue('上一笔已核实，请刷新', 'STALE')
+  if (!item) {
+    item = { path, data, id: requestId(), created: Date.now() }
+    savePending(k, item)
+  }
+  if (Date.now() - item.created > 24 * 3600 * 1000) {
+    savePending(k, null)
+    throw issue('请求已过期，请核对牌桌明细', 'STALE')
+  }
+  try {
+    const reply = await call('POST', item.path, item.data, item.id, accountScope)
+    if (memory[k] && memory[k].id === item.id) savePending(k, null)
+    else if (!memory[k]) savePending(k, null)
+    return reply
+  } catch (err) {
+    if (err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 429) savePending(k, null)
+    if (err.status === 429 && err.code === 'LIMIT') savePending(k, null)
+    throw err
+  }
+}
+
+async function socket() {
+  init()
+  if (local()) return wx.connectSocket({ url: 'ws://127.0.0.1:' + config.localPort + '/v1/live', complete() {} })
+  if (!wx.cloud.connectContainer) throw issue('使用定时同步')
+  const result = await wx.cloud.connectContainer({ config: { env: config.env }, service: config.service, path: '/v1/live' })
+  return result.socketTask
+}
+
+module.exports = { local, enabled, ready, identity, login, profile, rename, logout, call, write, pending, socket, issue }

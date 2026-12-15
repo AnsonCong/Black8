@@ -33,6 +33,12 @@
 }
 .wide-top { height: 12vw; display: flex; align-items: center; justify-content: space-between; font-size: 4vw; }
 .wide-top button { height: 100%; font-size: 4vw; padding: 0 2vw; }
+/* 微信原生禁用按钮会覆写背景色。横屏撤销只降低图标和文字的亮度。 */
+.wide-top button.wide-undo[disabled] {
+  background: transparent !important;
+  color: #fff !important;
+  opacity: .46;
+}
 .wide-top .icon { margin-right: 2vw; }
 .wide-sides { display: flex; flex: 1; justify-content: space-between; }
 .wide-side { width: 49%; padding: 3vw; align-items: center; display: flex; flex-direction: column; justify-content: space-between; background: #0b4939; border-radius: 5vw; }

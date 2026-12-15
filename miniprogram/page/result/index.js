@@ -72,7 +72,7 @@ Page({
     const current = store.current(mode)
     const start = () => {
       store.write(mode, game.create(mode, config))
-      wx.switchTab({ url: game.MODES[mode].path })
+      wx.redirectTo({ url: game.MODES[mode].path })
     }
     if (current.count || current.started !== null) {
       return device.confirm('替换当前对局？', '还有一场' + this.data.info.title + '未结算。重新开局将覆盖它的比分。', '重新开局', start)

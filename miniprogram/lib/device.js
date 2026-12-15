@@ -37,7 +37,7 @@ function confirm(title, content, confirmText, onConfirm) {
 
 function back() {
   if (getCurrentPages().length > 1) wx.navigateBack()
-  else wx.switchTab({ url: '/page/history/index' })
+  else wx.switchTab({ url: '/page/home/index' })
 }
 
 module.exports = { header, vibrate, awake, tip, confirm, back }

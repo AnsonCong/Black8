@@ -1,0 +1,105 @@
+<view class="between tools">
+  <text class="z-sub">{{table.name}} · 第 {{room.handNo}} 局</text>
+  <button class="rule-link" bindtap="openRules">本桌规则 ›</button>
+</view>
+<block wx:if="{{form.type === 'PAIR'}}">
+  <view class="z-label">谁给分？</view>
+  <view class="cells {{room.capacity === 3 ? 'cols3' : 'cols4'}}">
+    <button wx:for="{{table.players}}" wx:key="seat" class="choice-card {{form.from === item.seat ? 'chosen' : ''}}"
+      disabled="{{!room.local && !item.me && !(table.host && item.proxy)}}" data-cmd="person" data-field="from" data-value="{{item.seat}}" bindtap="changeEntry">
+      <text class="truncate">{{item.seat}} {{item.nickname}}</text>
+    </button>
+  </view>
+</block>
+<block wx:if="{{form.type !== 'VECTOR'}}">
+  <view class="between"><view class="z-label">{{form.type === 'HU' ? '谁胡了？' : form.type === 'KONG' ? '谁开杠？' : '记给谁？'}}</view>
+    <text class="z-sub">{{table.host && !room.local && form.type !== 'PAIR' ? '房主可代记' : '按座位选择'}}</text>
+  </view>
+  <view class="cells {{room.capacity === 3 ? 'cols3' : 'cols4'}}">
+    <button wx:for="{{table.players}}" wx:key="seat" data-cmd="person" data-field="seat" data-value="{{item.seat}}" bindtap="changeEntry"
+      class="choice-card {{item.seat === form.seat ? 'chosen' : ''}}"
+      disabled="{{form.type === 'PAIR' ? item.seat === form.from : item.retired || (!table.host && !item.me)}}">
+      <text class="truncate">{{item.seat}} {{item.nickname}}</text>
+    </button>
+  </view>
+</block>
+<block wx:if="{{form.type === 'PAIR'}}">
+  <view class="z-label">记多少分？</view>
+  <input class="z-input" type="number" maxlength="4" placeholder="输入 1 到 9999" value="{{form.points}}" data-cmd="value" bindinput="changeEntry" />
+  <view class="cells cols4">
+    <button wx:for="{{quick}}" wx:key="*this" class="choice-card {{form.points == item ? 'chosen' : ''}}" data-cmd="points" data-value="{{item}}" bindtap="changeEntry">{{item}}</button>
+  </view>
+</block>
+<block wx:elif="{{form.type === 'VECTOR'}}">
+  <view class="z-label">填写各家增减分</view>
+  <view class="z-help">加分填正，减分填负。空白按零分计算，点 ± 可以切换正负。</view>
+  <view class="z-card member-list">
+    <view wx:for="{{table.players}}" wx:key="seat" class="member">
+      <image wx:if="{{seatAvatars[item.seat]}}" class="z-avatar" mode="aspectFill" src="{{seatAvatars[item.seat]}}"/>
+      <view wx:else class="z-avatar z-avatar-{{item.seat}}">{{item.mark}}</view>
+      <view class="truncate z-fill">{{item.seat}} 号 · {{item.nickname}}</view>
+      <button class="stepper" bindtap="changeEntry" data-cmd="sign" data-index="{{index}}">±</button>
+      <input class="change-input" type="text" maxlength="5" placeholder="0" value="{{form.changes[index]}}" data-index="{{index}}" data-cmd="value" bindinput="changeEntry" />
+    </view>
+  </view>
+</block>
+<block wx:else>
+  <block wx:if="{{form.type === 'KONG'}}">
+    <view class="z-label">怎么开的杠？</view>
+    <view class="cells cols3">
+      <button wx:for="{{kongTypes}}" wx:key="*this" class="choice-card {{form.kong === item ? 'chosen' : ''}}" data-cmd="kong" data-value="{{item}}" bindtap="changeEntry">{{item}}</button>
+    </view>
+    <view class="r-inline">{{room.variant === 'river' ? '本局杠番累计，之后随胡牌结算。明杠加一番，暗杠加两番。' : '暗杠每家给两底，引杠只由放杠者给两底，加杠每家给一底。自动计入后续带根。'}}</view>
+  </block>
+  <block wx:else>
+    <view class="z-label">胡牌方式</view>
+    <text wx:if="{{room.variant === 'bai'}}" class="z-chip">仅限自摸</text>
+    <view wx:else class="r-tabs methods">
+      <button class="{{!form.payer ? 'active' : ''}}" bindtap="changeEntry" data-cmd="method" data-value="draw">自摸</button>
+      <button class="{{form.payer ? 'active' : ''}}" bindtap="changeEntry" data-cmd="method" data-value="shoot">{{room.variant === 'qiao' ? '捉铳' : room.variant === 'mcr' ? '点和' : '点炮胡'}}</button>
+    </view>
+  </block>
+  <view class="z-row shooters" wx:if="{{form.payer}}">
+    <text class="z-sub">{{form.type === 'KONG' ? '放杠者' : '放炮者'}}</text>
+    <block wx:for="{{table.players}}" wx:key="seat">
+      <button wx:if="{{item.seat !== form.seat && !item.retired}}" class="choice-card {{form.payer === item.seat ? 'chosen' : ''}}"
+        data-cmd="person" data-field="payer" data-value="{{item.seat}}" bindtap="changeEntry"><text class="truncate">{{item.nickname}}</text></button>
+    </block>
+  </view>
+  <block wx:if="{{form.type === 'HU'}}">
+    <button wx:if="{{room.variant === 'qiao'}}" class="z-group" bindtap="changeEntry" data-cmd="flag" data-value="已敲听">
+      <text class="circle {{knocked ? 'ticked' : ''}}">{{knocked ? '✓' : ''}}</text><text class="z-fill">已敲听</text><text class="z-sub">确认听牌后未换听</text>
+    </button>
+    <view wx:for="{{groups}}" wx:key="title" wx:for-item="group">
+      <view class="between">
+        <view class="z-label">{{group.title}}</view>
+        <button wx:if="{{room.variant === 'mcr'}}" class="z-text" bindtap="showCatalog">{{group.sub}}</button>
+        <text wx:else class="z-sub">{{group.sub}}</text>
+      </view>
+      <view class="cells cols{{group.columns}}">
+        <button wx:for="{{group.items}}" wx:key="name" class="choice-card tag-item {{item.active ? 'chosen' : ''}}" data-cmd="flag" data-value="{{item.name}}" disabled="{{item.disabled}}" bindtap="changeEntry">
+          <text>{{item.name}}</text><text class="z-sub">{{item.badge}}</text><text wx:if="{{item.active}}" class="checkmark">✓</text>
+        </button>
+      </view>
+    </view>
+    <view class="z-card counter-card" wx:if="{{counters.length}}">
+      <view class="counter" wx:for="{{counters}}" wx:key="key">
+        <view class="z-fill"><view class="z-strong">{{item.title}}</view><view class="z-sub">{{item.sub}}</view></view>
+        <button class="stepper" disabled="{{item.value <= item.min}}" data-cmd="count" data-field="{{item.key}}" data-delta="-1" bindtap="changeEntry">−</button>
+        <text class="z-strong">{{item.value}}</text>
+        <button class="stepper" disabled="{{item.value >= item.max}}" data-cmd="count" data-field="{{item.key}}" data-delta="1" bindtap="changeEntry">＋</button>
+      </view>
+    </view>
+    <block wx:if="{{room.variant === 'river'}}">
+      <view class="between"><view class="z-label">本局已记杠</view><button class="z-text" bindtap="preKong">补登记 ›</button></view>
+      <view class="cells cols4">
+        <view wx:for="{{table.players}}" wx:key="seat" class="paycell"><view class="truncate">{{item.nickname}}</view><text>{{item.kongValue}} 番</text></view>
+      </view>
+    </block>
+    <button wx:if="{{needKong && !ownKong}}" class="z-text" bindtap="preKong">还没收杠分？先记杠 ›</button>
+    <view wx:if="{{preview.ignored.length}}" class="r-inline">
+      <view wx:for="{{preview.ignored}}" wx:key="*this">{{item}}</view>
+    </view>
+    <view wx:if="{{room.variant === 'mcr'}}" class="z-help">已自动检查常见包含项，复杂拆牌、套算和次数请再核对。</view>
+  </block>
+</block>

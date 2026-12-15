@@ -36,11 +36,12 @@ function matchPage(mode, options) {
   return {
     data: {
       ...present(game.create(mode)), ...ads.data(mode), title: info.title, mode,
-      panel: '', wide: false, prefs: {}, ready: false, ...options.data
+      panel: '', wide: false, backButton: true, prefs: {}, ready: false, ...options.data
     },
     ...ads.events,
     ...names,
     ...options.methods,
+    back: device.back,
     toggleTheme: theme.toggleTheme,
 
     onLoad() {
@@ -53,12 +54,10 @@ function matchPage(mode, options) {
       if (match !== this.match) this.setData({ panel: game.isOver(match) ? 'finish' : '' })
       this.setData({ prefs: store.preferences() })
       this.renderMatch(match)
-      if (this.data.wide) wx.hideTabBar({ animation: false })
     },
     onHide() {
       this.visible = false
       this.syncTimer()
-      if (this.data.wide) wx.showTabBar({ animation: false })
     },
     onUnload() {
       this.onHide()
@@ -128,8 +127,6 @@ function matchPage(mode, options) {
       const wide = !this.data.wide
       this.setData({ wide })
       theme.refresh(this)
-      if (wide) wx.hideTabBar({ animation: false })
-      else wx.showTabBar({ animation: false })
       this.syncTimer()
     },
     reset() {

@@ -1,16 +1,19 @@
 {
   "pages": [
+    "page/home/index",
     "page/chinese8ball/index",
     "page/chase9ball/index",
     "page/snooker/index",
     "page/ballDivide/index",
     "page/history/index",
-    "page/result/index"
+    "page/result/index",
+    "page/me/index",
+    "page/room/index"
   ],
   "window": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "Black8 台球记分",
+    "navigationBarTitleText": "桌麻牌记分工具",
     "navigationBarBackgroundColor": "#f5f6f2",
     "backgroundColor": "#f5f6f2"
   },
@@ -21,34 +24,22 @@
     "backgroundColor": "#ffffff",
     "list": [
       {
-        "pagePath": "page/chinese8ball/index",
-        "iconPath": "assets/tabs/eight.png",
-        "selectedIconPath": "assets/tabs/eight-on.png",
-        "text": "八球"
-      },
-      {
-        "pagePath": "page/chase9ball/index",
-        "iconPath": "assets/tabs/nine.png",
-        "selectedIconPath": "assets/tabs/nine-on.png",
-        "text": "追分"
-      },
-      {
-        "pagePath": "page/snooker/index",
-        "iconPath": "assets/tabs/snooker.png",
-        "selectedIconPath": "assets/tabs/snooker-on.png",
-        "text": "斯诺克"
-      },
-      {
-        "pagePath": "page/ballDivide/index",
-        "iconPath": "assets/tabs/draw.png",
-        "selectedIconPath": "assets/tabs/draw-on.png",
-        "text": "分球"
+        "pagePath": "page/home/index",
+        "iconPath": "assets/tabs/home.png",
+        "selectedIconPath": "assets/tabs/home-on.png",
+        "text": "首页"
       },
       {
         "pagePath": "page/history/index",
         "iconPath": "assets/tabs/history.png",
         "selectedIconPath": "assets/tabs/history-on.png",
         "text": "战绩"
+      },
+      {
+        "pagePath": "page/me/index",
+        "iconPath": "assets/tabs/me.png",
+        "selectedIconPath": "assets/tabs/me-on.png",
+        "text": "我的"
       }
     ]
   },

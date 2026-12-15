@@ -57,7 +57,7 @@
   <view class="wide-top">
     <button bindtap="toggleWide"><image class="icon" src="/assets/icons/expand-w.png" />竖屏</button>
     <view>{{rule}} · {{status || '第 ' + frame + ' 局'}}</view>
-    <button bindtap="undo" disabled="{{!canUndo}}"><image class="icon" src="/assets/icons/undo-w.png" />撤销</button>
+    <button class="wide-undo" bindtap="undo" disabled="{{!canUndo}}" hover-class="{{canUndo ? 'button-hover' : 'none'}}"><image class="icon" src="/assets/icons/undo-w.png" />撤销</button>
   </view>
   <view class="wide-sides">
     <view wx:for="{{players}}" wx:key="index" class="wide-side player-{{item.index}}">

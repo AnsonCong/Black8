@@ -1,0 +1,313 @@
+// No Tencent calls. Four isolated mini-program JS contexts share an actual Java service on loopback.
+// Requires Node >=22.4, JDK 21+ and the packaged Java service in BLACK8_BACKEND_DIR or server/.
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+const { spawn } = require('node:child_process')
+const { once } = require('node:events')
+const { root, tap } = require('./helpers')
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const clone = value => structuredClone(value)
+const devices = []
+let address = ''
+
+async function until(condition, label, timeout = 8000) {
+  const start = Date.now()
+  while (!condition()) {
+    if (Date.now() - start > timeout) throw new Error('超时 ' + label + ' ' +
+      JSON.stringify(devices.map(d => [d.page.data.screen, d.page.data.connection, d.page.data.room?.seq, d.tips.slice(-2)])))
+    await delay(35)
+  }
+}
+
+function createDevice(index) {
+  const files = new Map()
+  const storage = new Map()
+  const tips = []
+  const test = { tips, drop: false, writes: 0, notices: 0, healthChecks: 0 }
+  const name = 'player' + index
+  const local = index % 2 === 0
+  async function request(o) {
+    const url = o.url || address + o.path
+    if (!o.url) {
+      assert.equal(o.config.env, 'sim')
+      assert.equal(o.header['X-WX-SERVICE'], 'score')
+    }
+    if (url === address + '/health') {
+      assert.equal(local, false)
+      assert.equal(o.method, 'GET')
+      assert.equal(o.header.Authorization, undefined)
+      assert.equal(o.data, undefined)
+      test.healthChecks++
+    } else assert.ok(url.startsWith(address + '/v1/'))
+    try {
+      const res = await fetch(url, { method: o.method, headers: o.header,
+        body: o.data !== undefined ? JSON.stringify(o.data) : undefined })
+      const json = await res.text()
+      if (url.endsWith('/commands')) {
+        test.writes++
+        if (test.drop) { test.drop = false; return o.fail({}) }
+      }
+      o.success({ statusCode: res.status, data: json ? JSON.parse(json) : undefined })
+    } catch (e) { o.fail(e) }
+  }
+  function socket() {
+    const client = new WebSocket(address.replace('http:', 'ws:') + '/v1/live')
+    return {
+      get readyState() { return client.readyState },
+      onOpen(fn) { client.onopen = fn },
+      onClose(fn) { client.onclose = fn },
+      onError(fn) { client.onerror = fn },
+      onMessage(fn) { client.onmessage = ev => { test.notices++; fn(ev) } },
+      close() { client.close() },
+      send(o) { if (client.readyState === 1) client.send(o.data); else o.fail() }
+    }
+  }
+  const wx = {
+    getAccountInfoSync: () => ({ miniProgram: { envVersion: 'develop' } }),
+    getDeviceInfo: () => ({ platform: 'devtools' }),
+    getWindowInfo: () => ({ statusBarHeight: 31 }), getMenuButtonBoundingClientRect: () => ({ top: 34, height: 36 }),
+    getStorageSync: key => clone(storage.get(key)), setStorageSync: (key, val) => storage.set(key, clone(val)),
+    removeStorageSync: k => storage.delete(k),
+    login: o => o.success({ code: 'dev:' + name }),
+    request, connectSocket: socket,
+    cloud: {
+      init(o) { assert.equal(o.env, 'sim') },
+      callContainer: request,
+      async connectContainer(o) {
+        assert.equal(o.path, '/v1/live')
+        assert.equal(o.config.env, 'sim')
+        assert.equal(o.service, 'score')
+        return { socketTask: socket() }
+      }
+    },
+    showModal(options) { tips.push(options.content); if (options.success) options.success({ confirm: true }) },
+    showToast(options) { tips.push(options.title) },
+    setKeepScreenOn() {}, vibrateShort() {}
+  }
+  const sandbox = vm.createContext({ wx, Date, Promise, setTimeout, clearTimeout, setInterval, clearInterval,
+    Page(page) {
+      test.page = { ...page, data: clone(page.data), setData(patch, done) {
+        for (const [key, value] of Object.entries(patch)) {
+          const keys = key.split('.')
+          const last = keys.pop()
+          const target = keys.reduce((o, k) => o[k], this.data)
+          target[last] = clone(value)
+        }
+        if (done) done()
+      } }
+    } })
+  function load(file) {
+    if (file === path.join(root, 'lib/cloud-config.js')) {
+      return { local, env: 'sim', service: 'score', localPort: new URL(address).port, localActor: name }
+    }
+    if (files.has(file)) return files.get(file).exports
+    const mod = { exports: {} }
+    files.set(file, mod)
+    const code = fs.readFileSync(file, 'utf8')
+    vm.runInContext('(function(require, module, exports){\n' + code + '\n})', sandbox, { filename: file })(
+      n => load(require.resolve(path.resolve(path.dirname(file), n))), mod, mod.exports)
+    return mod.exports
+  }
+  load(path.join(root, 'page/room/index.js'))
+  test.api = load(path.join(root, 'lib/online.js'))
+  const page = test.page
+  page.onLoad({ view: index ? 'join' : 'setup', online: '1' })
+  page.onShow()
+  devices.push(test)
+  return test
+}
+
+async function run() {
+  for (let i = 0; i < 4; i++) createDevice(i)
+  const [a, b, c, d] = devices
+  const host = a.page
+  host.chooseVariant(tap({ id: 'manual' }))
+  host.create()
+  await until(() => host.data.accountPanel === 'notice', '首次说明')
+  assert.equal(a.api.identity(), null)
+  await host.allowLogin()
+  assert.equal(host.data.accountPanel, 'name')
+  await host.submitNickname({ detail: { value: { nickname: '青竹' } } })
+  await until(() => host.data.screen === 'lobby', '房主创建')
+  const invite = host.data.room.invite
+  const id = host.data.room.roomId
+  for (const [guest, nick] of [[b, '小满'], [c, '小满'], [d, '北风']]) {
+    const q = guest.page
+    if (guest === d) q.setData({ scene: invite.scene })
+    else q.enterCode({ detail: { value: invite.code } })
+    q.join()
+    await until(() => q.data.accountPanel === 'notice', '入座前登录')
+    await q.allowLogin()
+    await q.submitNickname({ detail: { value: { nickname: nick } } })
+    await until(() => host.data.room.applications?.length === 1, '申请同步')
+    const ticket = host.data.room.applications[0].requestId
+    assert.equal(host.data.room.applications[0].nickname, nick)
+    await host.action(tap({ type: 'APPROVE', ticket }))
+    await until(() => q.data.room?.roomId === id, '批准入座')
+    assert.equal(q.data.room.invite, undefined)
+  }
+  await host.action(tap({ type: 'START' }))
+  const all = fn => devices.every(client => fn(client.page.data))
+  await until(() => all(x => x.screen === 'table' && x.connection === '已同步'), '四端开局')
+  assert.ok(devices.every(x => x.notices > 0))
+  const oldSeq = host.data.room.seq
+  const before = a.notices
+  c.page.editProfile()
+  await until(() => c.page.data.accountPanel === 'name', '修改昵称')
+  await c.page.submitNickname({ detail: { value: { nickname: '阿橙' } } })
+  await until(() => all(x => x.table.players[2].nickname === '阿橙'), '实时改名')
+  assert.ok(a.notices > before)
+  assert.equal(host.data.room.seq, oldSeq)
+  assert.equal(host.data.table.players[1].nickname, '小满')
+  console.log('PASS 首次登录、昵称选择、短码与分享入座、四端 WebSocket 身份与同名隔离')
+  d.page.onHide()
+  b.drop = true
+  await Promise.all([a, b, c].map(async ({ page }) => {
+    page.chooseSeat(tap({ seat: 4 }))
+    page.changeEntry(tap({ cmd: 'points', value: 2 }))
+    page.previewEntry()
+    assert.equal(page.data.screen, 'preview')
+    await page.submitEntry()
+  }))
+  await until(() => b.page.data.unresolved, '响应丢失')
+  await b.page.recover()
+  d.page.onShow()
+  await until(() => all(x => x.room.seq === oldSeq + 3 && x.screen === 'table'), '重发与重连')
+  for (const { page } of devices) {
+    assert.deepEqual(page.data.room.seats.map(p => p.score), [-2, -2, -2, 6])
+    assert.equal(page.data.room.events.length, 3)
+  }
+  assert.equal(b.writes, 2)
+  console.log('PASS 三人并发记分、丢失回执重试一次、离线端重连，均为 -2/-2/-2/+6')
+  function previewPair(player, seat, points) {
+    player.page.chooseSeat(tap({ seat }))
+    player.page.changeEntry(tap({ cmd: 'points', value: points }))
+    player.page.previewEntry()
+    assert.equal(player.page.data.screen, 'preview')
+  }
+  // One player pauses on the preview page while another submits a score.
+  previewPair(b, 4, 8)
+  previewPair(d, 1, 1)
+  await d.page.submitEntry()
+  await until(() => all(x => x.room.seq === oldSeq + 4), '同局其他人先提交')
+  assert.equal(b.page.data.screen, 'preview')
+  await b.page.submitEntry()
+  await until(() => all(x => x.room.seq === oldSeq + 5), '同局旧预览提交')
+  for (const { page } of devices) assert.deepEqual(page.data.room.seats.map(p => p.score), [-1, -10, -2, 13])
+  assert.equal(c.page.data.table.canNext, false)
+  assert.equal(await c.page.send({ type: 'NEXT' }), false)
+  assert.equal(c.api.pending(), null)
+  // A background device should recover the corrected score and the new hand on return.
+  d.page.onHide()
+  previewPair(c, 4, 5)
+  host.action(tap({ type: 'REVERSE', target: oldSeq + 5 }))
+  await until(() => [a, b, c].every(({ page }) => page.data.room.seq === oldSeq + 6 &&
+    page.data.screen === 'table' && !page.data.busy), '撤回后清除受影响的预览')
+  assert.equal(c.page.data.form, null)
+  host.action(tap({ type: 'NEXT' }))
+  await until(() => [a, b, c].every(({ page }) => page.data.room.handNo === 2), '房主换局')
+  assert.equal(d.page.data.room.handNo, 1)
+  d.page.onShow()
+  await until(() => all(x => x.room.handNo === 2 && x.connection === '已同步'), '后台设备恢复到新局')
+  for (const [i, { page }] of devices.entries()) {
+    assert.equal(page.data.room.mySeat, i + 1)
+    assert.deepEqual(page.data.room.seats.map(p => p.score), [-1, -2, -2, 5])
+    assert.equal(page.data.table.total, 0)
+    assert.equal(page.data.table.canUndo, false)
+  }
+  previewPair(d, 1, 2)
+  await d.page.submitEntry()
+  await until(() => all(x => x.room.seq === oldSeq + 8), '第二局第一笔')
+  console.log('PASS 并发预览、非房主不能换局、撤回、跨局重连和本人座位')
+  await host.action(tap({ type: 'REVIEW' }))
+  await until(() => all(x => x.screen === 'review'), '核对状态')
+  await c.page.action(tap({ type: 'CONFIRM' }))
+  await host.action(tap({ type: 'FINISH' }))
+  await until(() => all(x => x.screen === 'report'), '部分确认出报')
+  assert.equal(host.data.table.remaining, 2)
+  await c.api.rename('更名后')
+  const frozen = await c.api.call('GET', '/rooms/' + id)
+  assert.equal(frozen.seats[2].nickname, '阿橙')
+  for (const [i, client] of devices.entries()) {
+    const report = (await client.api.call('GET', '/history'))[0]
+    assert.equal(report.roomId, id)
+    assert.equal(report.mySeat, i + 1)
+    assert.equal(report.score, [1, -2, -2, 3][i])
+    assert.equal((await client.api.profile()).roomId, undefined)
+  }
+  assert.deepEqual(devices.map(d => d.healthChecks), [0, 1, 0, 1])
+  console.log('PASS 房主直接生成、实际确认名单和战报昵称冻结')
+  const mj = require('../miniprogram/lib/mahjong')
+  for (const id of ['battle', 'qiao', 'qing', 'bai', 'river', 'mcr']) {
+    host.again()
+    host.chooseVariant(tap({ id }))
+    host.create()
+    await until(() => host.data.screen === 'lobby' && !host.data.busy, '重新开桌 ' + id)
+    for (let i = 0; i < 3; i++) assert.equal(await host.send({ type: 'ADD_PROXY' }), true)
+    assert.equal(await host.send({ type: 'START' }), true)
+    const sample = mj.example(id, host.data.room.options)
+    for (const k of sample.room.hands.kongs) {
+      host.openEntry(tap({ type: 'KONG', seat: k.seat }))
+      host.changeEntry(tap({ cmd: 'kong', value: k.kind }))
+      host.previewEntry()
+      await host.submitEntry()
+      assert.equal(host.data.screen, 'table')
+    }
+    host.chooseSeat(tap({ seat: 3 }))
+    for (const flag of sample.form.flags) host.changeEntry(tap({ cmd: 'flag', value: flag }))
+    for (const field of ['flowers', 'wild', 'root']) {
+      for (let n = 0; n < sample.form[field]; n++) host.changeEntry(tap({ cmd: 'count', field, delta: 1 }))
+    }
+    host.previewEntry()
+    const delta = host.data.preview.deltas
+    assert.deepEqual(delta, sample.result.deltas)
+    await host.submitEntry()
+    assert.equal(host.data.screen, 'table')
+    assert.equal(host.data.room.events[0].type, 'HU')
+    assert.deepEqual(host.data.room.events[0].detail.deltas, delta)
+    assert.equal(host.data.room.events[0].detail.fan, sample.result.fan)
+    await host.action(tap({ type: 'REVIEW' }))
+    await host.action(tap({ type: 'FINISH' }))
+    assert.equal(host.data.screen, 'report')
+  }
+  console.log('PASS 六种麻将从原生表单到 Java 复算及冻结战报，逐座分数和番数一致')
+}
+
+const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java'
+const backend = process.env.BLACK8_BACKEND_DIR || path.join(__dirname, '../server')
+const jar = path.resolve(backend, 'target/score-server.jar')
+if (!fs.existsSync(jar)) throw new Error('请先打包后端，并将 BLACK8_BACKEND_DIR 指向含 target/score-server.jar 的后端仓库根目录')
+const child = spawn(java, ['-jar', jar,
+  '--spring.profiles.active=local', '--server.address=127.0.0.1', '--server.port=0', '--zmp.live-delay-ms=125',
+  '--spring.datasource.url=jdbc:h2:mem:smoke;MODE=MySQL;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=6000'],
+{ stdio: ['ignore', 'pipe', 'inherit'] })
+process.on('exit', () => { if (child.exitCode === null && !child.killed) child.kill('SIGTERM') })
+let bootOutput = ''
+let bootFailure = ''
+child.once('error', error => { bootFailure = '无法启动 Java，请检查 JAVA_HOME 和 JDK 版本 (' + error.code + ')' })
+child.stdout.setEncoding('utf8')
+child.stdout.on('data', chunk => {
+  if (address) return
+  // Tomcat's startup message may straddle chunks. Never copy raw application logs into test errors.
+  bootOutput = (bootOutput + chunk).slice(-16384)
+  const port = bootOutput.match(/Tomcat started on port (\d+)\b(?=\s)/)
+  if (port) { address = 'http://127.0.0.1:' + port[1]; bootOutput = '' }
+})
+;(async () => {
+  try {
+    await until(() => {
+      if (bootFailure) throw new Error(bootFailure)
+      if (child.exitCode !== null || child.signalCode) {
+        const cause = bootOutput.match(/(?:[\w.]+Exception|Operation not permitted|Permission denied)/g)
+        throw new Error('本机 Java 服务提前退出，原因 ' + (cause?.at(-1) || child.signalCode || child.exitCode))
+      }
+      return address
+    }, '启动 Java 服务', 20000)
+    await run()
+  } finally {
+    devices.forEach(d => d.page.onUnload())
+    if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit') }
+  }
+})().catch(err => { console.error(err); process.exitCode = 1 })

@@ -1,4 +1,4 @@
-<view class="{{night ? 'night' : 'day'}}">
+<view bindtouchstart="guardTouches" class="{{night ? 'night' : 'day'}}">
 <view class="screen {{panel ? 'covered' : ''}}">
   <include src="../../ui/header.wxml" />
   <view class="heading">
@@ -11,10 +11,22 @@
     <view class="intro-text">一人五颗<view>随机分配，球号不重复</view></view>
     <image class="rack-art" src="/assets/rack.png" mode="aspectFit" />
   </view>
-  <view class="privacy" wx:else>
-    <image class="icon" src="/assets/icons/lock.png" />
-    <text>长按查看，松手隐藏</text>
-    <text class="seen-count">{{seenCount}} / 3 已看</text>
+  <view class="table peek" wx:else style="top: {{statusHeight + barHeight}}px">
+    <include src="../../ui/felt.wxml" />
+    <view class="between peek-head">
+      <text class="truncate">{{revealed >= 0 ? names[revealed] + ' 的球号' : '按住下方按钮看球'}}</text>
+      <text class="seen-count">{{seenCount}} / 3 已看</text>
+    </view>
+    <view class="ball-line" wx:if="{{revealed >= 0}}">
+      <view class="ball-column" wx:for="{{visibleBalls}}" wx:key="*this">
+        <image class="revealed-ball" src="/assets/balls/{{item}}.png" />
+        <text>{{item}}</text>
+      </view>
+    </view>
+    <view wx:else class="ball-line concealed" aria-label="球号已隐藏">
+      <view wx:for="{{5}}" wx:key="*this" class="ball-back">?</view>
+    </view>
+    <view wx:if="{{revealed < 0}}" class="peek-hint">松手即隐藏，再传给下一位</view>
   </view>
 
   <view class="card roster" wx:if="{{!dealt}}">
@@ -25,27 +37,26 @@
       </button>
     </view>
   </view>
-  <view class="hand-list" wx:else>
-    <view class="card hand" wx:for="{{names}}" wx:key="index">
-      <view class="between">
+  <view class="card hand-list" wx:else>
+    <view class="hand" wx:for="{{names}}" wx:key="index">
+      <view class="hand-owner">
         <button class="edit-player" bindtap="editName" data-index="{{index}}">
           <text class="truncate">{{item}}</text><image class="pencil" src="/assets/icons/edit.png" />
         </button>
         <text class="seen {{seen[index] ? 'viewed' : ''}}">{{seen[index] ? '已查看' : '未查看'}}</text>
       </view>
-      <view class="touch-area" data-index="{{index}}" bindtouchstart="onTouchStart" bindtouchmove="hideHand"
-        bindtouchend="hideHand" bindtouchcancel="hideHand" aria-role="button" aria-label="长按查看{{item}}的球号">
-        <block wx:if="{{revealed === index}}">
-          <image class="revealed-ball" wx:for="{{visibleBalls}}" wx:key="*this" wx:for-item="number" src="/assets/balls/{{number}}.png" />
-        </block>
-        <view wx:else class="covered-hand"><image class="icon" src="/assets/icons/lock.png" />长按看球号</view>
+      <view class="touch-area {{pressing === index ? 'holding' : ''}}" data-index="{{index}}"
+        bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="hideHand"
+        bindtouchcancel="hideHand" aria-role="button" aria-label="按住在上方看{{item}}的球号">
+        <image class="icon" src="/assets/icons/lock.png" />
+        {{revealed === index ? '松开隐藏' : (pressing === index ? '继续按住' : '按住看球')}}
       </view>
     </view>
   </view>
   <button class="{{dealt ? 'secondary' : 'primary'}}" bindtap="distributeBalls">
     <image class="icon" src="{{dealt ? '/assets/icons/shuffle.png' : '/assets/icons/shuffle-w.png'}}" />{{dealt ? '重新分球' : '随机分球'}}
   </button>
-  <view class="hint deal-tip">{{dealt ? '查看后松开手指，再把手机交给下一位球友。' : '分好后，三位球友依次长按查看自己的球号。'}}</view>
+  <view class="hint deal-tip">{{dealt ? '球号仅保存在本机，结束后清除。' : '分好后，轮流按住自己的按钮，在上方看球。'}}</view>
   <block wx:if="{{ready && !dealt}}"><include src="../../ui/ad.wxml" /></block>
 </view>
 <view wx:if="{{panel}}" class="scrim" bindtap="closePanel" catchtouchmove="preventMove"></view>

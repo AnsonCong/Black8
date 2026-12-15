@@ -1,0 +1,43 @@
+const device = require('../../lib/device')
+const theme = require('../../lib/theme')
+const api = require('../../lib/online')
+const game = require('../../lib/game')
+const local = require('../../lib/local-room')
+const variants = require('../../lib/variants')
+
+Page({
+  data: {
+    navTitle: '桌麻牌记分工具', active: null, pendingRoom: false, localName: '',
+    games: [
+      { id: 'eight', name: '中式八球', ball: '8' },
+      { id: 'nine', name: '九球追分', ball: '9' },
+      { id: 'snooker', name: '斯诺克', ball: '3' },
+      { id: 'draw', name: '三人分球', ball: '13' }
+    ]
+  },
+  toggleTheme: theme.toggleTheme,
+  onLoad() { this.setData(device.header()) },
+  onShow() {
+    theme.refresh(this)
+    const draft = local.current()
+    const stamp = this._stamp = (this._stamp || 0) + 1
+    this.setData({ localName: draft ? variants.title(draft) : '', active: null, pendingRoom: false })
+    if (api.ready()) {
+      api.profile().then(me => {
+        if (stamp === this._stamp) this.setData({ active: me.roomId || null, pendingRoom: !!(me.requestId || api.pending()) })
+      }).catch(() => { /* 单机首页始终可用 */ })
+    }
+  },
+  onHide() { this._stamp++ },
+  pool(e) {
+    const id = e.currentTarget.dataset.id
+    wx.navigateTo({ url: id === 'draw' ? '/page/ballDivide/index' : game.MODES[id].path })
+  },
+  room(e) {
+    const { view = 'setup', game = 'MAHJONG', online = 0 } = e.currentTarget.dataset
+    wx.navigateTo({ url: '/page/room/index?view=' + view + '&game=' + game + '&online=' + online })
+  },
+  onShareAppMessage() {
+    return { title: '桌麻牌记分工具 · 和朋友一起记分', path: '/page/home/index' }
+  }
+})

@@ -1,0 +1,29 @@
+<view class="z-page {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <view class="z-hero">
+    <view class="z-row">
+      <button wx:if="{{me}}" class="profile-head" bindtap="edit" aria-label="修改头像和昵称">
+        <image class="z-avatar" wx:if="{{me.avatar}}" mode="aspectFill" src="{{me.avatar}}"/>
+        <text wx:else class="z-avatar">{{me.mark}}</text>
+      </button>
+      <text wx:else class="z-avatar">友</text>
+      <view class="z-fill">
+        <view class="z-title truncate">{{me ? me.nickname || '填写昵称' : '本机记分'}}</view>
+        <view class="z-sub">{{me ? '当前同桌可见' : '无需登录，随时开桌'}}</view>
+      </view>
+    </view>
+    <button wx:if="{{me}}" class="profile" bindtap="edit">修改昵称和头像</button>
+    <button wx:else class="profile" bindtap="signIn" loading="{{accountBusy}}">微信登录</button>
+  </view>
+  <view wx:if="{{message}}" class="z-error">{{message}}</view>
+  <button wx:if="{{me.current}}" class="z-group" bindtap="room"><text class="z-fill">回到我的房间</text>›</button>
+  <button class="z-group" bindtap="history"><text class="z-fill">我的战绩</text>›</button>
+  <button class="z-group" bindtap="rules"><text class="z-fill">麻将规则与算番示例</text>›</button>
+  <view class="z-card">
+    <view class="z-strong">数据存在哪里？</view>
+    <view class="z-help">本机记分只保存在这台设备。联机后会保存账号标识、昵称与对局记录。自选头像仅保存小图，可随时移除。战报保留当场昵称，不保存头像。联机分球结束后清除球号。</view>
+    <view class="z-sub" wx:if="{{!connected}}">此版本尚未配置云托管，可使用全部本机功能。</view>
+  </view>
+  <button wx:if="{{me}}" class="z-danger" bindtap="signOut">退出登录</button>
+  <include src="../../ui/account.wxml"/>
+</view>

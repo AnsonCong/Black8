@@ -1,0 +1,8 @@
+@import "../../ui/zmp.wxss";
+.z-hero { margin:40rpx 0 28rpx; padding:45rpx 36rpx; }
+.z-avatar { width:102rpx; height:102rpx; background:#ffdf8b; color:#263e31; font-size:46rpx; margin-right:12rpx; }
+.z-row > .profile-head { flex:none; width:114rpx; height:102rpx; padding:0; }
+.profile { width:100%; margin-top:44rpx; border-radius:26rpx; min-height:84rpx; background:#ffffff18; color:#fff; font-size:30rpx; font-weight:650; }
+.z-group { padding:32rpx; }
+.z-card { margin-top:32rpx; }
+.z-help { margin-bottom:8rpx; }

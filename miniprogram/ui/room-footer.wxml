@@ -1,0 +1,76 @@
+<button wx:if="{{screen === 'setup'}}" class="z-main" bindtap="create" disabled="{{busy || unresolved}}" loading="{{busy}}">{{online ? '创建并邀请朋友' : '开始本机记分'}} →</button>
+<block wx:elif="{{screen === 'lobby'}}">
+  <view wx:if="{{table.host}}" class="z-row">
+    <button class="z-light" bindtap="action" data-type="CANCEL">取消房间</button>
+    <button class="z-main grow" data-type="START" bindtap="action" disabled="{{busy || room.seats.length !== room.capacity}}">开局 · {{room.seats.length}}/{{room.capacity}}</button>
+  </view>
+  <view wx:else class="z-row">
+    <button class="z-light" data-type="LEAVE" bindtap="action">退出本桌</button><text class="z-sub z-fill">已入座，等待房主开局</text>
+  </view>
+</block>
+<block wx:elif="{{screen === 'table'}}">
+  <block wx:if="{{room.game === 'DRAW'}}">
+    <view class="z-row" wx:if="{{table.host}}">
+      <button class="z-light" data-type="END_DRAW" bindtap="action">结束分球</button>
+      <button class="z-main grow" bindtap="action" data-type="DEAL" disabled="{{busy}}">{{room.handNo ? '重新分球' : '开始分球'}}</button>
+    </view>
+    <button wx:else class="z-alt" bindtap="manage">查看房间</button>
+  </block>
+  <block wx:else>
+    <view class="z-row" wx:if="{{table.cards}}">
+      <button wx:if="{{table.canEnter}}" class="z-main grow" bindtap="openEntry" disabled="{{busy}}">{{table.smart ? '＋ 记胡牌' : '记一笔'}}</button>
+      <button wx:else class="z-alt grow" bindtap="log">本局明细</button>
+      <button wx:if="{{table.canKong && table.canEnter}}" class="z-alt" bindtap="openEntry" data-type="KONG">记杠</button>
+      <button wx:if="{{table.host}}" class="z-light" bindtap="action" data-type="NEXT" disabled="{{!table.canNext || busy}}">下一局 →</button>
+    </view>
+    <view class="z-row" wx:else>
+      <button wx:if="{{table.canUndo}}" class="z-alt" data-type="POOL_UNDO" data-target="{{table.last.seq}}" bindtap="action" disabled="{{busy}}">撤销上一步</button>
+      <button wx:if="{{table.host && room.hasScore}}" class="z-main" bindtap="action" data-type="REVIEW">发起核对</button>
+      <button wx:elif="{{table.host}}" class="z-light" bindtap="action" data-type="CANCEL">取消本桌</button>
+      <button wx:else class="z-light" bindtap="log">明细</button>
+    </view>
+    <view class="z-row minor" wx:if="{{table.cards}}">
+      <button wx:if="{{table.host && room.hasScore}}" class="z-text" bindtap="action" data-type="REVIEW">{{room.local ? '本场结算' : '发起核对'}}</button>
+      <button wx:elif="{{table.host}}" class="z-text" bindtap="action" data-type="CANCEL">取消本桌</button>
+      <button wx:if="{{table.canUndo}}" class="z-text" data-type="REVERSE" data-target="{{table.last.seq}}" bindtap="action">撤回上笔</button>
+      <button wx:if="{{table.smart && table.host}}" class="z-text" bindtap="openEntry" data-type="VECTOR">手动补记</button>
+      <text class="z-sub" wx:if="{{!table.host && !table.canUndo}}">由房主开启下一局或生成战报</text>
+    </view>
+  </block>
+</block>
+<view wx:elif="{{screen === 'entry'}}" class="z-row">
+  <view class="z-fill">
+    <view wx:if="{{preview.error}}" class="entry-error">{{preview.error}}</view>
+    <block wx:else><view class="z-strong">{{preview.caption}}</view>
+      <text class="z-tag">{{form.type === 'KONG' && room.variant === 'river' ? '本次不扣分' : preview.totalText + ' 分'}}</text>
+    </block>
+  </view>
+  <button class="z-main next-step" bindtap="previewEntry" disabled="{{!!preview.error}}">{{form.type === 'HU' ? '查看算番明细' : '查看明细'}} ›</button>
+</view>
+<view wx:elif="{{screen === 'preview'}}" class="z-row">
+  <button class="z-light" bindtap="back">修改</button>
+  <button class="z-main grow" bindtap="submitEntry" loading="{{busy}}" disabled="{{busy || unresolved}}">确认记分 ✓</button>
+</view>
+<view wx:elif="{{screen === 'receipt'}}" class="z-row">
+  <button wx:if="{{receipt.canUndo}}" class="z-light" data-type="{{table.cards ? 'REVERSE' : 'POOL_UNDO'}}" data-target="{{receipt.seq}}" bindtap="action">撤回这笔</button>
+  <button class="z-main grow" bindtap="back">知道了</button>
+</view>
+<view wx:elif="{{screen === 'rules'}}" class="z-row">
+  <block wx:if="{{ruleTab === 0}}">
+    <button class="z-light" data-index="1" bindtap="setRuleTab">{{rule.variant === 'manual' ? '记分说明' : '查看番种表'}}</button>
+    <button class="z-main grow" data-index="2" bindtap="setRuleTab">看一手示例 ›</button>
+  </block>
+  <button wx:elif="{{canSetRule && ruleTab === 2}}" class="z-main" bindtap="useRule">选用这套规则</button>
+  <button wx:else class="z-main" bindtap="back">返回</button>
+</view>
+<view wx:elif="{{screen === 'catalog'}}" class="z-row">
+  <text class="z-tag z-fill">已选 {{form.flags.length}} 项 · {{preview.fan}} 番</text>
+  <button class="z-main" bindtap="back">选好了</button>
+</view>
+<view wx:elif="{{screen === 'review'}}" class="z-row">
+  <button class="z-light" data-type="RESUME" bindtap="action" disabled="{{busy}}">回桌修改</button>
+  <button wx:if="{{table.host}}" class="z-main grow" bindtap="action" data-type="FINISH" disabled="{{busy}}" loading="{{busy}}">{{table.remaining && !room.local ? '直接生成战报' : '生成战报'}}</button>
+  <button wx:else class="z-main grow" bindtap="action" data-type="CONFIRM" disabled="{{busy || table.players[room.mySeat-1].confirmed}}">{{table.players[room.mySeat-1].confirmed ? '已确认，等待房主' : '确认我的比分'}}</button>
+</view>
+<view wx:elif="{{screen === 'report'}}" class="z-row"><button class="z-light" bindtap="home">回首页</button><button class="z-main grow" bindtap="again">同规则再来一桌</button></view>
+<button wx:else class="z-main" bindtap="back">返回</button>

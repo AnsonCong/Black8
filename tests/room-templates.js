@@ -1,0 +1,110 @@
+const { tap } = require('./helpers')
+const variants = require('../miniprogram/lib/variants')
+const rules = require('../miniprogram/lib/mahjong-data')
+const mj = require('../miniprogram/lib/mahjong')
+const view = require('../miniprogram/lib/room-view')
+
+module.exports = function exercise(page, check) {
+  for (const id of Object.keys(rules.meta)) {
+    page.chooseVariant(tap({ id }))
+    check()
+    page.openRules()
+    check()
+    page.setRuleTab(tap({ index: 1 }))
+    check()
+    page.setRuleTab(tap({ index: 2 }))
+    check()
+    page.back()
+  }
+  for (const screen of ['loading', 'join', 'request', 'recover', 'closed']) {
+    page.setData({ screen })
+    check()
+  }
+  for (const key of ['battle', 'qiao', 'qing', 'bai', 'river', 'mcr', 'manual', 'POKER', 'GENERIC', 'EIGHT', 'NINE', 'SNOOKER', 'DRAW']) {
+    const game = rules.meta[key] ? 'MAHJONG' : key
+    const config = variants.setup(game, key, true)
+    page.setData({ room: null, screen: 'setup' })
+    page.updateSetup(config, true)
+    check()
+    const seats = Array.from({ length: config.capacity }, (_, i) => ({ seat: i + 1, nickname: '用户' + (i + 1), score: 0 }))
+    const sample = game === 'MAHJONG' && key !== 'manual' ? mj.example(key, config.options) : null
+    const room = {
+      ...config, roomId: 'sample-' + key, handNo: 1, handCount: 1, state: 'WAITING', revision: 1,
+      mySeat: 1, hostSeat: 1, invite: { code: '012345', scene: 'example', expiresAt: Date.now() + 10000 },
+      applications: [{ requestId: 'test-entry', nickname: '朋友' }],
+      seats, hasCurrent: true, hasScore: true, ...(sample ? { hands: sample.room.hands } : {}),
+      events: [{ seq: 1, type: 'PAIR', actor: 1, handNo: 1, summary: '记分', detail: { deltas: seats.map(() => 0) } }],
+      board: { on: 1, reds: 15, best: [0, 0], turn: 1, run: 0, seen: [], afterFoul: true }
+    }
+    if (game === 'EIGHT') {
+      seats[0].score = 1
+      room.board = { breaker: 1, end: false }
+      room.events = [{ seq: 1, type: 'RACK', actor: 1, handNo: 1, summary: '1 号赢一局',
+        detail: { seat: 1, deltas: [1, 0] } }]
+    }
+    page.accept(room, true)
+    check()
+    page.setData({ seatAvatars: { 1: '/assets/balls/1.png' } })
+    check()
+    room.state = 'PLAYING'
+    page.accept(room, true)
+    check()
+    page.setData({ seatAvatars: { 1: '/assets/balls/1.png' } })
+    check()
+    if (game === 'EIGHT') {
+      page.accept({ ...room, handCount: 5, seats: [{ ...seats[0], score: 5 }, seats[1]],
+        board: { breaker: 1, end: true } }, true)
+      check()
+      page.accept(room, true)
+    }
+    page.manage()
+    check()
+    page.back()
+    if (key === 'DRAW') {
+      page.setData({ balls: [1, 3, 5, 7, 15] })
+      check()
+      page.hideBalls()
+      continue
+    }
+    page.setData({ adAllowed: true, connection: '已同步' })
+    check(1)
+    page.setData({ adAllowed: false })
+    if (sample) {
+      page.openEntry(tap({ type: 'HU', seat: 3 }))
+      check()
+      page.updateDraft(sample.form)
+      check()
+      if (key === 'mcr') {
+        page.showCatalog()
+        check()
+        page.back()
+      }
+      page.previewEntry()
+      check()
+      page.back()
+      page.back()
+      if (key === 'battle' || key === 'river') {
+        page.openEntry(tap({ type: 'KONG', seat: 3 }))
+        check()
+        page.back()
+      }
+    } else if (page.data.table.cards) {
+      page.openEntry(tap({ type: 'PAIR', seat: 2 }))
+      check()
+      page.back()
+      page.openEntry(tap({ type: 'VECTOR' }))
+      check()
+      page.back()
+    }
+    page.log()
+    check()
+    page.receipt(tap({ seq: 1 }))
+    check()
+    for (const state of ['REVIEW', 'FINISHED']) {
+      for (const mySeat of [1, 2]) {
+        page.accept({ ...room, mySeat, state, closedAt: Date.now() }, true)
+        check()
+      }
+    }
+  }
+}

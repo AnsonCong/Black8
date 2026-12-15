@@ -1,10 +1,16 @@
-<view class="{{night ? 'night' : 'day'}}">
+<view class="z-page history-page {{night ? 'night' : 'day'}}">
 <view class="screen">
   <include src="../../ui/header.wxml" />
   <view class="heading">
     <text class="title">我的战绩</text>
     <button class="capsule" open-type="share"><image src="/assets/icons/share.png" class="icon" />分享小程序</button>
   </view>
+  <view class="segments history-tabs">
+    <button class="choice {{source === 'pool' ? 'chosen' : ''}}" data-value="pool" bindtap="selectSource">本机桌球</button>
+    <button class="choice {{source === 'local' ? 'chosen' : ''}}" data-value="local" bindtap="selectSource">本机牌桌</button>
+    <button class="choice {{source === 'cloud' ? 'chosen' : ''}}" data-value="cloud" bindtap="selectSource">联机战绩</button>
+  </view>
+  <block wx:if="{{source === 'pool'}}">
   <view class="table overview">
     <include src="../../ui/felt.wxml" />
     <view class="stat"><view>{{stats.matches}}</view>已完成</view>
@@ -56,6 +62,26 @@
       <button bindtap="clearAll" class="clear">清空全部</button>
     </view>
   </block>
+  </block>
+  <block wx:else>
+    <button wx:if="{{source === 'local' && draft}}" class="z-alt" bindtap="openReport">继续本机牌桌</button>
+    <view class="z-help">{{source === 'local' ? '本机保留最近 50 场牌桌战报。' : '显示当前账号的联机战报，分球结束后不保存球号。'}}</view>
+    <view wx:for="{{reports}}" wx:key="roomId" class="z-card">
+      <button class="report-item" data-id="{{item.roomId}}" bindtap="openReport">
+        <view class="z-fill"><view class="z-strong">{{item.title}}</view><view class="z-help">{{item.text}}</view></view>
+        <text class="z-tag">查看 ›</text>
+      </button>
+      <view class="between"><text class="z-sub">{{item.date}}</text>
+        <button class="z-text" data-id="{{item.roomId}}" bindtap="removeReport">{{source === 'local' ? '删除' : '隐藏'}}</button>
+      </view>
+    </view>
+    <view wx:if="{{!reports.length}}" class="empty">
+      <view>{{busy ? '加载中…' : historyError || '暂时没有战报'}}</view>
+      <button class="z-text" wx:if="{{!busy && source === 'cloud'}}" data-value="cloud" bindtap="selectSource">重新获取</button>
+    </view>
+    <button class="z-text" wx:if="{{cloudMore}}" bindtap="moreCloud" loading="{{busy}}">查看更多</button>
+  </block>
   <include src="../../ui/ad.wxml" />
+  <include src="../../ui/account.wxml" />
 </view>
 </view>

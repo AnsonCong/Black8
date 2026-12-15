@@ -1,3 +1,8 @@
+@import "../../ui/zmp.wxss";
+.history-page { padding: 0; }
+.history-tabs { margin-bottom:26rpx; }
+.report-item { width:100%; min-width:0; text-align:left; gap:14rpx; }
+.report-item .z-help { word-break:break-all; }
 .overview { display: flex; padding: 48rpx 20rpx; align-items: center; }
 .stat { display: flex; flex-direction: column; align-items: center; width: 33.33%; font-size: 23rpx; color: #cae2d8; }
 .stat view { font-size: 54rpx; font-weight: 740; height: 80rpx; line-height: 72rpx; color: #fffef7; }

@@ -9,26 +9,50 @@
 .edit-player { font-weight: 600; font-size: 31rpx; justify-content: flex-start; height: 66rpx; }
 .roster-row .edit-player { flex: 1; height: 100%; justify-content: space-between; }
 .edit-player .icon { opacity: .5; }
-.privacy { display: flex; align-items: center; background: #dfefe3; border-radius: 22rpx; height: 88rpx; padding: 0 26rpx; font-size: 27rpx; font-weight: 550; }
-.privacy .icon { width: 32rpx; height: 32rpx; margin-right: 14rpx; }
-.seen-count { margin-left: auto; font-size: 24rpx; color: #356451; }
-.hand { margin-top: 22rpx; padding: 18rpx 28rpx 28rpx; }
-.seen { font-size: 24rpx; color: #75827b; }
-.viewed { color: #007753; }
-.touch-area { display: flex; justify-content: space-evenly; align-items: center; height: 118rpx; background: #f0f4ef; border-radius: 22rpx; margin-top: 10rpx; user-select: none; -webkit-user-select: none; }
-.covered-hand { display: flex; align-items: center; color: #455b50; font-size: 27rpx; font-weight: 500; }
-.covered-hand .icon { width: 32rpx; height: 32rpx; margin-right: 14rpx; opacity: .7; }
-.revealed-ball { width: 94rpx; height: 94rpx; }
-.hand-list { margin-bottom: 28rpx; }
-.secondary { background: #e0eae2; }
-.deal-tip { text-align: center; margin-top: 24rpx; }
-@media (max-height: 675px) {
-  .hand { margin-top: 14rpx; padding-top: 6rpx; padding-bottom: 18rpx; }
-  .touch-area { margin-top: 4rpx; height: 102rpx; }
-  .revealed-ball { width: 82rpx; height: 82rpx; }
+.peek { position: sticky; z-index: 2; padding: 26rpx 32rpx 24rpx; }
+.peek-head { height: 46rpx; padding: 0 8rpx; font-size: 30rpx; font-weight: 650; }
+.seen-count { flex-shrink: 0; margin-left: 12rpx; font-size: 24rpx; color: #d7f1e5; font-weight: 500; }
+.ball-line { display: flex; justify-content: space-between; text-align: center; margin-top: 18rpx; }
+.ball-column, .ball-back, .revealed-ball { width: 110rpx; }
+.revealed-ball, .ball-back { height: 110rpx; }
+.ball-column text, .peek-hint { display: block; margin-top: 8rpx; line-height: 40rpx; height: 40rpx; text-align: center; }
+.ball-column text { font-size: 31rpx; font-weight: 700; }
+.ball-back {
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: #bfdbce; font-size: 46rpx; font-weight: 600;
+  background: rgba(0, 35, 23, .27); border: 2rpx dashed rgba(218, 247, 230, .5);
 }
-.night .privacy, .night .touch-area { background: #233b32; }
-.night .privacy .icon, .night .edit-player image, .night .covered-hand .icon { filter: brightness(0) invert(1); }
-.night .seen, .night .covered-hand { color: #bfd2c9; }
-.night .viewed, .night .seen-count { color: #8ce5bf; }
-.night .roster-row + .roster-row { border-color: #35473d; }
+.peek-hint { color: #d3ecde; font-size: 24rpx; }
+.hand-list { margin: 24rpx 0; padding: 0 26rpx; }
+.hand { display: flex; align-items: center; height: 138rpx; }
+.hand + .hand { border-top: 1rpx solid #e7ece8; }
+.hand-owner { min-width: 0; flex: 1; margin-right: 24rpx; }
+.hand-owner .edit-player { width: 100%; height: 56rpx; }
+.seen { font-size: 23rpx; color: #65756d; }
+.viewed { color: #007753; }
+.touch-area {
+  display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+  width: 244rpx; height: 96rpx; border-radius: 25rpx; color: #075b47;
+  background: #e0f1e5; font-size: 29rpx; font-weight: 620;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.touch-area .icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
+.touch-area.holding { background: #006f50; color: #fff; }
+.holding .icon, .night .touch-area .icon, .night .edit-player image { filter: brightness(0) invert(1); }
+.secondary { background: #e0eae2; }
+.deal-tip { text-align: center; margin-top: 22rpx; }
+.night .touch-area { color: #c7f2dd; background: #27483c; }
+.night .touch-area.holding { color: #fff; background: #087253; }
+.night .seen { color: #bfd2c9; }
+.night .viewed { color: #8ce5bf; }
+.night .roster-row + .roster-row, .night .hand + .hand { border-color: #35473d; }
+@media (max-height: 675px) {
+  .heading { margin: 14rpx 0 18rpx; }
+  .peek { padding-top: 20rpx; padding-bottom: 18rpx; }
+  .ball-line { margin-top: 10rpx; }
+  .ball-column, .ball-back, .revealed-ball { width: 100rpx; }
+  .revealed-ball, .ball-back { height: 100rpx; }
+  .hand-list { margin: 16px 0 16rpx; }
+  .hand { height: 121rpx; }
+  .touch-area { height: 92rpx; min-height: 42px; }
+}

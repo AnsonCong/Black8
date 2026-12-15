@@ -1,0 +1,288 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { mockDevice, launch, tap, restart } = require('./helpers')
+const variants = require('../miniprogram/lib/variants')
+const data = require('../miniprogram/lib/mahjong-data')
+const mj = require('../miniprogram/lib/mahjong')
+const local = require('../miniprogram/lib/local-room')
+const view = require('../miniprogram/lib/room-view')
+const { toggle } = require('../miniprogram/lib/hand-page')
+
+const desk = query => launch('page/room/index', query)
+const roomNames = ['东家', '小满', '阿橙', '阿澈']
+
+test('新导航仍可从首页一次打开所有桌球玩法，分享和冷启动可用', () => {
+  const { events } = mockDevice()
+  const home = launch('page/home/index')
+  for (const id of ['eight', 'nine', 'snooker', 'draw']) home.pool(tap({ id }))
+  assert.deepEqual(events.filter(e => e[0] === 'navigateTo').map(e => e[1]), [
+    '/page/chinese8ball/index', '/page/chase9ball/index', '/page/snooker/index', '/page/ballDivide/index'
+  ])
+  const old = launch('page/chinese8ball/index')
+  global.getCurrentPages = () => [1]
+  old.back()
+  assert.deepEqual(events.at(-1), ['switchTab', '/page/home/index'])
+  old.onUnload()
+})
+
+test('六个桌规示例、国标检索、规则源和每笔零和', () => {
+  const expected = { qiao: 1440, qing: 60, bai: 72, battle: 27, river: 28, mcr: 138 }
+  require('../scripts/sync-rules').checkRules()
+  assert.equal(data.groups[0].ids.join(','), 'qiao,qing,bai')
+  for (const [k, result] of Object.entries(expected)) {
+    const sample = mj.example(k)
+    assert.equal(sample.result.error, '')
+    assert.equal(sample.result.total, result)
+    assert.equal(sample.result.deltas.reduce((n, x) => n + x, 0), 0)
+    assert.ok(view.rules(k).list.length > 0)
+  }
+  const rules = view.rules('mcr')
+  assert.equal(rules.list.length, 81)
+  assert.equal(view.filter(rules.list, '海底', 8)[0].name, '海底捞月')
+  assert.equal(view.filter(rules.list, '门清', 2)[0].name, '门前清')
+  assert.ok(mj.calculate({ variant: 'mcr' }, { ...mj.draft(1), flags: ['混一色'], flowers: 8 }).error)
+  const battle = mj.example('battle', { base: 2, draw: 'fan', cap: 4, closed: true })
+  assert.equal(battle.result.total, 96)
+  assert.equal(battle.result.fan, 7)
+})
+
+test('四川本机杠与胡牌相互独立，撤回和跨局时不重复计根', async () => {
+  const disk = new Map([['black8.v1.history', [{ id: 'old' }]]])
+  mockDevice(disk)
+  const page = desk()
+  page.chooseVariant(tap({ id: 'battle' }))
+  page.create()
+  assert.equal(page.data.screen, 'table')
+  page.openEntry(tap({ type: 'KONG', seat: 3 }))
+  page.previewEntry()
+  await page.submitEntry()
+  assert.deepEqual(page.data.room.seats.map(s => s.score), [-2, -2, 6, -2])
+  page.chooseSeat(tap({ seat: 3 }))
+  assert.equal(page.data.ownKong, true)
+  for (const value of ['清一色', '杠上花', '海底', '门清']) page.changeEntry(tap({ cmd: 'flag', value }))
+  assert.equal(page.data.preview.total, 27)
+  assert.equal(page.data.preview.lines.length, 6)
+  page.openRules()
+  page.setRuleTab(tap({ index: 1 }))
+  page.back()
+  assert.equal(page.data.screen, 'entry')
+  assert.equal(page.data.preview.total, 27)
+  page.previewEntry()
+  await page.submitEntry()
+  assert.deepEqual(page.data.room.seats.map(s => s.score), [-11, -11, 33, -11])
+  assert.equal(page.data.table.players[2].retired, true)
+  await page.send({ type: 'REVERSE', targetSeq: page.data.room.seq })
+  assert.equal(page.data.table.players[2].retired, false)
+  assert.equal(page.data.room.hands.kongs.length, 1)
+  await page.send({ type: 'NEXT' })
+  assert.deepEqual(page.data.room.hands, { won: [], kongs: [] })
+  page.onUnload()
+  restart()
+  const restored = desk({ view: 'resume' })
+  assert.equal(restored.data.room.handNo, 2)
+  await restored.send({ type: 'REVIEW' })
+  await restored.send({ type: 'FINISH' })
+  assert.equal(restored.data.room.handCount, 1)
+  assert.equal(local.current(), null)
+  assert.equal(local.history().length, 1)
+  const report = desk({ view: 'report', id: local.history()[0].roomId })
+  assert.equal(report.data.screen, 'report')
+  assert.equal(report.data.table.ranking[0].seat, 3)
+  assert.deepEqual(disk.get('black8.v1.history'), [{ id: 'old' }])
+})
+
+test('打开的明细实时显示昵称和撤回状态，跨局始终使用原局号', () => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'POKER' })
+  const event = { type: 'PAIR', handNo: 1, actor: 1, seq: 2, summary: '1 号 → 2 号 3 分',
+    createdAt: Date.now(), detail: { deltas: [-3, 3, 0, 0] } }
+  const room = { ...variants.setup('POKER', 'manual', true), roomId: 'room', revision: 2,
+    seq: 2, handNo: 1, mySeat: 1, hostSeat: 1, state: 'PLAYING', events: [event],
+    seats: roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: event.detail.deltas[i] })) }
+  page.accept(room, true)
+  page.log()
+  page.receipt(tap({ seq: 2 }))
+  assert.equal(page.data.receipt.canUndo, true)
+  const seats = room.seats.map(s => s.seat === 2 ? { ...s, nickname: '雨水' } : s)
+  page.accept({ ...room, seats, revision: 3 }, false)
+  assert.equal(page.data.receipt.title, '1 号 东家 → 2 号 雨水 3 分')
+  assert.equal(page.data.receipt.paid[1].nickname, '雨水')
+  page.accept({ ...room, seats, revision: 4, seq: 3, events: [{ ...event, reversed: true }] }, false)
+  assert.equal(page.data.receipt.reversed, true)
+  assert.equal(page.data.receipt.canUndo, false)
+  page.back()
+  page.accept({ ...room, seats, revision: 5, seq: 4, handNo: 2 }, false)
+  assert.equal(page.data.historyItems[0].summary, '1 号 东家 → 2 号 雨水 3 分')
+  page.receipt(tap({ seq: 2 }))
+  assert.equal(page.data.receipt.handNo, 1)
+  assert.equal(page.data.receipt.canUndo, false)
+  page.onUnload()
+})
+
+test('各自记分没有杠牌数据时，记一笔和更新草稿都传布尔值', () => {
+  mockDevice()
+  for (const game of ['MAHJONG', 'POKER', 'GENERIC']) {
+    const page = desk({ online: '1', game })
+    const room = { ...variants.setup(game, 'manual', true), roomId: game, revision: 2,
+      seq: 1, handNo: 1, mySeat: 1, hostSeat: 1, state: 'PLAYING', events: [],
+      seats: roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })) }
+    page.accept(room, true)
+    page.openEntry(tap({ seat: 2 }))
+    assert.equal(page.data.ownKong, false)
+    page.updateDraft({ ...page.data.form, points: '5' })
+    assert.equal(page.data.ownKong, false)
+    assert.deepEqual(page.data.preview.deltas, [-5, 5, 0, 0])
+    page.onUnload()
+  }
+})
+
+test('八球按实际胜局编号，撤销、重记和战报明细保留正确的局次和单位', () => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'EIGHT' })
+  const rack = (seq, actor) => ({ type: 'RACK', seq, actor, handNo: 1, summary: actor + ' 号赢一局',
+    detail: { deltas: actor === 1 ? [1, 0] : [0, 1] } })
+  const room = { ...variants.setup('EIGHT', 'manual', true), roomId: 'eight', revision: 5,
+    seq: 5, handNo: 1, handCount: 2, mySeat: 1, hostSeat: 1, state: 'PLAYING',
+    events: [rack(5, 2), rack(4, 1)],
+    seats: roomNames.slice(0, 2).map((nickname, i) => ({ seat: i + 1, nickname, score: 1 })) }
+  page.accept(room, true)
+  assert.equal(page.data.table.recent.sub, '第 2 局 · 2 号记录')
+  assert.equal(page.data.table.last.seq, 5)
+  page.receipt(tap({ seq: 5 }))
+  assert.equal(page.data.receipt.handNo, 2)
+  assert.equal(page.data.receipt.unit, '局')
+  assert.equal(page.data.receipt.totalText, '+1')
+  assert.equal(page.data.receipt.canUndo, true)
+  const undo = { type: 'POOL_UNDO', seq: 6, targetSeq: 5, actor: 2, handNo: 1, summary: '撤回第 5 笔',
+    detail: { deltas: [0, -1] } }
+  const after = { ...room, revision: 6, seq: 6, handCount: 1, events: [undo, ...room.events] }
+  page.accept(after, false)
+  assert.equal(page.data.receipt.handNo, 2)
+  assert.equal(page.data.receipt.reversed, true)
+  assert.equal(page.data.receipt.canUndo, false)
+  assert.equal(page.data.table.last.seq, 4)
+  page.receipt(tap({ seq: 6 }))
+  assert.equal(page.data.receipt.totalText, '-1')
+  page.accept({ ...room, revision: 7, seq: 7, events: [rack(7, 2), ...after.events] }, true)
+  assert.deepEqual(page.data.table.events.map(e => e.displayHand), [2, 2, 2, 1])
+  assert.equal(page.data.table.events[2].sub, '第 2 局 · 已撤回')
+  assert.equal(room.events[0].reversed, undefined)
+  const finish = { type: 'FINISH', seq: 11, handNo: 1, actor: 1, detail: {}, summary: '生成战报' }
+  page.accept({ ...room, revision: 11, seq: 11, state: 'FINISHED', events: [finish, ...room.events] }, false)
+  assert.equal(page.data.table.events[0].sub, '共 2 局 · 1 号记录')
+  assert.equal(page.data.table.recent.displayHand, 2)
+  page.onUnload()
+})
+
+test('八球明细跨页和收到新一局后，已打开的历史回执不跳号', async t => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'EIGHT' })
+  const api = require('../miniprogram/lib/online')
+  const original = api.call
+  t.after(() => { api.call = original; page.onUnload() })
+  const rack = n => ({ seq: n + 3, handNo: 1, actor: 1, type: 'RACK', summary: '1 号赢一局', detail: { deltas: [1, 0] } })
+  const events = Array.from({ length: 32 }, (_, i) => rack(32 - i))
+  const room = { ...variants.setup('EIGHT', 'manual', true), roomId: 'test', options: { target: 0 },
+    state: 'PLAYING', revision: 35, seq: 35, handNo: 1, handCount: 32, hostSeat: 1, mySeat: 2,
+    events: events.slice(0, 30), seats: [{ seat: 1, nickname: '一', score: 32 }, { seat: 2, nickname: '二', score: 0 }] }
+  page.accept(room, true)
+  page.log()
+  assert.equal(page.data.more, true)
+  api.call = async (method, path) => {
+    assert.equal(method, 'GET')
+    assert.equal(path, '/rooms/test/events?before=6')
+    return events.slice(30)
+  }
+  await page.moreItems()
+  assert.equal(page.data.historyItems.length, 32)
+  assert.equal(page.data.more, false)
+  page.receipt(tap({ seq: 5 }))
+  assert.equal(page.data.receipt.handNo, 2)
+  page.accept({ ...room, revision: 36, seq: 36, handCount: 33, events: [rack(33), ...events.slice(0, 29)] }, false)
+  assert.equal(page.data.receipt.handNo, 2)
+  assert.deepEqual(page.data.historyItems.map(item => item.displayHand), Array.from({ length: 33 }, (_, i) => 33 - i))
+})
+
+test('本机自定义记分阻止错分，断电和存储异常不删除旧档', () => {
+  mockDevice()
+  let room = local.create(variants.setup('POKER', 'manual', false), roomNames)
+  const initial = structuredClone(room)
+  assert.throws(() => local.command(room, { type: 'VECTOR', changes: [-1, 1, 1, 1] }))
+  assert.deepEqual(local.current(), initial)
+  room = local.command(room, { type: 'VECTOR', changes: [-3, 1, 1, 1] })
+  assert.throws(() => local.command(initial, { type: 'CANCEL' }))
+  room = local.command(room, { type: 'REVIEW' })
+  const save = wx.setStorageSync
+  wx.setStorageSync = (k, v) => {
+    if (k.endsWith('.history')) throw new Error('full')
+    save(k, v)
+  }
+  assert.throws(() => local.command(room, { type: 'FINISH' }))
+  assert.equal(local.current().roomId, room.roomId)
+  assert.equal(local.history().length, 0)
+  wx.setStorageSync = save
+  local.command(room, { type: 'FINISH' })
+  assert.equal(local.history().length, 1)
+})
+
+test('本机国标番种选择和包含关系会保留明确的解释', () => {
+  mockDevice()
+  const page = desk()
+  page.chooseVariant(tap({ id: 'mcr' }))
+  page.create()
+  page.chooseSeat(tap({ seat: 3 }))
+  page.showCatalog()
+  page.filterCatalog({ currentTarget: { dataset: {} }, detail: { value: '清一色' } })
+  page.changeEntry(tap({ cmd: 'flag', value: '清一色' }))
+  page.openRules()
+  page.back()
+  assert.equal(page.data.query, '清一色')
+  page.changeEntry(tap({ cmd: 'flag', value: '无字' }))
+  assert.equal(page.data.preview.total, 99)
+  assert.match(page.data.preview.ignored.join(''), /清一色/)
+  page.changeEntry(tap({ cmd: 'flag', value: '混一色' }))
+  assert.ok(!page.data.form.flags.includes('清一色'))
+  const form = mj.draft(3)
+  toggle('battle', form, '金钩钓')
+  assert.deepEqual(form.flags, ['大对子', '金钩钓'])
+})
+
+test('新房间分享只在等待中携带邀请，分球松手后迟到的私有响应不渲染', async () => {
+  mockDevice()
+  const page = desk({ online: '1', game: 'DRAW' })
+  const room = { ...variants.setup('DRAW', 'manual', true), roomId: 'room', revision: 1,
+    handNo: 0, hostSeat: 1, mySeat: 1, state: 'WAITING',
+    seats: roomNames.slice(0, 3).map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })),
+    invite: { scene: 'abcdefghijklmnopqrstuv', expiresAt: Date.now() + 30000 } }
+  page.accept(room, true)
+  assert.match(page.onShareAppMessage().path, /scene=/)
+  page.accept({ ...room, handNo: 1, revision: 2, state: 'PLAYING', board: { seen: [] } }, true)
+  assert.doesNotMatch(page.onShareAppMessage().path, /scene=/)
+  const api = require('../miniprogram/lib/online')
+  const call = api.call
+  try {
+    let finish
+    api.call = () => new Promise(resolve => { finish = resolve })
+    page._roomId = room.roomId
+    const seeing = page.showBalls()
+    page.hideBalls()
+    finish({ roomId: room.roomId, seat: 1, round: 1, balls: [1, 2, 3, 4, 5] })
+    await seeing
+    assert.deepEqual(page.data.balls, [])
+  } finally { api.call = call }
+})
+
+test('未配置云托管时不发起微信登录和网络请求，本机入口可用', t => {
+  restart()
+  t.after(restart)
+  Object.assign(require('../miniprogram/lib/cloud-config'), { env: '', local: false })
+  const { events } = mockDevice()
+  wx.login = () => assert.fail('unexpected login')
+  wx.request = () => assert.fail('unexpected network')
+  const page = desk({ online: '1' })
+  page.create()
+  assert.ok(events.some(item => item[0] === 'modal' && item[1].title === '暂未开放联机'))
+  page.adjust(tap({ cmd: 'channel', value: 'local' }))
+  page.create()
+  assert.equal(page.data.room.state, 'PLAYING')
+})
