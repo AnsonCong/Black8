@@ -11,6 +11,29 @@ const { toggle } = require('../miniprogram/lib/hand-page')
 const desk = query => launch('page/room/index', query)
 const roomNames = ['东家', '小满', '阿橙', '阿澈']
 
+test('结束对局先看最终比分，回桌修改不丢分，生成战报后才归档', async () => {
+  for (const game of ['MAHJONG', 'POKER', 'GENERIC']) {
+    mockDevice()
+    const page = desk({ game })
+    page.updateSetup(variants.setup(game, 'manual', false), false)
+    page.create()
+    await page.send({ type: 'VECTOR', changes: [6, -2, -2, -2] })
+    await page.action(tap({ type: 'REVIEW' }))
+    assert.equal(page.data.screen, 'review')
+    assert.equal(local.current().state, 'REVIEW')
+    await page.action(tap({ type: 'RESUME' }))
+    assert.equal(page.data.screen, 'table')
+    assert.deepEqual(page.data.room.seats.map(s => s.score), [6, -2, -2, -2])
+    await page.send({ type: 'VECTOR', changes: [1, -1, 0, 0] })
+    await page.action(tap({ type: 'REVIEW' }))
+    await page.action(tap({ type: 'FINISH' }))
+    assert.equal(page.data.screen, 'report')
+    assert.deepEqual(page.data.room.seats.map(s => s.score), [7, -3, -2, -2])
+    assert.ok(!local.current())
+    page.onUnload()
+  }
+})
+
 test('新导航仍可从首页一次打开所有桌球玩法，分享和冷启动可用', () => {
   const { events } = mockDevice()
   const home = launch('page/home/index')

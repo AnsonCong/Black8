@@ -84,7 +84,7 @@ function table(room) {
   const mySeat = players[room.mySeat - 1]
   let tip = room.style === 'HOST' ? '由房主统一填写各家分数' : '点对方记一笔，我减分，对方加分'
   if (smart) tip = host ? '点谁的座位，就给谁记胡牌' : '点自己的座位，记录胡牌'
-  if (locked) tip = info.cards ? '本局已结束，房主可开下一局' : '已达到结束条件，可撤回或生成战报'
+  if (locked) tip = info.cards ? '本局已结束，房主可开下一局或结束对局' : '已达到结束条件，可撤回或生成战报'
   const snooker = ['自选彩球', '红球', '黄球', '绿球', '棕球', '蓝球', '粉球', '黑球', '本局结束']
   const on = board.on
   const invite = room.invite

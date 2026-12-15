@@ -71,6 +71,10 @@ function createDevice(index) {
     getStorageSync: key => clone(storage.get(key)), setStorageSync: (key, val) => storage.set(key, clone(val)),
     removeStorageSync: k => storage.delete(k),
     login: o => o.success({ code: 'dev:' + name }),
+    scanCode(o) {
+      assert.deepEqual(Array.from(o.scanType), ['qrCode', 'wxCode'])
+      o.success(test.scanResult)
+    },
     request, connectSocket: socket,
     cloud: {
       init(o) { assert.equal(o.env, 'sim') },
@@ -131,16 +135,34 @@ async function run() {
   assert.equal(host.data.accountPanel, 'name')
   await host.submitNickname({ detail: { value: { nickname: '青竹' } } })
   await until(() => host.data.screen === 'lobby', '房主创建')
+  const previous = host.data.room.invite
+  await host.showCode()
+  assert.equal(host.data.qr.kind, 'room')
+  host.action(tap({ type: 'ROTATE_INVITE' }))
+  await until(() => host.data.room.invite.scene !== previous.scene && !host.data.busy, '更换邀请码')
+  assert.equal(host.data.qr, null)
+  await host.showCode()
+  assert.match(host.data.qr.src, /^data:image\/gif;base64,/)
   const invite = host.data.room.invite
   const id = host.data.room.roomId
+  b.scanResult = { result: 'ZMP1:' + previous.scene }
+  c.scanResult = { result: 'ZMP1:' + invite.scene }
+  d.scanResult = { path: host.onShareAppMessage().path.slice(1), scanType: 'WX_CODE' }
   for (const [guest, nick] of [[b, '小满'], [c, '小满'], [d, '北风']]) {
     const q = guest.page
-    if (guest === d) q.setData({ scene: invite.scene })
-    else q.enterCode({ detail: { value: invite.code } })
+    q.scanInvite()
+    assert.equal(q.data.scene, guest === b ? previous.scene : invite.scene)
     q.join()
     await until(() => q.data.accountPanel === 'notice', '入座前登录')
     await q.allowLogin()
     await q.submitNickname({ detail: { value: { nickname: nick } } })
+    if (guest === b) {
+      await until(() => guest.tips.some(s => s.includes('邀请不可用')) && !q.data.busy, '旧码失效')
+      assert.equal(host.data.room.applications.length, 0)
+      assert.equal(q.data.scene, '')
+      q.enterCode({ detail: { value: invite.code } })
+      q.join()
+    }
     await until(() => host.data.room.applications?.length === 1, '申请同步')
     const ticket = host.data.room.applications[0].requestId
     assert.equal(host.data.room.applications[0].nickname, nick)
@@ -151,6 +173,8 @@ async function run() {
   await host.action(tap({ type: 'START' }))
   const all = fn => devices.every(client => fn(client.page.data))
   await until(() => all(x => x.screen === 'table' && x.connection === '已同步'), '四端开局')
+  assert.equal(host.data.qr, null)
+  assert.equal(host.data.room.invite, undefined)
   assert.ok(devices.every(x => x.notices > 0))
   const oldSeq = host.data.room.seq
   const before = a.notices
@@ -161,7 +185,7 @@ async function run() {
   assert.ok(a.notices > before)
   assert.equal(host.data.room.seq, oldSeq)
   assert.equal(host.data.table.players[1].nickname, '小满')
-  console.log('PASS 首次登录、昵称选择、短码与分享入座、四端 WebSocket 身份与同名隔离')
+  console.log('PASS 换码后旧码失效，短码、房间二维码与小程序码路径申请入座，房主批准、四端 WebSocket 同步')
   d.page.onHide()
   b.drop = true
   await Promise.all([a, b, c].map(async ({ page }) => {

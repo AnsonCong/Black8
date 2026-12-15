@@ -10,6 +10,7 @@ const rules = require('../../lib/mahjong-data')
 const view = require('../../lib/room-view')
 const setup = require('../../lib/room-setup')
 const online = require('../../lib/room-online')
+const invite = require('../../lib/invite')
 const entry = require('../../lib/hand-page')
 const rulePage = require('../../lib/rules-page')
 
@@ -21,7 +22,7 @@ const screens = {
 Page({
   data: {
     ...account.data, ...ads.data(), adAllowed: false, adBackground: false, navTitle: '创建房间', backButton: true,
-    screen: 'setup', online: false, connection: '同步中', busy: false, unresolved: false, scrollTop: 0,
+    screen: 'setup', online: false, connection: '同步中', busy: false, unresolved: false, scrollTop: 0, scrollTarget: '',
     gameList: variants.cardGames.map(id => ({ id, label: variants.labels[id] })),
     poolList: variants.poolGames.map(id => ({ id, label: variants.labels[id] })),
     variants: rules.groups.map(g => ({ ...g, key: g.ids[0] })),
@@ -31,7 +32,7 @@ Page({
     kongTypes: ['暗杠', '引杠', '加杠'], quick: [1, 2, 5, 8, 10, 20, 50, 100],
     points: [-5, -2, -1, 1, 2, 5], tiers: [0, 88, 64, 48, 32, 24, 16, 12, 8, 6, 4, 2, 1],
     setup: {}, options: {}, choicesOpen: false, code: '', scene: '', room: null, table: null, seatAvatars: {},
-    form: null, rule: null, query: '', tier: 0, catalog: [], qr: '', balls: [], selected: 0, customPoints: ''
+    form: null, rule: null, query: '', tier: 0, catalog: [], qr: null, balls: [], selected: 0, customPoints: ''
   },
   ...ads.events,
   ...account.actions,
@@ -52,8 +53,9 @@ Page({
     const config = variants.setup(target, setup.storedVariant(), online)
     this.updateSetup(config, online)
     if (query.scene || query.view === 'join') {
-      const scene = /^[\w-]{22}$/.test(query.scene || '') ? query.scene : ''
+      const scene = invite.scene(query.scene)
       this.setData({ screen: 'join', navTitle: '加入房间', scene })
+      if (query.scene && !scene) device.tip('邀请无法识别，请重新扫码或输入房间号')
     } else if (query.view === 'rules') {
       this._standaloneRules = true
       this.openRules()
@@ -96,7 +98,8 @@ Page({
   },
   onHide() {
     this._visible = false
-    if (!this._unloaded && !this.data.adBackground) this.setData({ adBackground: true })
+    this._codeRequest = null
+    if (!this._unloaded && !this.data.adBackground) this.setData({ adBackground: true, qr: null })
     this._adMeasure = null
     avatars.clearRoom(this)
     this.hideBalls()
@@ -112,6 +115,9 @@ Page({
   resetScroll(to = 0) {
     this.setData({ scrollTop: this._scrollTop || 0 }, () => this.setData({ scrollTop: to }))
     this._scrollTop = to
+  },
+  viewApplications() {
+    this.setData({ scrollTarget: 'room-applications' }, () => this.setData({ scrollTarget: '' }))
   },
   home() { wx.switchTab({ url: '/page/home/index' }) },
   again() {
@@ -173,8 +179,11 @@ Page({
     const invalidDraft = draft && !changed && old.seq !== r.seq &&
       (draft.type !== 'PAIR' || old.epoch !== r.epoch || old.handNo !== r.handNo)
     const reset = force || changed || old.state !== r.state || invalidDraft || this.data.screen === 'recover'
-    const patch = { room: r, table: t, online: !r.local, qr: r.invite && old && old.invite &&
-      old.invite.scene === r.invite.scene ? this.data.qr : '' }
+    const patch = { room: r, table: t, online: !r.local }
+    if (changed || r.state !== 'WAITING' || !t.host || !t.inviteValid || !old.invite || old.invite.scene !== r.invite.scene) {
+      this.clearInviteCode()
+      patch.qr = null
+    }
     if (changed) patch.selected = r.mySeat
     const adSlot = ads.roomSlot(r)
     if (changed || adSlot !== this.data.adSlot) {

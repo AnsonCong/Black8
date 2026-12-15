@@ -3,6 +3,7 @@ const { meta } = require('./mahjong-data')
 const { setupInfo } = require('./room-view')
 const device = require('./device')
 const local = require('./local-room')
+const invite = require('./invite')
 
 function storedVariant() {
   try {
@@ -66,7 +67,15 @@ const actions = {
     this.requirePlayer(me => this.onlineStart(me, 'create'))
   },
   enterCode(e) { this.setData({ code: e.detail.value.replace(/\D/g, '').slice(0, 6) }) },
+  scanInvite() {
+    if (this.data.screen !== 'join' || this.data.busy || this.data.accountBusy || this.data.unresolved) return
+    if (this.data.scene) this.changeCode()
+    invite.scan(this, value => {
+      if (this.data.screen === 'join') this.setData({ scene: value, code: '' })
+    })
+  },
   join() {
+    if (this.data.busy || this.data.accountBusy || this.data.unresolved || this._scanning) return
     if (!this.data.scene && !/^\d{6}$/.test(this.data.code)) return device.tip('请输入六位房间号')
     this.requirePlayer(me => this.onlineStart(me, 'join'))
   },

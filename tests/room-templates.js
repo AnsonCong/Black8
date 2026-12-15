@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict')
 const { tap } = require('./helpers')
 const variants = require('../miniprogram/lib/variants')
 const rules = require('../miniprogram/lib/mahjong-data')
@@ -20,6 +21,11 @@ module.exports = function exercise(page, check) {
     page.setData({ screen })
     check()
   }
+  page.setData({ screen: 'join', code: '012345' })
+  check()
+  page.setData({ code: '', scene: 'abcde12345abcde12345_-' })
+  check()
+  page.changeCode()
   for (const key of ['battle', 'qiao', 'qing', 'bai', 'river', 'mcr', 'manual', 'POKER', 'GENERIC', 'EIGHT', 'NINE', 'SNOOKER', 'DRAW']) {
     const game = rules.meta[key] ? 'MAHJONG' : key
     const config = variants.setup(game, key, true)
@@ -30,7 +36,7 @@ module.exports = function exercise(page, check) {
     const sample = game === 'MAHJONG' && key !== 'manual' ? mj.example(key, config.options) : null
     const room = {
       ...config, roomId: 'sample-' + key, handNo: 1, handCount: 1, state: 'WAITING', revision: 1,
-      mySeat: 1, hostSeat: 1, invite: { code: '012345', scene: 'example', expiresAt: Date.now() + 10000 },
+      mySeat: 1, hostSeat: 1, invite: { code: '012345', scene: 'abcde12345abcde12345_-', expiresAt: Date.now() + 60000 },
       applications: [{ requestId: 'test-entry', nickname: '朋友' }],
       seats, hasCurrent: true, hasScore: true, ...(sample ? { hands: sample.room.hands } : {}),
       events: [{ seq: 1, type: 'PAIR', actor: 1, handNo: 1, summary: '记分', detail: { deltas: seats.map(() => 0) } }],
@@ -42,11 +48,24 @@ module.exports = function exercise(page, check) {
       room.events = [{ seq: 1, type: 'RACK', actor: 1, handNo: 1, summary: '1 号赢一局',
         detail: { seat: 1, deltas: [1, 0] } }]
     }
+    page.accept({ ...room, seats: seats.slice(0, 1) }, true)
+    assert.ok(check().some(n => n.attr.bindtap === 'showCode'))
+    page.setData({ qr: { kind: 'loading' } })
+    assert.ok(check().some(n => n.attr.bindtap === 'useRoomCode'))
+    page.useRoomCode()
+    assert.equal(page.data.qr.kind, 'room')
+    assert.ok(check().some(n => n.attr.bindtap === 'viewApplications'))
+    page.accept({ ...room, mySeat: 2, invite: undefined }, true)
+    assert.ok(!check().some(n => n.attr.bindtap === 'showCode'))
     page.accept(room, true)
     check()
     page.setData({ seatAvatars: { 1: '/assets/balls/1.png' } })
     check()
     room.state = 'PLAYING'
+    page.accept({ ...room, mySeat: 2 }, true)
+    check()
+    page.accept({ ...room, hasScore: false }, true)
+    check()
     page.accept(room, true)
     check()
     page.setData({ seatAvatars: { 1: '/assets/balls/1.png' } })

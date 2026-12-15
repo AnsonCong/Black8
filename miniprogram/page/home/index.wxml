@@ -6,6 +6,9 @@
   <view class="z-row create-row">
     <button class="z-main" bindtap="room" data-online="1"><text>＋</text>创建房间</button>
     <button class="z-alt" bindtap="room" data-view="join" data-online="1">加入房间<text>→</text></button>
+    <button class="scan-join" bindtap="scanInvite" aria-label="扫码加入房间">
+      <view class="scan-mark"><view></view></view>扫码加入
+    </button>
   </view>
   <view class="z-hero pool">
     <view class="between">

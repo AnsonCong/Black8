@@ -1,7 +1,11 @@
 @import "../../ui/zmp.wxss";
-.create-row { margin: 28rpx 0; gap:20rpx; }
+.create-row { margin: 28rpx 0; gap:14rpx; }
 .create-row button { height:108rpx; font-size:32rpx; }
 .create-row text { font-size:40rpx; }
+.create-row .scan-join {
+  flex:0 0 140rpx; flex-direction:column; gap:9rpx; font-size:24rpx; font-weight:610;
+  color:var(--green); background:var(--panel); border:2rpx solid var(--line); border-radius:26rpx;
+}
 .pool { position:relative; margin-top:24rpx; padding:34rpx 29rpx; box-shadow:0 10rpx 32rpx #0a44361c; border:6rpx solid #084538; }
 .pool::before { content:""; position:absolute; inset:11rpx; border:2rpx solid #ffffff26; pointer-events:none; border-radius:26rpx; }
 .pool .z-title { color:#f8f7dc; }

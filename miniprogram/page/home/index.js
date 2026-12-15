@@ -2,6 +2,7 @@ const device = require('../../lib/device')
 const ads = require('../../lib/ads')
 const theme = require('../../lib/theme')
 const api = require('../../lib/online')
+const invite = require('../../lib/invite')
 const game = require('../../lib/game')
 const local = require('../../lib/local-room')
 const variants = require('../../lib/variants')
@@ -32,6 +33,10 @@ Page({
     }
   },
   onHide() { this._stamp++ },
+  onUnload() { this._unloaded = true },
+  scanInvite() {
+    invite.scan(this, value => wx.navigateTo({ url: invite.path(value) }))
+  },
   pool(e) {
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: id === 'draw' ? '/page/ballDivide/index' : game.MODES[id].path })

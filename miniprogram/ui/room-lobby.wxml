@@ -4,17 +4,29 @@
 </view>
 <view class="z-hero invite" wx:if="{{screen === 'lobby' && table.host}}">
   <view class="between"><view class="z-sub">{{table.inviteValid ? '房间号 · 邀请最长有效 10 分钟' : '邀请已到期'}}</view>
-    <button class="z-text" bindtap="action" data-type="ROTATE_INVITE">换邀请码</button></view>
+    <button class="z-text" bindtap="action" data-type="ROTATE_INVITE" disabled="{{busy || unresolved}}">换邀请码</button></view>
   <block wx:if="{{table.inviteValid}}">
     <view class="invite-number" user-select>{{room.invite.code}}</view>
     <view class="z-row">
       <button class="z-light" open-type="share">微信邀请</button>
-      <button class="pale" bindtap="showCode">{{qr ? '收起小程序码' : '面对面扫码'}}</button>
+      <button class="pale" bindtap="showCode" disabled="{{busy || unresolved}}">
+        <view class="scan-mark"><view></view></view>{{qr ? '收起房间码' : '出示房间码'}}
+      </button>
     </view>
-    <image wx:if="{{qr}}" class="qrcode" mode="aspectFit" src="{{qr}}"/>
+    <view wx:if="{{qr}}" class="invite-code">
+      <block wx:if="{{qr.kind === 'loading'}}">
+        <view>正在生成微信小程序码…</view>
+        <button class="z-text" bindtap="useRoomCode">改用小程序内扫码</button>
+      </block>
+      <block wx:else>
+        <image class="qrcode" mode="aspectFit" src="{{qr.src}}" data-kind="{{qr.kind}}" binderror="codeError" aria-label="本桌邀请二维码"/>
+        <view>{{qr.kind === 'mini' ? '用微信扫一扫，或在小程序首页点「扫码加入」' : '打开本小程序，在首页点「扫码加入」'}}</view>
+        <view class="z-sub">扫码后点「申请入座」，等房主同意</view>
+      </block>
+    </view>
   </block>
 </view>
-<view wx:if="{{room.applications.length && table.host}}">
+<view wx:if="{{room.applications.length && table.host}}" id="room-applications">
   <view class="z-label">待入座</view>
   <view class="z-card member-list">
     <view wx:for="{{room.applications}}" wx:key="requestId" class="member">

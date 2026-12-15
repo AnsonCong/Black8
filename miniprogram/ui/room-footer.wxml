@@ -2,7 +2,8 @@
 <block wx:elif="{{screen === 'lobby'}}">
   <view wx:if="{{table.host}}" class="z-row">
     <button class="z-light" bindtap="action" data-type="CANCEL">取消房间</button>
-    <button class="z-main grow" data-type="START" bindtap="action" disabled="{{busy || room.seats.length !== room.capacity}}">开局 · {{room.seats.length}}/{{room.capacity}}</button>
+    <button wx:if="{{qr && room.applications.length && room.seats.length < room.capacity}}" class="z-main grow" bindtap="viewApplications">查看入座申请 · {{room.applications.length}}</button>
+    <button wx:else class="z-main grow" data-type="START" bindtap="action" disabled="{{busy || room.seats.length !== room.capacity}}">开局 · {{room.seats.length}}/{{room.capacity}}</button>
   </view>
   <view wx:else class="z-row">
     <button class="z-light" data-type="LEAVE" bindtap="action">退出本桌</button><text class="z-sub z-fill">已入座，等待房主开局</text>
@@ -30,11 +31,14 @@
       <button wx:else class="z-light" bindtap="log">明细</button>
     </view>
     <view class="z-row minor" wx:if="{{table.cards}}">
-      <button wx:if="{{table.host && room.hasScore}}" class="z-text" bindtap="action" data-type="REVIEW">{{room.local ? '本场结算' : '发起核对'}}</button>
+      <button wx:if="{{table.host && room.hasScore}}" class="end-match" bindtap="action" data-type="REVIEW" disabled="{{busy || unresolved || connection === '重连中'}}" aria-label="结束对局，核对最终比分">
+        <image src="/assets/icons/end.png" />结束对局
+      </button>
       <button wx:elif="{{table.host}}" class="z-text" bindtap="action" data-type="CANCEL">取消本桌</button>
+      <view wx:if="{{table.host && room.hasScore}}" class="z-fill"></view>
       <button wx:if="{{table.canUndo}}" class="z-text" data-type="REVERSE" data-target="{{table.last.seq}}" bindtap="action">撤回上笔</button>
       <button wx:if="{{table.smart && table.host}}" class="z-text" bindtap="openEntry" data-type="VECTOR">手动补记</button>
-      <text class="z-sub" wx:if="{{!table.host && !table.canUndo}}">由房主开启下一局或生成战报</text>
+      <text class="z-sub" wx:if="{{!table.host && !table.canUndo}}">由房主开启下一局或结束对局</text>
     </view>
   </block>
 </block>

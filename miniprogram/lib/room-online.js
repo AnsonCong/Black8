@@ -3,6 +3,7 @@ const device = require('./device')
 const feed = require('./room-feed')
 const avatars = require('./avatars')
 const local = require('./local-room')
+const invite = require('./invite')
 
 function reason(err) {
   const text = err && err.message || '暂时无法连接'
@@ -37,6 +38,7 @@ const actions = {
         this.watch(reply.roomId)
       }
     } catch (err) {
+      if (mode === 'join' && err.code === 'INVITE' && this.data.scene) this.changeCode()
       this.setData({ unresolved: !!api.pending() })
       reason(err)
     } finally { this.setData({ busy: false }) }
@@ -96,7 +98,7 @@ const actions = {
     this._roomId = id
     this._privateKey++
     if (!this._visible) return
-    this.setData({ connection: '同步中', online: true, unresolved: !!api.pending(), scene: '', code: '', qr: '' })
+    this.setData({ connection: '同步中', online: true, unresolved: !!api.pending(), scene: '', code: '', qr: null })
     this._feed = feed.follow(id,
       room => this.accept(room, false),
       state => {
@@ -112,7 +114,10 @@ const actions = {
       const r = this.data.room
       if (r && r.state === 'WAITING') {
         const valid = !!r.invite && r.invite.expiresAt > Date.now()
-        if (valid !== this.data.table.inviteValid) this.setData({ 'table.inviteValid': valid, qr: '' })
+        if (!valid && this.data.table.inviteValid) {
+          this.clearInviteCode()
+          this.setData({ 'table.inviteValid': valid, qr: null })
+        }
         const applicants = (r.applications || []).filter(q => q.expiresAt > Date.now())
         if (applicants.length !== (r.applications || []).length) this.setData({ 'room.applications': applicants })
       }
@@ -129,13 +134,14 @@ const actions = {
   },
   endView(message) {
     this.stopWatch()
+    this.clearInviteCode()
     avatars.clearRoom(this)
     this._roomId = null
     this._request = null
     this.hideBalls()
     this.setData({
       screen: 'closed', navTitle: '同桌记分', closeMessage: message, room: null, table: null, form: null,
-      preview: null, receipt: null, accountPanel: '', busy: false, unresolved: false, qr: ''
+      preview: null, receipt: null, accountPanel: '', busy: false, unresolved: false, qr: null
     })
   },
   async send(input) {
@@ -187,16 +193,7 @@ const actions = {
       return false
     } finally { this.setData({ busy: false }) }
   },
-  async showCode() {
-    const { room } = this.data
-    if (this.data.qr) return this.setData({ qr: '' })
-    try {
-      const info = await api.call('POST', '/rooms/' + room.roomId + '/mini-code')
-      if (this.data.room && this.data.room.invite && this.data.room.invite.scene === room.invite.scene) {
-        this.setData({ qr: 'data:image/' + (info.image.startsWith('iVBO') ? 'png' : 'jpeg') + ';base64,' + info.image })
-      }
-    } catch (err) { reason(err) }
-  },
+  ...invite.hostActions,
   async showBalls() {
     const { room, connection } = this.data
     if (!room || !room.handNo || room.game !== 'DRAW' || connection === '重连中') return
@@ -219,8 +216,8 @@ const actions = {
   onShareAppMessage() {
     this.hideBalls()
     const { room, table } = this.data
-    if (room && table.host && room.state === 'WAITING' && room.invite && room.invite.expiresAt > Date.now()) {
-      return { title: '一起记分 · ' + table.name, path: '/page/room/index?scene=' + room.invite.scene }
+    if (room && table.host && table.inviteValid && room.state === 'WAITING' && room.invite && room.invite.expiresAt > Date.now()) {
+      return { title: '一起记分 · ' + table.name, path: invite.path(room.invite.scene) }
     }
     return { title: '桌麻牌记分工具 · 和朋友一起记分', path: '/page/home/index' }
   }

@@ -50,6 +50,7 @@ for (const route of app.pages) {
     let ads = 0
     let visibleAds = 0
     let genericFound = false
+    const controls = []
     const revealed = []
     let masked = 0
     let buttons = 0
@@ -58,6 +59,7 @@ for (const route of app.pages) {
       if (!node || typeof node !== 'object') return
       const attrs = node.attr || {}
       hidden = hidden || !!attrs.hidden
+      if (node.tag === 'wx-button' && !hidden) controls.push(node)
       if (node.tag === 'wx-button' && attrs['data-game'] === 'GENERIC') genericFound = true
       const classes = String(attrs.class || '').split(/\s+/)
       if (classes.includes('wide-undo')) {
@@ -76,7 +78,11 @@ for (const route of app.pages) {
         assert.ok(inDisplay && !inButton, '号码只能出现在独立看球区')
         revealed.push(attrs.src)
       }
-      if (node.tag === 'wx-image') asset(attrs.src)
+      if (node.tag === 'wx-image' && classes.includes('qrcode')) {
+        assert.equal(attrs.src, page.data.qr.src)
+        assert.match(attrs.src, /^data:image\/(gif|png|jpeg);base64,/)
+        assert.equal(attrs.binderror, 'codeError')
+      } else if (node.tag === 'wx-image') asset(attrs.src)
       if (node.tag === 'wx-ad-custom') {
         ads++
         if (!hidden) visibleAds++
@@ -99,6 +105,26 @@ for (const route of app.pages) {
       for (const child of node.children || []) visit(child, inDisplay, inButton, hidden)
     }
     visit(tree)
+    if (route === 'page/home/index' || page.data.screen === 'join') {
+      assert.equal(controls.filter(n => n.attr.bindtap === 'scanInvite').length, 1, '扫码入口必须可见')
+    }
+    if (route === 'page/room/index') {
+      const { screen, table, room, accountBusy, code, busy, unresolved, connection, scene } = page.data
+      if (screen === 'join') {
+        const join = controls.find(n => n.attr.bindtap === 'join')
+        assert.equal(!!join.attr.disabled, !!(busy || accountBusy || unresolved || (!scene && code.length !== 6)))
+      }
+      if (screen === 'table' && table.cards) {
+        const end = controls.filter(n => n.attr['data-type'] === 'REVIEW')
+        assert.equal(end.length, table.host && room.hasScore ? 1 : 0)
+        if (end.length) {
+          assert.equal(end[0].attr.class, 'end-match')
+          assert.equal(end[0].attr.bindtap, 'action')
+          assert.match(end[0].children.join(''), /结束对局/)
+          assert.equal(!!end[0].attr.disabled, busy || unresolved || connection === '重连中')
+        }
+      }
+    }
     if (page.data.mode === 'eight') assert.equal(wideUndo, page.data.wide ? 1 : 0)
     if (page.distributeBalls && page.data.dealt) {
       assert.equal(buttons, 3)
@@ -109,6 +135,7 @@ for (const route of app.pages) {
     assert.equal(visibleAds, expectedVisible, route + ' 广告位可见状态不符合预期')
     assert.deepEqual(errors, [])
     assertions++
+    return controls
   }
   try {
     if (route === 'page/home/index' || route === 'page/me/index' || route === 'page/room/index') {

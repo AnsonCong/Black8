@@ -1,26 +1,35 @@
 <import src="../../ui/room-detail.wxml"/>
 <import src="../../ui/ad-slot.wxml"/>
-<view class="z-page r-page {{night ? 'night' : 'day'}}">
+<view class="z-page r-page {{night ? 'night' : 'day'}} {{screen === 'table' && table.cards && table.host && room.hasScore ? 'with-end' : ''}}">
   <include src="../../ui/top.wxml" />
   <view wx:if="{{unresolved}}" class="reconnect">
     <text class="z-fill">上一笔还没收到回执</text>
     <button class="z-text" bindtap="recover" disabled="{{busy}}">核实这笔 ›</button>
   </view>
-  <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" bindscroll="scrolled" enhanced="{{true}}" show-scrollbar="{{false}}">
+  <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" scroll-into-view="{{scrollTarget}}" bindscroll="scrolled" enhanced="{{true}}" show-scrollbar="{{false}}">
     <view class="r-inside">
       <block wx:if="{{screen === 'setup'}}"><include src="../../ui/room-setup.wxml"/></block>
       <block wx:elif="{{screen === 'join'}}">
-        <view class="z-hero join-hero">
-          <view class="z-title">{{scene ? '收到同桌邀请' : '输入房间号'}}</view>
-          <view class="z-sub">房主同意后即可入座，记分会同步给同桌玩家。</view>
+        <view wx:if="{{scene}}" class="z-hero join-hero">
+          <view class="z-title">收到同桌邀请</view>
+          <view class="z-sub">房主核对昵称和申请尾号后，你就能入座。</view>
         </view>
+        <button wx:else class="z-hero join-hero join-scan" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">
+          <view class="scan-mark"><view></view></view>
+          <view class="z-fill"><view class="z-title">扫码加入</view><view class="z-sub">扫描房主出示的房间码</view></view>
+          <view class="join-arrow">›</view>
+        </button>
         <view class="z-card">
           <block wx:if="{{!scene}}">
-            <input class="room-code" type="number" maxlength="6" value="{{code}}" bindinput="enterCode" placeholder="6 位房间号" confirm-type="done" />
-            <view class="z-help">房间号由房主提供，开局后或邀请过期后失效。</view>
+            <view class="z-strong">输入房间号</view>
+            <input class="room-code" type="number" maxlength="6" value="{{code}}" bindinput="enterCode" placeholder="6 位房间号" confirm-type="done" bindconfirm="join" />
+            <view class="z-help">房间号由房主提供，申请通过后即可入座。</view>
           </block>
-          <button class="z-main" disabled="{{busy || unresolved}}" loading="{{busy}}" bindtap="join">申请入座</button>
-          <button wx:if="{{scene}}" class="z-text" bindtap="changeCode">改用房间号</button>
+          <button class="z-main" disabled="{{busy || unresolved || accountBusy || (!scene && code.length !== 6)}}" loading="{{busy}}" bindtap="join">申请入座</button>
+          <view class="z-row join-alternatives" wx:if="{{scene}}">
+            <button class="z-text" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">重新扫码</button>
+            <button class="z-text" bindtap="changeCode" disabled="{{busy || unresolved || accountBusy}}">改用房间号</button>
+          </view>
         </view>
       </block>
       <view wx:elif="{{screen === 'request'}}" class="z-card center-copy">

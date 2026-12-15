@@ -28,6 +28,13 @@
 .z-main[disabled],.z-alt[disabled] { background:var(--soft); color:var(--dim); opacity:.68; }
 .z-row { display:flex; align-items:center; gap:14rpx; }
 .z-row > button { flex:1; }
+.scan-mark { width:36rpx; height:36rpx; display:flex; flex:none; flex-direction:column; align-items:center; justify-content:space-between; }
+.scan-mark::before,.scan-mark::after {
+  content:""; width:100%; height:32%; border:4rpx solid currentColor; box-sizing:border-box;
+}
+.scan-mark::before { border-bottom:0; border-radius:8rpx 8rpx 0 0; }
+.scan-mark::after { border-top:0; border-radius:0 0 8rpx 8rpx; }
+.scan-mark view { width:76%; height:4rpx; background:currentColor; border-radius:4rpx; }
 .z-card { display:block; background:var(--panel); border-radius:34rpx; margin-bottom:20rpx; padding:28rpx; box-shadow:0 6rpx 24rpx rgba(30,60,42,.04); }
 .z-label { font-size:32rpx; font-weight:650; margin:30rpx 0 18rpx; }
 .z-title { font-size:44rpx; line-height:1.3; font-weight:720; letter-spacing:-1rpx; }
