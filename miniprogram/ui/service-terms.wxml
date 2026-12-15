@@ -1,0 +1,26 @@
+<view class="z-hero privacy-intro">
+  <view class="z-title">桌麻牌记分工具</view>
+  <view class="z-sub">请在选择联机登录前阅读本协议和《用户隐私保护指引》。打开或返回本页不会替你同意协议。</view>
+</view>
+<view class="z-card privacy-info terms-info">
+  <view class="info-part">
+    <view class="z-strong">一、你可以选择的服务</view>
+    <view class="z-sub">本工具提供桌球、麻将、扑克及通用记分，供同桌记录和核对比赛结果。本机记分无需登录。你可以拒绝联机登录并继续使用本机功能。</view>
+    <view class="z-sub">本机记录保存在当前设备。清除本机数据或更换设备后，本机记录无法从联机服务恢复。</view>
+  </view>
+  <view class="info-part">
+    <view class="z-strong">二、联机账号与同桌</view>
+    <view class="z-sub">选择微信登录后，你可以创建或加入房间、同步比分和查看自己的联机战绩。你可自填昵称，自主选择是否设置头像。请使用有权使用的名称和图片，避免冒用他人身份或披露他人隐私。</view>
+    <view class="z-sub">申请入座时房主可看到你的昵称。入座后同桌可看到你的昵称、已设置的头像和记分信息。请只把房间邀请发给准备一起记分的朋友。</view>
+  </view>
+  <view class="info-part">
+    <view class="z-strong">三、记分与战报</view>
+    <view class="z-sub">开局前请和同桌确认玩法和计分规则。算番结果取决于选定规则与录入内容。网络异常时，请先核对同步状态和记分明细，避免重复记分。</view>
+    <view class="z-sub">房主可以在部分同桌尚未确认时生成战报。分享含有他人昵称、比分的战报前，请先征得当事人的同意。本工具只记录对局积分，不提供资金结算服务。</view>
+  </view>
+  <view class="info-part">
+    <view class="z-strong">四、退出、注销与反馈</view>
+    <view class="z-sub">你可以在「我的」退出登录，停止本机自动登录。退出不删除既有战报。如需管理个人信息、清除联机战绩或注销小程序账号，请前往「我的 → 隐私与数据」。如有疑问，可通过下方反馈入口联系开发者。</view>
+  </view>
+</view>
+<button class="z-light terms-back" bindtap="back">返回上一页</button>

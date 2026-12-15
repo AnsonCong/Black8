@@ -1,19 +1,33 @@
 <view wx:if="{{accountPanel}}" class="z-overlay" catchtouchmove="blockScroll">
   <view class="z-sheet">
     <view class="between z-sheet-title">
-      <text>{{accountPanel === 'notice' ? '登录后和朋友同桌' : '你的昵称'}}</text>
+      <text>{{accountPanel === 'notice' ? '登录前请阅读' : '你的昵称'}}</text>
       <button class="z-close" bindtap="closeAccount" disabled="{{accountBusy}}" aria-label="关闭">×</button>
     </view>
     <block wx:if="{{accountPanel === 'notice'}}">
-      <view class="z-help">用微信身份标识确认座位、恢复房间和同步战绩。昵称可自填，头像选填，无需手机号。</view>
-      <view class="z-help">申请入座时房主可见昵称。同桌可见昵称、头像和比分。战报保留当场昵称和记分明细，结算后保存 {{reportDays}} 天。</view>
-      <view class="privacy-links">
-        <button bindtap="openPrivacy" disabled="{{accountBusy}}">《用户隐私保护指引》</button>
-        <button bindtap="dataCenter" disabled="{{accountBusy}}">数据管理 ›</button>
+      <view class="notice-copy">
+        <view>联机时使用微信身份标识确认座位、恢复房间和同步战绩。昵称可自填，头像选填，无需手机号。</view>
+        <view>申请入座时房主可见昵称。同桌可见昵称、头像和比分。战报保留当场昵称和记分明细，结算后保存 {{reportDays}} 天。</view>
+      </view>
+      <checkbox-group class="notice-choices" bindchange="changeAgreements">
+        <view class="notice-line">
+          <label><checkbox value="terms" checked="{{termsAccepted}}" disabled="{{accountBusy}}" color="#00694e" aria-label="同意用户服务协议"/>我已阅读并同意</label>
+          <button bindtap="openTerms" disabled="{{accountBusy}}">《用户服务协议》</button>
+        </view>
+        <view class="notice-line">
+          <label><checkbox value="privacy" checked="{{privacyAccepted}}" disabled="{{accountBusy}}" color="#00694e" aria-label="同意用户隐私保护指引"/>我已阅读并同意</label>
+          <button bindtap="openPrivacy" disabled="{{accountBusy}}">《用户隐私保护指引》</button>
+        </view>
+      </checkbox-group>
+      <view class="between notice-foot">
+        <text>不同意也能使用本机记分</text>
+        <button bindtap="dataCenter" disabled="{{accountBusy}}">隐私与数据 ›</button>
       </view>
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>
-      <button class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy}}" bindtap="allowLogin">同意并使用微信登录</button>
-      <button class="z-text" bindtap="closeAccount" disabled="{{accountBusy}}">暂不登录，本机记分随时可用</button>
+      <view class="notice-actions">
+        <button class="z-light" bindtap="closeAccount" disabled="{{accountBusy}}">不同意，暂不登录</button>
+        <button class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy || !termsAccepted || !privacyAccepted}}" bindtap="allowLogin">微信登录</button>
+      </view>
     </block>
     <form wx:else bindsubmit="submitNickname">
       <view class="profile-photo-row" wx:if="{{canChooseAvatar || profileAvatar || avatarChange}}">

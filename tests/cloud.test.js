@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { launch, mockDevice, restart, tap } = require('./helpers')
+const { launch, mockDevice, restart, tap, chooseAgreements } = require('./helpers')
 
 function client(t, overrides = {}, disk) {
   restart()
@@ -9,6 +9,8 @@ function client(t, overrides = {}, disk) {
   const config = require('../miniprogram/lib/cloud-config')
   Object.assign(config, { env: 'test-env', service: 'test-service', local: false }, overrides)
   const calls = []
+  wx.requirePrivacyAuthorize = options => options.success({})
+  wx.getPrivacySetting = options => options.success({ needAuthorization: false })
   wx.login = options => { calls.push('wx.login'); options.success({ code: 'sample' }) }
   wx.request = () => assert.fail('云端请求不应访问公网域名或本机')
   wx.cloud = {
@@ -40,6 +42,132 @@ function client(t, overrides = {}, disk) {
 
 const privacyReady = { statusCode: 200, data: { status: 'UP', privacyVersion: '2' } }
 
+test('我的、联机战绩、建房及入座都要求用户亲自选中两项，阅读、取消和退回不获取登录码', async t => {
+  const { api, device, calls } = client(t)
+  device.health = privacyReady
+  let prompts = 0
+  wx.requirePrivacyAuthorize = o => { prompts++; o.success({}) }
+  wx.openPrivacyContract = o => o.success?.({})
+  const scenarios = [
+    ['me', {}, page => page.signIn()],
+    ['history', {}, page => {
+      page.selectSource(tap({ value: 'local' }))
+      page.selectSource(tap({ value: 'cloud' }))
+    }],
+    ['room', { online: '1', game: 'POKER' }, page => page.create()],
+    ['room', { view: 'join' }, page => {
+      page.enterCode({ detail: { value: '123456' } })
+      page.join()
+    }]
+  ]
+  for (const [route, query, open] of scenarios) {
+    const page = launch('page/' + route + '/index', query)
+    open(page)
+    assert.equal(page.data.accountPanel, 'notice', route)
+    assert.equal(page.data.termsAccepted, false)
+    assert.equal(page.data.privacyAccepted, false)
+    page.openTerms()
+    assert.deepEqual(device.events.at(-1), ['navigateTo', '/page/privacy/index?view=terms'])
+    const terms = launch('page/privacy/index', { view: 'terms' })
+    assert.equal(terms.data.navTitle, '用户服务协议')
+    assert.equal(terms.data.signedIn, false)
+    terms.back()
+    page.openPrivacy()
+    page.dataCenter()
+    page.onShow()
+    assert.equal(page.data.termsAccepted, false)
+    assert.equal(page.data.privacyAccepted, false)
+    await page.allowLogin()
+    for (const selection of [['terms'], ['privacy'], ['terms', 'privacy'], ['terms'], []]) {
+      chooseAgreements(page, ...selection)
+      if (selection.length < 2) await page.allowLogin()
+      assert.deepEqual(calls, [])
+      assert.equal(prompts, 0)
+    }
+    chooseAgreements(page, 'terms', 'privacy')
+    page.closeAccount()
+    assert.equal(page._accountNext, null)
+    assert.equal(page.data.accountPanel, '')
+    if (route === 'history') assert.equal(page.data.source, 'local')
+    await page.allowLogin()
+    open(page)
+    assert.equal(page.data.termsAccepted, false)
+    assert.equal(page.data.privacyAccepted, false)
+    page.closeAccount()
+    page.onUnload()
+  }
+  assert.equal(prompts, 0)
+  assert.deepEqual(calls, [])
+  assert.equal(api.ready(), false)
+  assert.equal(api.identity(), null)
+  const local = launch('page/room/index', { game: 'POKER' })
+  local.create()
+  assert.equal(local.data.room.local, true)
+  assert.equal(local.data.screen, 'table')
+  assert.equal(local.data.accountPanel, '')
+  assert.deepEqual(calls, [])
+  assert.equal([...device.disk.keys()].some(k => k.startsWith('zmp.v3.agreements.')), false)
+  local.onUnload()
+})
+
+test('旧版已同意标记不会触发新版静默登录，主动选择后可恢复账号和原本机记录', async t => {
+  const disk = new Map([
+    ['zmp.v3.notice.1.test-env.test-service', true],
+    ['zmp.v3.notice.2.test-env.test-service', true],
+    ['black8.v1.history', ['local']]
+  ])
+  const { api, device, calls } = client(t, {}, disk)
+  device.health = privacyReady
+  let prompts = 0
+  let finishAuthorization
+  wx.requirePrivacyAuthorize = o => { prompts++; finishAuthorization = o.success }
+  launch('page/home/index')
+  const page = launch('page/me/index')
+  assert.equal(api.ready(), false)
+  await assert.rejects(api.login(), { code: 'CONSENT' })
+  page.signIn()
+  chooseAgreements(page, 'terms', 'privacy')
+  assert.equal(prompts, 0)
+  const pendingLogin = page.allowLogin()
+  await page.allowLogin()
+  assert.equal(prompts, 1)
+  assert.equal(page.data.accountBusy, true)
+  assert.equal(api.ready(), false)
+  assert.deepEqual(calls, [])
+  finishAuthorization({})
+  await pendingLogin
+  assert.equal(page.data.me.nickname, '青竹')
+  assert.equal(page.data.termsAccepted, false)
+  assert.equal(page.data.privacyAccepted, false)
+  assert.deepEqual(calls, ['init', 'GET /health', 'wx.login', 'POST /v1/sessions/wechat', 'GET /v1/me'])
+  assert.equal(client(t, {}, disk).api.ready(), true)
+  assert.deepEqual(disk.get('black8.v1.history'), ['local'])
+})
+
+test('微信授权接口缺失或恢复时未明确返回授权状态，保持本机可用，停止联机请求', async t => {
+  const { api, device, calls } = client(t)
+  device.health = privacyReady
+  const page = launch('page/me/index')
+  page.signIn()
+  chooseAgreements(page, 'terms', 'privacy')
+  delete wx.requirePrivacyAuthorize
+  await page.allowLogin()
+  assert.match(page.data.accountError, /更新微信/)
+  assert.equal(page.data.termsAccepted, false)
+  assert.equal(page.data.privacyAccepted, false)
+  assert.deepEqual(calls, [])
+  assert.equal(api.ready(), false)
+  wx.requirePrivacyAuthorize = o => o.success({})
+  chooseAgreements(page, 'terms', 'privacy')
+  await page.allowLogin()
+  const before = calls.slice()
+  wx.getPrivacySetting = o => o.success({})
+  api.recheckPrivacy()
+  await assert.rejects(api.profile(), { code: 'CONSENT' })
+  assert.deepEqual(calls, before)
+  assert.equal(api.ready(), false)
+})
+
 test('隐私指引未登录也能查看，微信不支持时回到本地说明，拒绝授权不请求云端', async t => {
   const { api, calls, device } = client(t)
   const me = launch('page/me/index')
@@ -58,8 +186,11 @@ test('隐私指引未登录也能查看，微信不支持时回到本地说明�
   me.openPrivacy()
   assert.deepEqual(device.events.at(-1), ['navigateTo', '/page/privacy/index'])
   wx.requirePrivacyAuthorize = options => options.fail()
+  chooseAgreements(me, 'terms', 'privacy')
   await me.allowLogin()
   assert.match(me.data.accountError, /本机记分/)
+  assert.equal(me.data.termsAccepted, false)
+  assert.equal(me.data.privacyAccepted, false)
   assert.equal(api.ready(), false)
   assert.deepEqual(calls, [])
   me.closeAccount()
@@ -182,6 +313,7 @@ test('首次联机先同意，云端 404 或返回示例页面时不获取登录
   page.signIn()
   assert.equal(page.data.accountPanel, 'notice')
   assert.deepEqual(calls, [])
+  chooseAgreements(page, 'terms', 'privacy')
   for (const reply of [{ statusCode: 404, data: { error: 'Not Found' } },
     { statusCode: 200, data: '<html>demo</html>' }, { statusCode: 200, data: { status: 'DOWN' } }]) {
     device.health = reply
@@ -235,6 +367,7 @@ test('健康检查成功但微信换码返回 503 时不重复提交，不存会
   }
   const page = launch('page/me/index')
   page.signIn()
+  chooseAgreements(page, 'terms', 'privacy')
   await page.allowLogin()
   assert.equal(attempts, 1)
   assert.equal(api.ready(), false)

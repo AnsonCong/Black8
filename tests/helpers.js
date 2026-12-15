@@ -56,4 +56,7 @@ function restart() {
 }
 
 const tap = dataset => ({ currentTarget: { dataset } })
-module.exports = { mockDevice, launch, restart, tap, root }
+function chooseAgreements(page, ...value) {
+  page.changeAgreements({ detail: { value } })
+}
+module.exports = { mockDevice, launch, restart, tap, root, chooseAgreements }

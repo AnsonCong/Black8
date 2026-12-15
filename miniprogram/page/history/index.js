@@ -44,10 +44,17 @@ Page({
   onUnload() { this._unloaded = true },
   selectSource(e) {
     const source = e.currentTarget.dataset.value
+    if (source === 'cloud' && this.data.source !== 'cloud') this._localSource = this.data.source
     this._version = (this._version || 0) + 1
     this.setData({ source, reports: [], cloudMore: false, busy: false, historyError: '' })
     if (source === 'local') this.showLocal()
     if (source === 'cloud') this.requirePlayer(() => this.loadCloud())
+  },
+  onLoginDismissed() {
+    if (this.data.source !== 'cloud') return
+    const source = this._localSource === 'local' ? 'local' : 'pool'
+    this.setData({ source, historyError: '' })
+    if (source === 'local') this.showLocal()
   },
   showLocal() {
     const reports = local.history().map(item => ({ ...item, date: variants.date(item.closedAt) }))

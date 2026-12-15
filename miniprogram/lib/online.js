@@ -2,7 +2,9 @@ const config = require('./cloud-config')
 const privacy = require('./privacy')
 // A simulator login or consent to another environment must not trigger a real login.
 const target = config.local ? 'local.' + config.localActor : config.env + '.' + config.service
-const consentKey = 'zmp.v3.notice.' + privacy.noticeVersion + '.' + target
+// The old single "agree and log in" button did not capture separate choices.
+// Never use its saved flag to sign in after upgrading.
+const consentKey = 'zmp.v3.agreements.' + privacy.agreementVersion + '.' + privacy.noticeVersion + '.' + target
 const pendingKey = 'zmp.v3.pending.'
 let session
 let refreshing
@@ -215,6 +217,7 @@ function forget() {
   serviceVersion = ''
   checkPrivacy = true
   removeKey(consentKey)
+  removeKey('zmp.v3.notice.2.' + target)
   removeKey('zmp.v3.notice.1.' + target)
 }
 async function logout() {

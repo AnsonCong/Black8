@@ -1,8 +1,14 @@
 const noticeVersion = '2'
+// The client acknowledgement is independent of the server's privacy API version.
+const agreementVersion = '1'
 const reportDays = 365
 
 function dataCenter() {
   wx.navigateTo({ url: '/page/privacy/index' })
+}
+
+function openTerms() {
+  wx.navigateTo({ url: '/page/privacy/index?view=terms' })
 }
 
 function openContract(fallback = dataCenter) {
@@ -13,15 +19,18 @@ function openContract(fallback = dataCenter) {
 // Let WeChat present its native authorization dialog on an explicit tap only.
 // Restoring a session may check consent, but must never pop up a dialog on the home page.
 function authorize(explicit) {
-  if (typeof (explicit ? wx.requirePrivacyAuthorize : wx.getPrivacySetting) !== 'function') return Promise.resolve()
   return new Promise((resolve, reject) => {
-    const fail = () => {
-      const error = new Error('尚未同意隐私指引，可继续使用本机记分')
+    const deny = message => {
+      const error = new Error(message)
       error.code = 'CONSENT'
       reject(error)
     }
+    if (typeof (explicit ? wx.requirePrivacyAuthorize : wx.getPrivacySetting) !== 'function') {
+      return deny('当前微信版本无法确认隐私授权，请更新微信或继续本机记分')
+    }
+    const fail = () => deny('尚未确认隐私授权，可继续使用本机记分')
     const callbacks = {
-      success: result => !explicit && result && result.needAuthorization ? fail() : resolve(),
+      success: result => explicit || (result && result.needAuthorization === false) ? resolve() : fail(),
       fail
     }
     try {
@@ -31,4 +40,4 @@ function authorize(explicit) {
   })
 }
 
-module.exports = { noticeVersion, reportDays, dataCenter, openContract, authorize }
+module.exports = { noticeVersion, agreementVersion, reportDays, dataCenter, openTerms, openContract, authorize }

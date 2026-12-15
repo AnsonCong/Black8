@@ -120,6 +120,9 @@ Page({
     this.setData({ scrollTarget: 'room-applications' }, () => this.setData({ scrollTarget: '' }))
   },
   home() { wx.switchTab({ url: '/page/home/index' }) },
+  onLoginDismissed() {
+    if (this.data.screen === 'loading') device.back()
+  },
   again() {
     const { game, capacity, style, variant, options, seats, local } = this.data.room
     this.stopWatch()

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { tap } = require('./helpers')
+const { tap, chooseAgreements } = require('./helpers')
 const { labels } = require('../miniprogram/lib/variants')
 const snooker = require('../miniprogram/lib/snooker')
 
@@ -16,6 +16,7 @@ module.exports = async function poolRooms(createDevice, until) {
     const names = pages.map((_, i) => '球友' + (i + 1))
     async function login(page, nickname) {
       await until(() => page.data.accountPanel === 'notice', label + '登录')
+      chooseAgreements(page, 'terms', 'privacy')
       await page.allowLogin()
       assert.equal(page.data.accountPanel, 'name')
       await page.submitNickname({ detail: { value: { nickname } } })

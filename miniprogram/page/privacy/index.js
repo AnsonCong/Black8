@@ -20,13 +20,17 @@ Page({
     navTitle: '隐私与数据', backButton: true, reportDays: privacy.reportDays, poolLimit: store.HISTORY_LIMIT,
     signedIn: false, legacy: false, nickname: '', busy: '', error: '', done: '', active: false
   },
-  onLoad() { this.setData(device.header()) },
+  onLoad(query = {}) {
+    const termsPage = query.view === 'terms'
+    this.setData({ ...device.header(), termsPage, navTitle: termsPage ? '用户服务协议' : '隐私与数据' })
+  },
   onShow() {
     theme.refresh(this)
-    this.refreshIdentity()
+    if (!this.data.termsPage) this.refreshIdentity()
   },
   onUnload() { this._unloaded = true },
   back: device.back,
+  openTerms: privacy.openTerms,
   refreshIdentity() {
     // Reading the policy must work offline. Never sign a visitor in to show this page.
     const me = api.identity()

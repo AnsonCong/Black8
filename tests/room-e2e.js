@@ -6,7 +6,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
-const { root, tap } = require('./helpers')
+const { root, tap, chooseAgreements } = require('./helpers')
 const { labels } = require('../miniprogram/lib/variants')
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const clone = value => structuredClone(value)
@@ -82,6 +82,8 @@ function createDevice(view = 'join') {
     getStorageSync: key => clone(storage.get(key)), setStorageSync: (key, val) => storage.set(key, clone(val)),
     removeStorageSync: k => storage.delete(k),
     login: o => o.success({ code: 'dev:' + name }),
+    requirePrivacyAuthorize: o => o.success({}),
+    getPrivacySetting: o => o.success({ needAuthorization: false }),
     scanCode(o) {
       assert.deepEqual(Array.from(o.scanType), ['qrCode', 'wxCode'])
       o.success(test.scanResult)
@@ -143,6 +145,9 @@ async function cardRooms() {
   await until(() => host.data.accountPanel === 'notice', '首次说明')
   assert.equal(a.api.identity(), null)
   await host.allowLogin()
+  assert.equal(a.api.identity(), null)
+  chooseAgreements(host, 'terms', 'privacy')
+  await host.allowLogin()
   assert.equal(host.data.accountPanel, 'name')
   await host.submitNickname({ detail: { value: { nickname: '青竹' } } })
   await until(() => host.data.screen === 'lobby', '房主创建')
@@ -166,6 +171,7 @@ async function cardRooms() {
     assert.equal(q.data.scene, guest === b ? previous.scene : invite.scene)
     q.join()
     await until(() => q.data.accountPanel === 'notice', '入座前登录')
+    chooseAgreements(q, 'terms', 'privacy')
     await q.allowLogin()
     await q.submitNickname({ detail: { value: { nickname: nick } } })
     if (guest === b) {

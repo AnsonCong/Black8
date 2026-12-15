@@ -4,6 +4,10 @@
 .policy { width:100%; justify-content:space-between; margin-top:24rpx; padding:20rpx 24rpx;
   background:rgba(255,255,255,.14); color:#fff5d7; border-radius:22rpx; font-weight:640; }
 .policy text { font-size:36rpx; }
+.policy + .policy { margin-top:14rpx; }
+.terms-info,.terms-back { margin-top:22rpx; }
+.terms-info .z-sub { color:var(--ink); font-size:28rpx; }
+.terms-back { width:100%; }
 .privacy-info,.management { padding:30rpx; }
 .info-part + .info-part { border-top:2rpx solid var(--line); margin-top:26rpx; padding-top:26rpx; }
 .info-part .z-sub { line-height:1.65; }

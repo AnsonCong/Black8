@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
-const { root, launch, mockDevice, tap } = require('./helpers')
+const { root, launch, mockDevice, tap, chooseAgreements } = require('./helpers')
 const game = require('../miniprogram/lib/game')
 const store = require('../miniprogram/lib/store')
 const app = require('../miniprogram/app.json')
@@ -55,6 +55,7 @@ for (const route of app.pages) {
     let visibleAds = 0
     let genericFound = false
     const controls = []
+    const agreements = []
     const revealed = []
     let masked = 0
     let buttons = 0
@@ -64,6 +65,10 @@ for (const route of app.pages) {
       const attrs = node.attr || {}
       hidden = hidden || !!attrs.hidden
       if (node.tag === 'wx-button' && !hidden) controls.push(node)
+      if (node.tag === 'wx-checkbox' && !hidden) agreements.push(attrs)
+      if (node.tag === 'wx-label' && page.data.accountPanel === 'notice') {
+        assert.doesNotMatch(label(node), /《.*》/, '打开协议不能顺带勾选')
+      }
       if (node.tag === 'wx-button' && attrs['data-game'] === 'GENERIC') genericFound = true
       const classes = String(attrs.class || '').split(/\s+/)
       if (classes.includes('wide-undo')) {
@@ -113,9 +118,19 @@ for (const route of app.pages) {
       assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'report'))
     }
     if (page.data.accountPanel === 'notice') {
-      for (const binding of ['openPrivacy', 'dataCenter', 'allowLogin', 'closeAccount']) {
+      for (const binding of ['openPrivacy', 'openTerms', 'dataCenter', 'allowLogin', 'closeAccount']) {
         assert.ok(controls.some(n => n.attr.bindtap === binding), binding)
       }
+      assert.deepEqual(agreements.map(a => [a.value, !!a.checked]), [
+        ['terms', page.data.termsAccepted], ['privacy', page.data.privacyAccepted]
+      ])
+      const login = controls.find(n => n.attr.bindtap === 'allowLogin')
+      const reject = controls.find(n => n.attr.bindtap === 'closeAccount' && label(n).includes('不同意'))
+      assert.equal(label(login), '微信登录')
+      assert.equal(!!login.attr.disabled, page.data.accountBusy || !page.data.termsAccepted || !page.data.privacyAccepted)
+      assert.ok(reject)
+      assert.equal(!!reject.attr.disabled, page.data.accountBusy)
+      assert.doesNotMatch(label(tree), /同意并使用微信登录/)
     }
     if (route === 'page/home/index' || page.data.screen === 'join') {
       assert.equal(controls.filter(n => n.attr.bindtap === 'scanInvite').length, 1, '扫码入口必须可见')
@@ -169,6 +184,19 @@ for (const route of app.pages) {
     return controls
   }
   try {
+    if (page.requirePlayer) {
+      const adCount = route === 'page/history/index' ? 1 : 0
+      page.setData({ accountPanel: 'notice' })
+      check(adCount, 0)
+      for (const values of [['terms'], ['privacy'], ['privacy', 'terms'], []]) {
+        chooseAgreements(page, ...values)
+        check(adCount, 0)
+      }
+      page.setData({ accountBusy: true, termsAccepted: true, privacyAccepted: true })
+      check(adCount, 0)
+      page.setData({ accountBusy: false })
+      page.closeAccount()
+    }
     if (route === 'page/rotation/index') {
       for (const value of page.data.sizes) {
         page.choose(tap({ field: 'size', value }))
@@ -238,7 +266,12 @@ for (const route of app.pages) {
       continue
     }
     if (route === 'page/privacy/index') {
-      check(0)
+      const policyControls = check(0)
+      for (const handler of ['openTerms', 'openPrivacy']) assert.ok(policyControls.some(n => n.attr.bindtap === handler))
+      page.setData({ termsPage: true })
+      assert.ok(check(0).some(n => n.attr.bindtap === 'back' && label(n) === '返回上一页'))
+      assert.match(label(render(page.data)), /本机记分无需登录/)
+      page.setData({ termsPage: false })
       page.setData({ signedIn: true, nickname: '青竹', active: true, error: '请先结束当前对局' })
       check(0)
       page.setData({ night: true, busy: 'HISTORY', active: false, error: '' })

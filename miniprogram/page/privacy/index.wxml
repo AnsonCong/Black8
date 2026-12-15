@@ -1,8 +1,13 @@
 <view class="z-page {{night ? 'night' : 'day'}}">
   <include src="../../ui/top.wxml"/>
+  <block wx:if="{{termsPage}}">
+    <include src="../../ui/service-terms.wxml"/>
+  </block>
+  <block wx:else>
   <view class="z-hero privacy-intro">
     <view class="z-title">本机记分，无需登录</view>
     <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台另存最近 20 场，牌桌保留最近 50 场。只存在这台设备，可在「战绩」中删除。麻将随手算不保存试算记录。</view>
+    <button class="policy" bindtap="openTerms">查看《用户服务协议》<text>›</text></button>
     <button class="policy" bindtap="openPrivacy">查看《用户隐私保护指引》<text>›</text></button>
   </view>
 
@@ -44,6 +49,7 @@
     </view>
   </view>
 
+  </block>
   <button class="z-group contact" open-type="feedback"><text class="z-fill">隐私问题与反馈</text>›</button>
   <view class="z-sub footnote">如需更正或删除其他个人信息，可通过反馈联系开发者。请勿提交密码或登录凭证。</view>
 </view>

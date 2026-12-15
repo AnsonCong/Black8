@@ -4,15 +4,22 @@ const avatars = require('./avatars')
 const privacy = require('./privacy')
 
 const editor = { profileName: '', profileMark: '友', profileAvatar: '', avatarChange: '', canChooseAvatar: false }
-const data = { ...editor, accountPanel: '', accountBusy: false, accountError: '', reportDays: privacy.reportDays }
+const unchecked = { termsAccepted: false, privacyAccepted: false }
+const data = { ...editor, ...unchecked, accountPanel: '', accountBusy: false, accountError: '', reportDays: privacy.reportDays }
 
 const actions = {
   dataCenter() { if (!this.data.accountBusy) privacy.dataCenter() },
+  openTerms() { if (!this.data.accountBusy) privacy.openTerms() },
   openPrivacy() { if (!this.data.accountBusy) privacy.openContract() },
+  changeAgreements(e) {
+    if (this.data.accountPanel !== 'notice' || this.data.accountBusy) return
+    const values = Array.isArray(e.detail.value) ? e.detail.value : []
+    this.setData({ termsAccepted: values.includes('terms'), privacyAccepted: values.includes('privacy'), accountError: '' })
+  },
   openProfile(me) {
     this._editingScope = me.accountScope
     this._savedPhoto = avatars.image(me.avatar)
-    this.setData({ ...editor, accountPanel: 'name', profileName: me.nickname || '',
+    this.setData({ ...editor, ...unchecked, accountPanel: 'name', profileName: me.nickname || '',
       profileMark: Array.from(me.nickname || '友')[0], profileAvatar: this._savedPhoto,
       canChooseAvatar: avatars.supported(), accountError: '' })
   },
@@ -41,7 +48,7 @@ const actions = {
     }
     this._accountNext = done
     if (!api.ready()) {
-      this.setData({ accountPanel: 'notice', accountError: '' })
+      this.setData({ ...unchecked, accountPanel: 'notice', accountError: '' })
       return
     }
     this.setData({ accountBusy: true, accountError: '' })
@@ -50,12 +57,13 @@ const actions = {
       if (this._unloaded) return
       if (edit || !me.nickname) this.openProfile(me)
       else this.finishAccount(me)
-    } catch (err) { this.setData({ accountPanel: 'notice', accountError: err.message }) }
+    } catch (err) { this.setData({ ...unchecked, accountPanel: 'notice', accountError: err.message }) }
     finally { this.setData({ accountBusy: false }) }
   },
 
   async allowLogin() {
-    if (this.data.accountBusy) return
+    const { accountPanel, accountBusy, termsAccepted, privacyAccepted } = this.data
+    if (this._unloaded || accountBusy || accountPanel !== 'notice' || !termsAccepted || !privacyAccepted) return
     this.setData({ accountBusy: true, accountError: '' })
     try {
       await api.login(true)
@@ -63,8 +71,9 @@ const actions = {
       const me = await api.profile()
       if (!me.nickname) this.openProfile(me)
       else this.finishAccount(me)
-    } catch (err) { this.setData({ accountError: err.message }) }
-    finally { this.setData({ accountBusy: false }) }
+    } catch (err) {
+      if (!this._unloaded) this.setData({ ...(err.code === 'CONSENT' ? unchecked : {}), accountError: err.message })
+    } finally { if (!this._unloaded) this.setData({ accountBusy: false }) }
   },
 
   async submitNickname(e) {
@@ -97,16 +106,18 @@ const actions = {
     this._accountNext = null
     this._editingScope = null
     this._savedPhoto = ''
-    this.setData({ ...editor, accountPanel: '', accountError: '' })
+    this.setData({ ...editor, ...unchecked, accountPanel: '', accountError: '' })
     if (next) Promise.resolve(next(me)).catch(err => device.tip(err.message))
   },
 
   closeAccount() {
     if (this.data.accountBusy) return
+    const declined = this.data.accountPanel === 'notice'
     this._accountNext = null
     this._editingScope = null
     this._savedPhoto = ''
-    this.setData({ ...editor, accountPanel: '', accountError: '' })
+    this.setData({ ...editor, ...unchecked, accountPanel: '', accountError: '' })
+    if (declined && this.onLoginDismissed) this.onLoginDismissed()
   },
   blockScroll() {}
 }
