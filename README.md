@@ -101,7 +101,7 @@ npm run check:wx
 
 前两项只使用 Node.js 内置模块，独立检出前端时会校验麻将规则快照的摘要。`check:wx` 使用微信开发者工具的 WXML 和 WXSS 编译器，执行各页面模板，检查事件、资源、分享路由和广告显示条件。默认使用 macOS 标准安装目录，其他环境可通过 `WX_COMPILER_DIR` 指定含 `wcc` 和 `wcsc` 的目录。
 
-四端联调需要 Node.js 22.4+、Java 21+ 和已打包的后端。假设两个仓库位于同一父目录，在前端仓库根目录执行以下命令。
+多人联调需要 Node.js 22.4+、Java 21+ 和已打包的后端。假设两个仓库位于同一父目录，在前端仓库根目录执行以下命令。
 
 ```sh
 export BLACK8_BACKEND_DIR=../black8-backend
@@ -109,4 +109,6 @@ npm run lint
 npm run test:rooms
 ```
 
-指定后端路径后，规则校验会直接对比后端 JSON。只有在后端规则变更时才需执行 `npm run rules:sync` 重新生成前端快照。未设置路径时兼容仓库内已有的本地 `server/` 目录。`test:rooms` 在随机回环端口启动 Java 和隔离内存库，模拟四份客户端，结束后关闭服务，不调用腾讯云。
+指定后端路径后，规则校验会直接对比后端 JSON。只有在后端规则变更时才需执行 `npm run rules:sync` 重新生成前端快照。未设置路径时兼容仓库内已有的本地 `server/` 目录。
+
+`npm run test:rooms` 覆盖牌类与桌球，单测桌球可运行 `npm run test:pool`。测试在随机回环端口启动 Java 和隔离的 H2 内存库，使用独立的小程序页面、账号和本地存储，实际收发 HTTP 和 WebSocket 消息。覆盖两端八球及斯诺克、2 至 8 人九球和三人私密分球。测试结束后关闭服务，不调用腾讯云。MySQL 并发入座需另外运行后端的 `python3 scripts/test_mysql.py`。

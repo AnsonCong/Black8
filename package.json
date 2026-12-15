@@ -8,7 +8,8 @@
     "check:wx": "node tests/compile.js",
     "lint": "node tests/lint.js && node scripts/sync-rules.js --check",
     "rules:sync": "node scripts/sync-rules.js",
-    "test:rooms": "node tests/room-e2e.js"
+    "test:rooms": "node tests/room-e2e.js",
+    "test:pool": "node tests/room-e2e.js --pool-only"
   },
   "license": "MIT"
 }

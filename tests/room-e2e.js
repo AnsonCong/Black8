@@ -1,4 +1,4 @@
-// No Tencent calls. Four isolated mini-program JS contexts share an actual Java service on loopback.
+// No Tencent calls. Isolated mini-program JS contexts share an actual Java service on loopback.
 // Requires Node >=22.4, JDK 21+ and the packaged Java service in BLACK8_BACKEND_DIR or server/.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -17,12 +17,13 @@ async function until(condition, label, timeout = 8000) {
   const start = Date.now()
   while (!condition()) {
     if (Date.now() - start > timeout) throw new Error('超时 ' + label + ' ' +
-      JSON.stringify(devices.map(d => [d.page.data.screen, d.page.data.connection, d.page.data.room?.seq, d.tips.slice(-2)])))
+      JSON.stringify(devices.slice(-8).map(d => [d.page.data.screen, d.page.data.connection, d.page.data.room?.seq, d.tips.slice(-2)])))
     await delay(35)
   }
 }
 
-function createDevice(index) {
+function createDevice(view = 'join') {
+  const index = devices.length
   const files = new Map()
   const storage = new Map()
   const tips = []
@@ -46,6 +47,7 @@ function createDevice(index) {
       const res = await fetch(url, { method: o.method, headers: o.header,
         body: o.data !== undefined ? JSON.stringify(o.data) : undefined })
       const json = await res.text()
+      if (url.endsWith('/hand') && test.beforeHand) await test.beforeHand()
       if (url.endsWith('/commands')) {
         if (['PAIR', 'VECTOR'].includes(o.data.type)) test.lastScore = clone(o.data)
         test.writes++
@@ -56,12 +58,19 @@ function createDevice(index) {
   }
   function socket() {
     const client = new WebSocket(address.replace('http:', 'ws:') + '/v1/live')
+    test.disconnect = () => client.close()
     return {
       get readyState() { return client.readyState },
       onOpen(fn) { client.onopen = fn },
       onClose(fn) { client.onclose = fn },
       onError(fn) { client.onerror = fn },
-      onMessage(fn) { client.onmessage = ev => { test.notices++; fn(ev) } },
+      onMessage(fn) {
+        client.onmessage = ev => {
+          assert.deepEqual(Object.keys(JSON.parse(ev.data)), ['revision'], '推送只应携带版本号')
+          test.notices++
+          fn(ev)
+        }
+      },
       close() { client.close() },
       send(o) { if (client.readyState === 1) client.send(o.data); else o.fail() }
     }
@@ -119,14 +128,14 @@ function createDevice(index) {
   load(path.join(root, 'page/room/index.js'))
   test.api = load(path.join(root, 'lib/online.js'))
   const page = test.page
-  page.onLoad({ view: index ? 'join' : 'setup', online: '1' })
+  page.onLoad({ view, online: '1' })
   page.onShow()
   devices.push(test)
   return test
 }
 
-async function run() {
-  for (let i = 0; i < 4; i++) createDevice(i)
+async function cardRooms() {
+  for (let i = 0; i < 4; i++) createDevice(i ? 'join' : 'setup')
   const [a, b, c, d] = devices
   const host = a.page
   host.chooseVariant(tap({ id: 'manual' }))
@@ -422,7 +431,8 @@ child.stdout.on('data', chunk => {
       }
       return address
     }, '启动 Java 服务', 20000)
-    await run()
+    if (!process.argv.includes('--pool-only')) await cardRooms()
+    await require('./pool-e2e')(createDevice, until)
   } finally {
     devices.forEach(d => d.page.onUnload())
     if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit') }
