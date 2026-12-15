@@ -1,6 +1,6 @@
 const noticeVersion = '2'
 // The client acknowledgement is independent of the server's privacy API version.
-const agreementVersion = '1'
+const agreementVersion = '2'
 const reportDays = 365
 
 function dataCenter() {

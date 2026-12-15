@@ -1,0 +1,37 @@
+@import "../../ui/zmp.wxss";
+.history-page { padding: 0; }
+.history-tabs { margin-bottom:26rpx; }
+.report-item { width:100%; min-width:0; text-align:left; gap:14rpx; }
+.report-item .z-help { word-break:break-all; }
+.overview { display: flex; padding: 48rpx 20rpx; align-items: center; }
+.stat { display: flex; flex-direction: column; align-items: center; width: 33.33%; font-size: 23rpx; color: #cae2d8; }
+.stat view { font-size: 54rpx; font-weight: 740; height: 80rpx; line-height: 72rpx; color: #fffef7; }
+.stat:first-child view { color: #ffdf73; }
+.stat .total-time { font-size: 36rpx; }
+.section-title { font-size: 34rpx; font-weight: 700; margin: 40rpx 0 22rpx; }
+.resume-list { padding: 0 28rpx; }
+.resume { width: 100%; padding: 28rpx 0; justify-content: space-between; text-align: left; }
+.resume + .resume { border-top: 1rpx solid #e7eee8; }
+.current-copy { flex: 1; min-width: 0; }
+.current-copy .muted { margin-top: 12rpx; }
+.active-score { max-width: 42%; margin: 0 18rpx; font-size: 32rpx; font-weight: 700; }
+.resume-action { font-weight: 550; color: #00724d; font-size: 26rpx; }
+.resume .tiny { margin-left: 6rpx; }
+.mode-name { font-weight: 650; font-size: 28rpx; }
+.history-row { display: block; width: 100%; text-align: left; margin-top: 20rpx; }
+.history-main { margin: 22rpx 0 16rpx; }
+.history-main .icon { opacity: .5; }
+.score-line { font-size: 44rpx; font-weight: 750; line-height: 1.2; }
+.time { padding-left: 20rpx; }
+.segments { background: #e7ece5; }
+.history-footer { display: flex; justify-content: space-between; align-items: center; padding: 10rpx 8rpx 0; }
+.more, .clear { height: 80rpx; font-size: 25rpx; }
+.more { width: 100%; color: #006e4f; margin-top: 12rpx; }
+.clear { color: #87514b; }
+.empty { padding: 24rpx 0; display: flex; align-items: center; flex-direction: column; text-align: center; }
+.empty-art { width: 296rpx; height: 210rpx; margin: 10rpx 0 18rpx; }
+.first { font-size: 27rpx; font-weight: 600; color: #fff; background: #00724e; height: 80rpx; padding: 0 56rpx; border-radius: 42rpx; margin-top: 12rpx; }
+.night .clear { color: #e9ab98; }
+.night .more, .night .resume-action { color: #8ce5bf; }
+.night .resume + .resume { border-color: #394d43; }
+.night .resume .tiny, .night .history-main .icon { filter: brightness(0) invert(1); }

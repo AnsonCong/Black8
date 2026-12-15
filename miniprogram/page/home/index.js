@@ -32,6 +32,7 @@ Page({
       hasRotation: !!(rotation && rotation.active) })
     if (api.ready()) {
       api.profile().then(me => {
+        if (stamp === this._stamp) require('../../lib/cup-store').badge(me.cupPending)
         if (stamp === this._stamp) this.setData({ active: me.roomId || null, pendingRoom: !!(me.requestId || api.pending()) })
       }).catch(() => { /* 单机首页始终可用 */ })
     }

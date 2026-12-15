@@ -182,7 +182,7 @@ function matchPage(mode, options) {
         url: '/page/result/index?id=' + result.id,
         fail: () => {
           this.setData({ ready: true })
-          device.tip('已保存，可在战绩中查看')
+          device.tip('已保存至「我的 → 本机记录」')
         }
       })
     },

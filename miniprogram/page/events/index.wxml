@@ -1,0 +1,111 @@
+<view class="z-page events {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <view class="bar">
+    <button class="tab {{section === 'hall' ? 'chosen-tab' : ''}}" data-section="hall" bindtap="enter">赛事大厅</button>
+    <button class="tab {{section === 'mine' ? 'chosen-tab' : ''}}" data-section="mine" bindtap="enter">我的赛事<text wx:if="{{pendingCount}}" class="badge">{{pendingCount > 99 ? '99+' : pendingCount}}</text></button>
+    <button class="z-main create" data-panel="new" bindtap="sheet">＋ 新建赛事</button>
+  </view>
+  <block wx:if="{{section === 'hall'}}">
+    <button wx:if="{{next}}" class="z-hero ticket" data-id="{{next.id}}" bindtap="open">
+      <view class="between"><text class="ticket-tag">我的下一场</text><text class="z-sub truncate">{{next.title}} ›</text></view>
+      <view class="versus">我 <text>VS</text> {{next.opponent}}</view>
+      <view class="z-sub">{{next.nextLine}}</view>
+    </button>
+    <button class="z-group" wx:if="{{pendingCount}}" data-section="mine" bindtap="enter"><text class="z-fill">{{pendingCount}} 场赛前确认等你回复</text><text class="z-tag">去回复 ›</text></button>
+    <view class="z-row actions">
+      <button class="z-light" data-panel="number" bindtap="sheet">＃ 赛事号加入</button>
+      <button class="z-light" bindtap="scan"><view class="scan-mark"><view/></view>扫码加入</button>
+    </view>
+    <view class="between filters">
+      <button wx:for="{{phases}}" wx:key="*this" data-field="phase" data-index="{{index}}" class="{{phase === index ? 'selected' : ''}}" bindtap="filter">{{item}}</button>
+    </view>
+    <view class="between options">
+      <picker range="{{sports}}" value="{{sport}}" data-field="sport" bindchange="filter"><view class="option">{{sports[sport]}} ﹀</view></picker>
+      <button class="option truncate" data-panel="city" bindtap="sheet">{{city || '全部城市'}} ﹀</button>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="between filters">
+      <button wx:for="{{categories}}" wx:key="*this" class="{{mineTab === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="role">{{item}}</button>
+    </view>
+    <button wx:if="{{!signedIn && mineTab !== 2}}" class="z-group" bindtap="signIn">
+      <view class="z-fill">登录后查看联机赛事<view class="z-sub">朋友快赛无需登录</view></view><text class="z-tag">微信登录 ›</text>
+    </button>
+    <block wx:if="{{mineTab === 0 && queue.length}}">
+      <view class="z-label">赛前确认</view>
+      <view wx:for="{{queue}}" wx:key="id" class="z-card">
+        <view class="between"><button class="z-strong truncate" bindtap="open" data-id="{{item.id}}">{{item.title}} ›</button><text class="gold">待回复</text></view>
+        <view class="z-help">{{item.when}} 能来参赛吗？请在 {{item.due}} 前回复。</view>
+        <view class="z-row">
+          <button class="z-alt" bindtap="reply" data-id="{{item.id}}" data-yes="{{false}}" disabled="{{!!replying}}">无法参加</button>
+          <button class="z-main" bindtap="reply" data-id="{{item.id}}" data-yes="{{true}}" disabled="{{!!replying}}">我会参加</button>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{mineTab === 2}}" wx:for="{{drafts}}" wx:key="id" class="z-card">
+      <view class="z-strong">{{item.title || '未命名赛事'}}</view>
+      <view class="z-help">{{item.day}} {{item.city}} · 草稿仅保存在此设备</view>
+      <view class="z-row"><button class="z-danger" data-id="{{item.id}}" bindtap="dropDraft">删除</button><button class="z-alt" data-mode="draft" data-id="{{item.id}}" bindtap="create">继续编辑</button></view>
+    </view>
+    <view wx:if="{{mineTab !== 2 && mineError}}" class="z-error">{{mineError}}<button class="z-text" bindtap="refresh">重新获取</button></view>
+  </block>
+
+  <button wx:for="{{section === 'hall' ? hall : mine}}" wx:key="id" class="z-card event" data-id="{{item.id}}" data-local="{{item.local}}" bindtap="open">
+    <view class="between">
+      <text class="z-tag">{{item.project}} · {{item.local ? '本机快赛' : item.published ? '公开赛' : '邀请赛'}}</text>
+      <text class="z-chip state-{{item.phase}}">{{item.status === 'WAIT' ? '候补中' : item.statusText}}</text>
+    </view>
+    <view class="event-name">{{item.title}}</view>
+    <view class="z-sub">{{item.when}} {{item.city}} {{item.venue}}</view>
+    <view wx:if="{{item.nextLine}}" class="z-tag">下一场对 {{item.opponent}} · {{item.nextLine}}</view>
+    <view wx:if="{{item.gold}}" class="prize truncate">冠军奖项 · {{item.gold}}</view>
+    <view class="between meta"><text class="z-sub">{{item.count}}{{item.phase === 'OPEN' ? ' / ' + item.cap : ''}} 人 · 单败淘汰 · 决赛抢 {{item.finalRace}}</text><text class="z-tag">{{item.phase === 'DONE' ? '看赛果' : item.phase === 'LIVE' ? '看对阵' : '看详情'}} ›</text></view>
+  </button>
+  <view wx:if="{{section === 'hall' && error}}" class="z-card empty-card">
+    <view class="z-strong">暂时无法获取赛事</view><view class="z-help">{{error}}</view>
+    <button class="z-alt" bindtap="refresh">重新加载</button>
+  </view>
+  <view wx:elif="{{section === 'hall' && !hall.length && !loading}}" class="z-card empty-card">
+    <image src="/assets/balls/8.png" class="ball"/>
+    <view class="z-strong">{{city || phase || sport ? '暂无符合条件的赛事' : '暂无公开赛事'}}</view>
+    <view class="z-help">朋友临时组赛，填好名单就能抽签。</view>
+    <button class="z-alt" wx:if="{{city || phase || sport}}" bindtap="reset">查看全部赛事</button>
+    <button wx:else class="z-alt" bindtap="create" data-mode="quick">办一场朋友快赛</button>
+  </view>
+    <view wx:if="{{section === 'mine' && !mineLoading && !mine.length && (mineTab === 2 ? !drafts.length : !mineError)}}" class="empty-card">
+    <view class="z-sub">{{mineTab === 2 ? '没有本机草稿' : mineTab === 1 ? '还没有主办过比赛' : '还没有参加的比赛'}}</view>
+    <button class="z-text" bindtap="enter" data-section="hall" wx:if="{{mineTab === 0}}">去赛事大厅 ›</button>
+    <button class="z-text" bindtap="sheet" data-panel="new" wx:else>新建赛事 ›</button>
+  </view>
+  <view class="z-help" wx:if="{{section === 'hall' ? loading : mineLoading}}">正在获取赛事…</view>
+  <button wx:if="{{section === 'hall' && more}}" class="z-text" bindtap="more">查看更多赛事</button>
+  <button wx:if="{{section === 'mine' && mineMore && mineTab !== 2}}" class="z-text" bindtap="moreMine">查看更多赛事</button>
+
+  <view wx:if="{{panel}}" class="z-overlay" bindtap="close" catchtouchmove="blockScroll">
+    <view class="z-sheet" catchtap="blockScroll">
+      <view class="between z-sheet-title">{{panel === 'new' ? '新建赛事' : panel === 'city' ? '按城市筛选' : '输入赛事号'}}<button class="z-close" bindtap="close" aria-label="关闭">×</button></view>
+      <block wx:if="{{panel === 'new'}}">
+        <button class="z-hero choice-card" data-mode="quick" bindtap="create">
+          <image class="ball" src="/assets/balls/8.png"/><view class="z-fill">朋友快赛<view class="z-sub">一部手机就能排签，免登录</view></view>›
+        </button>
+        <button class="choice-card pro" data-mode="club" bindtap="create">
+          <image class="ball" src="/assets/balls/9.png"/><view class="z-fill">球房办赛<view class="z-sub">公开或邀请报名，多人同步赛程</view></view>›
+        </button>
+      </block>
+      <block wx:elif="{{panel === 'city'}}">
+        <picker mode="region" level="city" bindchange="setCity"><view class="z-main">选择省市 ›</view></picker>
+        <view class="z-help">只记住你选择的城市，不获取手机定位。</view>
+        <view class="z-sub" wx:if="{{cities.length}}">有公开赛事的城市</view>
+        <view class="cities"><button class="z-chip" data-city="" bindtap="setCity">全部城市</button><button wx:for="{{cities}}" wx:key="city" class="z-chip" data-city="{{item.city}}" bindtap="setCity">{{item.city}} · {{item.count}}</button></view>
+        <input class="z-input" value="{{query}}" maxlength="20" placeholder="也可输入城市名" data-field="query" bindinput="input" bindconfirm="setCity"/>
+        <button class="z-alt" bindtap="setCity">按城市名查找</button>
+      </block>
+      <block wx:else>
+        <input class="z-input code" type="number" maxlength="6" value="{{code}}" placeholder="六位赛事号" data-field="code" bindinput="input" bindconfirm="byNumber"/>
+        <button class="z-main" disabled="{{code.length !== 6}}" bindtap="byNumber">查看赛事</button>
+        <view class="z-help">查看详情后再决定是否报名，观赛不占名额。</view>
+      </block>
+    </view>
+  </view>
+  <include src="../../ui/account.wxml"/>
+</view>

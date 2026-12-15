@@ -1,6 +1,6 @@
 const store = require('./store')
 
-const tabs = ['home', 'history', 'me']
+const tabs = ['home', 'events', 'history', 'me']
 let lastTabTheme = false
 
 function chrome(night, wide, result) {

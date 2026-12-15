@@ -1,0 +1,114 @@
+<view class="z-page {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <include src="../../ui/record-gate.wxml"/>
+  <block wx:if="{{signedIn && hasRecords && overview}}">
+    <block wx:if="{{details}}">
+      <view class="z-hero">
+        <view class="z-title">{{details.title}}</view>
+        <view class="z-sub">{{overview.title}} · {{overview.range}}</view>
+        <view wx:if="{{details.total}}" class="ana-value">{{overview.competitive ? details.rate : overview.generic ? details.total + ' 场' : details.points + ' 分'}}</view>
+        <view class="z-sub" wx:if="{{details.total}}">{{details.total}} 场{{overview.competitive ? ' · ' + details.wins + ' 胜 ' + details.losses + ' 负' : ''}}</view>
+      </view>
+      <view class="between z-label">原始战绩<text class="z-sub">{{details.count}} 条</text></view>
+      <include src="../../ui/record-list.wxml"/>
+      <button class="z-text rec-wide" bindtap="back">返回数据中心</button>
+    </block>
+    <block wx:else>
+      <view class="rec-tabs">
+        <button wx:for="{{categories}}" wx:key="key" class="{{item.key === category ? 'on' : ''}}" data-field="category" data-key="{{item.key}}" bindtap="select">{{item.text}}</button>
+      </view>
+      <view class="between rec-filter">
+        <picker class="z-fill" range="{{overview.games}}" range-key="text" value="{{overview.gameIndex}}" data-field="game" bindchange="select">
+          <view class="rec-picker"><text class="truncate">{{overview.title}}</text>{{overview.games.length > 1 ? ' ﹀' : ''}}</view>
+        </picker>
+        <picker wx:if="{{overview.competitive}}" range="{{scenes}}" range-key="text" value="{{scopeIndex}}" data-field="scope" bindchange="select">
+          <view class="rec-picker">{{scenes[scopeIndex].text}} ﹀</view>
+        </picker>
+        <picker range="{{periods}}" range-key="text" value="{{overview.period}}" data-field="period" bindchange="select">
+          <view class="rec-picker">{{periods[overview.period].text}} ﹀</view>
+        </picker>
+      </view>
+      <view class="z-sub ana-rule" wx:if="{{category === 'MAHJONG'}}">{{overview.title}}</view>
+      <button wx:if="{{overview.count}}" class="z-hero rec-overview" bindtap="drill" data-title="全部对局">
+        <view class="between"><text class="z-sub">{{overview.mainText}}</text><text class="rec-jump">查看战绩 ›</text></view>
+        <view class="ana-value">{{overview.main}}</view>
+        <view class="z-sub">{{overview.range}} · {{overview.days}} 个比赛日</view>
+        <view class="ana-fields"><view wx:for="{{overview.fields}}" wx:key="index"><text>{{item[1]}}</text>{{item[0]}}</view></view>
+        <view wx:if="{{overview.comparison}}" class="ana-note">{{overview.comparison}}</view>
+        <view wx:if="{{overview.best}}" class="ana-note">个人最高单杆　{{overview.best}} 分</view>
+      </button>
+      <view wx:else class="z-card rec-empty">
+        <view class="z-strong">暂无可统计的交手</view>
+        <view class="z-help">试试更换玩法或时间范围。轮空和弃权单独列出。</view>
+        <button class="z-alt" wx:if="{{overview.period !== 2}}" data-field="period" data-key="2" bindtap="select">查看全部时间</button>
+      </view>
+
+      <view wx:if="{{overview.trend.length}}" class="z-card analysis-card">
+        <view class="between">
+          <text class="z-strong">最近 {{overview.trend.length}} 场</text>
+          <view class="ana-toggle" wx:if="{{!overview.mixedUnits}}">
+            <button wx:for="{{overview.metrics}}" wx:key="*this" class="{{overview.metric === index ? 'active' : ''}}" bindtap="select" data-field="metric" data-key="{{index}}">{{item}}</button>
+          </view>
+        </view>
+        <view class="trend {{overview.competitive && !overview.metric ? 'simple' : ''}}">
+          <button wx:for="{{overview.trend}}" wx:key="index" class="trend-step {{item.value > 0 ? 'plus' : item.value === 0 ? 'zero' : 'negative'}}" bindtap="open" data-id="{{item.id}}" aria-label="{{item.date + ' ' + item.note + ' ' + item.text}}">
+            <view class="dot" wx:if="{{overview.competitive && !overview.metric}}">{{item.text}}</view>
+            <block wx:else>
+              <view class="bar-zone">
+                <view class="trend-bar" style="height:{{item.height}}rpx"/>
+              </view>
+              <text>{{item.text}}</text>
+            </block>
+          </button>
+        </view>
+        <view class="between"><text class="z-sub">从左到右 · 最近在右侧</text><button class="z-text" bindtap="drill" data-key="last" data-title="近期战绩">查看明细 ›</button></view>
+        <view wx:if="{{overview.mixedUnits}}" class="z-sub">日常按得分，赛事按局数。选择单一场景后可看差值。</view>
+      </view>
+
+      <view wx:if="{{overview.mahjong}}" class="z-card analysis-card">
+        <view class="z-strong">胡牌表现</view>
+        <view class="ana-grid">
+          <view><text>{{overview.mahjong.wins}}</text>胡牌次数</view><view><text>{{overview.mahjong.draws}}</text>其中自摸</view>
+          <view><text>{{overview.mahjong.paid}}</text>点炮次数</view><view><text>{{overview.mahjong.best}}</text>最高番数</view>
+        </view>
+        <view class="z-sub">仅统计有算番明细的有效记录，已撤回的胡牌不计。</view>
+      </view>
+      <view class="ana-splits" wx:if="{{overview.splits.length && overview.count}}">
+        <button wx:for="{{overview.splits}}" wx:key="name" class="z-card" disabled="{{!item.count}}" bindtap="drill" data-key="{{item.name}}" data-title="{{item.text}}">
+          <view class="z-strong">{{item.text}} ›</view><view class="rate">{{item.rate}}</view>
+          <view class="z-sub">{{item.count ? item.detail : '暂无有效对局'}}</view>
+        </button>
+      </view>
+      <button wx:if="{{overview.cups}}" class="z-card rec-main analysis-card" data-key="tournaments" data-title="赛事荣誉" bindtap="drill">
+        <view class="between"><text class="z-strong">赛事荣誉</text><text class="z-tag">参加 {{overview.cups.count}} 届 ›</text></view>
+        <view class="rate">{{overview.cups.gold}} 冠 · {{overview.cups.silver}} 亚</view>
+        <view class="z-sub">轮空 {{overview.cups.byes}} 次 · 涉及弃权 {{overview.cups.forfeits}} 次</view>
+      </button>
+      <view class="z-card analysis-card" wx:if="{{overview.count}}">
+        <view class="z-strong">{{overview.competitive ? '常打对手' : '常同桌的朋友'}}</view>
+        <view class="z-help" wx:if="{{!overview.peers.length}}">暂无其他账号参加的记录，代记昵称不会自动合并。</view>
+        <block wx:for="{{overview.peers}}" wx:key="key">
+          <button wx:if="{{allPeers || index < 5}}" class="rival" data-key="{{item.key}}" data-title="{{item.name}}" bindtap="drill">
+            <text class="z-avatar">{{index + 1}}</text>
+            <view class="z-fill"><view class="truncate z-strong">{{item.name}}</view><view class="z-sub">{{item.note}}</view></view>
+            <view class="z-tag">{{item.score}} ›</view>
+          </button>
+        </block>
+        <button class="z-text rec-wide" wx:if="{{overview.peers.length > 5}}" bindtap="morePeers">{{allPeers ? '收起' : '展开全部'}}</button>
+      </view>
+      <view class="between"><text class="z-sub">只统计本人参与的联机记录</text><button class="z-text" bindtap="method">统计说明 ›</button></view>
+    </block>
+  </block>
+  <view wx:if="{{method}}" class="z-overlay" bindtap="method">
+    <view class="z-sheet notice-copy" catchtap="blockScroll">
+      <view class="z-sheet-title">统计说明</view>
+      <view>时间按北京时间计算，近 7 天和 30 天都包含今天。全部时间指保留期内未隐藏的战绩。</view>
+      <view>赛事按完赛日归档，交手按实际结束日计算。每场实际交手只算一次，轮空和弃权另列。只主办或代录的比赛不会算作个人成绩。</view>
+      <view>胜率为胜场除以有效交手场数，平局计入分母。斯诺克最高单杆只取有记分明细的对局。</view>
+      <view>不同麻将桌规与底分分别统计。正分场次以结算分大于零为准，累计趋势从所选时段的第一场算起。通用记分只看参与度。</view>
+      <view>同桌按不同联机账号识别，显示最近参赛昵称。代记选手不会按昵称合并。</view>
+      <button class="z-main" bindtap="method">知道了</button>
+    </view>
+  </view>
+  <include src="../../ui/account.wxml"/>
+</view>

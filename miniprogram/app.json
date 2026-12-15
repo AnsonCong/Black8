@@ -11,7 +11,11 @@
     "page/room/index",
     "page/privacy/index",
     "page/rotation/index",
-    "page/calculator/index"
+    "page/calculator/index",
+    "page/events/index",
+    "page/tournament/index",
+    "page/device/index",
+    "page/insights/index"
   ],
   "window": {
     "navigationStyle": "custom",
@@ -31,6 +35,12 @@
         "iconPath": "assets/tabs/home.png",
         "selectedIconPath": "assets/tabs/home-on.png",
         "text": "首页"
+      },
+      {
+        "pagePath": "page/events/index",
+        "iconPath": "assets/tabs/events.png",
+        "selectedIconPath": "assets/tabs/events-on.png",
+        "text": "赛事"
       },
       {
         "pagePath": "page/history/index",

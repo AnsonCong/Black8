@@ -51,6 +51,11 @@ Page({
     const target = Object.keys(variants.labels).includes(query.game) ? query.game : 'MAHJONG'
     const online = query.online === '1' || query.view === 'join' || !!query.scene
     const config = variants.setup(target, setup.storedVariant(), online)
+    if (online && target === 'EIGHT' && /^[1-9]$|^1[0-9]$|^2[01]$/.test(query.target)) {
+      config.options.target = Number(query.target)
+      if (['winner', 'loser', 'alternate'].includes(query.breaker)) config.options.rule = query.breaker
+    }
+    if (online && target === 'SNOOKER' && ['6', '10', '15'].includes(query.reds)) config.options.reds = Number(query.reds)
     this.updateSetup(config, online)
     if (query.scene || query.view === 'join') {
       const scene = invite.scene(query.scene)

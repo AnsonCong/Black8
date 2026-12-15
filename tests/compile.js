@@ -91,6 +91,9 @@ for (const route of app.pages) {
         assert.equal(attrs.src, page.data.qr.src)
         assert.match(attrs.src, /^data:image\/(gif|png|jpeg);base64,/)
         assert.equal(attrs.binderror, 'codeError')
+      } else if (node.tag === 'wx-image' && classes.includes('poster-preview')) {
+        assert.equal(route, 'page/tournament/index')
+        assert.equal(attrs.src, page.data.posterPath)
       } else if (node.tag === 'wx-image') asset(attrs.src)
       if (node.tag === 'wx-ad-custom') {
         ads++
@@ -196,6 +199,10 @@ for (const route of app.pages) {
       check(adCount, 0)
       page.setData({ accountBusy: false })
       page.closeAccount()
+    }
+    if (['page/tournament/index', 'page/events/index', 'page/history/index', 'page/insights/index'].includes(route)) {
+      require('./cup-templates')(page, route, check)
+      continue
     }
     if (route === 'page/rotation/index') {
       for (const value of page.data.sizes) {
@@ -392,6 +399,10 @@ for (const route of app.pages) {
       page.editName(tap({ index: 1 }))
       check()
     } else if (page.changeFilter) {
+      for (const value of ['quick', 'local', 'pool']) {
+        page.selectSource(tap({ value }))
+        check(1)
+      }
       page.changeFilter(tap({ code: 'nine' }))
       check(1)
       page.adClose()

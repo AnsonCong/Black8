@@ -74,7 +74,7 @@ test('每个公开页面转发均使用桌麻牌新封面和有效路径，朋�
     }
     const card = page.onShareAppMessage(menu)
     const game = ['chinese8ball', 'chase9ball', 'snooker', 'ballDivide', 'rotation', 'calculator'].includes(name)
-    assert.equal(card.path, game ? '/' + route : '/page/home/index')
+    assert.equal(card.path, game || name === 'events' ? '/' + route : '/page/home/index')
     assert.equal(card.imageUrl, '/assets/share-zmp.jpg')
     assert.match(card.title, /桌麻牌记分工具/)
     assert.doesNotMatch(JSON.stringify(card), /black8|台球记分助手|抽个签|private-id|ZZZZZ|roomId/i)

@@ -1,88 +1,29 @@
-<view class="z-page history-page {{night ? 'night' : 'day'}}">
-<view class="screen">
-  <include src="../../ui/header.wxml" />
-  <view class="heading">
-    <text class="title">我的战绩</text>
-    <button class="capsule" open-type="share"><image src="/assets/icons/share.png" class="icon" />分享小程序</button>
-  </view>
-  <view class="segments history-tabs">
-    <button class="choice {{source === 'pool' ? 'chosen' : ''}}" data-value="pool" bindtap="selectSource">本机桌球</button>
-    <button class="choice {{source === 'local' ? 'chosen' : ''}}" data-value="local" bindtap="selectSource">本机牌桌</button>
-    <button class="choice {{source === 'cloud' ? 'chosen' : ''}}" data-value="cloud" bindtap="selectSource">联机战绩</button>
-  </view>
-  <block wx:if="{{source === 'pool'}}">
-  <view class="table overview">
-    <include src="../../ui/felt.wxml" />
-    <view class="stat"><view>{{stats.matches}}</view>已完成</view>
-    <view class="stat"><view class="total-time">{{stats.time}}</view>累计时长</view>
-    <view class="stat"><view>{{stats.best || '—'}}</view>斯诺克最高单杆</view>
-  </view>
-  <button wx:if="{{hasRotation}}" class="z-group" bindtap="rotation"><text class="z-fill">球房轮台 · 本机记录</text>查看 ›</button>
-  <block wx:if="{{active.length}}">
-    <view class="section-title">待继续</view>
-    <view class="card resume-list">
-      <button wx:for="{{active}}" wx:key="mode" class="resume" bindtap="resume" data-mode="{{item.mode}}">
-        <view class="current-copy">
-          <view class="mode-name">{{item.title}}</view>
-          <view class="muted truncate">{{item.names}}</view>
-        </view>
-        <text class="active-score truncate">{{item.scores}}</text>
-        <text class="resume-action">{{item.done ? '结算' : '继续'}}</text>
-        <image src="/assets/icons/next.png" class="tiny" />
-      </button>
+<view class="z-page {{night ? 'night' : 'day'}}">
+  <include src="../../ui/top.wxml"/>
+  <include src="../../ui/record-gate.wxml"/>
+  <block wx:if="{{signedIn && hasRecords}}">
+    <view class="rec-tabs">
+      <button wx:for="{{categories}}" wx:key="key" data-field="category" data-key="{{item.key}}" bindtap="filterTab" class="{{category === item.key ? 'on' : ''}}">{{item.text}}</button>
     </view>
-  </block>
-  <view class="section-title between">历史对局<text class="muted">仅保存在本机</text></view>
-  <view class="segments">
-    <button class="choice {{filter === item.code ? 'chosen' : ''}}" wx:for="{{filters}}" wx:key="code" bindtap="changeFilter" data-code="{{item.code}}">{{item.name}}</button>
-  </view>
-
-  <view class="empty" wx:if="{{!rows.length}}">
-    <image class="empty-art" src="/assets/empty.png" mode="aspectFit" />
-    <view class="card-heading">{{stats.matches ? '还没有这项战绩' : hasRotation ? '还没有单项桌球战绩' : '还没有战绩'}}</view>
-    <view class="hint">比赛结束后点「结算」，就能在这里回看。</view>
-    <button class="first" bindtap="resume" data-mode="{{filter === 'all' ? 'eight' : filter}}">去记分</button>
-  </view>
-  <block wx:else>
-    <button wx:for="{{rows}}" wx:key="id" class="card history-row" bindtap="viewResult" data-id="{{item.id}}">
-      <view class="between">
-        <view class="mode-name">{{item.title}}</view>
-        <view class="muted">{{item.date}}</view>
+    <view class="between rec-filter" wx:if="{{category === 'pool'}}">
+      <button wx:for="{{scenes}}" wx:key="key" bindtap="filterTab" data-field="scope" data-key="{{item.key}}" class="{{scope === item.key ? 'z-tag' : ''}}">{{item.text}}</button>
+      <picker range="{{pool}}" range-key="text" value="{{poolIndex}}" bindchange="poolChoice"><view class="rec-picker">{{pool[poolIndex].text}} ﹀</view></picker>
+    </view>
+    <button class="z-hero rec-overview" bindtap="analyze" wx:if="{{overview}}">
+      <view class="between"><text class="z-strong">近期表现</text><text class="rec-jump">数据分析 ›</text></view>
+      <view class="z-sub">{{overview.title}} · 近 30 天</view>
+      <view class="rec-figs" wx:if="{{overview.count}}">
+        <view><text>{{overview.main}}</text>{{overview.mainText}}</view>
+        <view><text>{{overview.count}}</text>{{overview.competitive ? '有效交手' : '参与对局'}}</view>
+        <view><text>{{overview.generic ? overview.peers.length : overview.days}}</text>{{overview.generic ? '同桌玩家' : '活跃天数'}}</view>
       </view>
-      <view class="between history-main">
-        <view class="score-line truncate">{{item.scores}}</view>
-        <image class="icon" src="/assets/icons/next.png" />
-      </view>
-      <view class="between">
-        <view class="muted truncate">{{item.names}}</view><text class="muted time">{{item.time}}</text>
-      </view>
+      <view wx:else class="z-sub">这段时间没有有效对局，查看全部时间 ›</view>
     </button>
-    <button wx:if="{{more}}" class="more" bindtap="loadMore">查看更多</button>
-    <view class="history-footer">
-      <view class="muted">本机保留最近 {{limit}} 场</view>
-      <button bindtap="clearAll" class="clear">清空单项战绩</button>
-    </view>
+    <view class="between z-label">{{scope === 'cup' ? '我的赛事成绩' : '最近战绩'}}<text class="z-sub">联机 · {{total}} 条</text></view>
+    <view class="z-card rec-empty" wx:if="{{!records.length}}">暂无符合条件的战绩</view>
+    <include src="../../ui/record-list.wxml"/>
+    <view class="z-help">联机战绩自结算起保留 {{reportDays}} 天。本机记录可在「我的」查看。</view>
   </block>
-  </block>
-  <block wx:else>
-    <button wx:if="{{source === 'local' && draft}}" class="z-alt" bindtap="openReport">继续本机牌桌</button>
-    <view class="z-help">{{source === 'local' ? '本机保留最近 50 场牌桌战报。' : legacy ? '仅显示当前账号的联机战报。' : '联机战报自结算起保存 ' + reportDays + ' 天。分球结束后清除球号。'}}</view>
-    <view wx:for="{{reports}}" wx:key="roomId" class="z-card">
-      <button class="report-item" data-id="{{item.roomId}}" bindtap="openReport">
-        <view class="z-fill"><view class="z-strong">{{item.title}}</view><view class="z-help">{{item.text}}</view></view>
-        <text class="z-tag">查看 ›</text>
-      </button>
-      <view class="between"><text class="z-sub">{{item.date}}</text>
-        <button class="z-text" data-id="{{item.roomId}}" bindtap="removeReport">{{source === 'local' ? '删除' : '隐藏'}}</button>
-      </view>
-    </view>
-    <view wx:if="{{!reports.length}}" class="empty">
-      <view>{{busy ? '加载中…' : historyError || '暂时没有战报'}}</view>
-      <button class="z-text" wx:if="{{!busy && source === 'cloud'}}" data-value="cloud" bindtap="selectSource">重新获取</button>
-    </view>
-    <button class="z-text" wx:if="{{cloudMore}}" bindtap="moreCloud" loading="{{busy}}">查看更多</button>
-  </block>
-  <include src="../../ui/ad.wxml" />
-  <include src="../../ui/account.wxml" />
-</view>
+  <include src="../../ui/ad.wxml"/>
+  <include src="../../ui/account.wxml"/>
 </view>

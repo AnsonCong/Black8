@@ -1,0 +1,20 @@
+<block wx:if="{{view === 'draw'}}">
+  <view class="z-hero">
+    <view class="z-sub">单败淘汰 · {{drawSize}} 人 · {{drawRounds}} 轮</view>
+    <view class="z-title">{{drawSize - 1}} 场比赛{{byes ? ' · ' + byes + ' 人轮空' : ''}}</view>
+    <view class="z-sub">点选两位选手可互换签位，确认后再安排球桌。</view>
+  </view>
+  <view wx:if="{{skipped}}" class="z-help">按签到名单抽签，{{skipped}} 人未入签。</view>
+  <view class="between z-label">首轮对阵 <button class="z-text" bindtap="shuffle">重新抽签 ↻</button></view>
+  <view class="z-card" wx:for="{{first}}" wx:key="no">
+    <view class="z-sub">{{item.bye ? '轮空 · 直接晋级' : '第 ' + item.no + ' 场 · 抢 ' + item.target + ' 局'}}</view>
+    <view class="z-row c-gap">
+      <button class="z-light {{selected === item.a ? 'picked' : ''}}" data-no="{{item.a}}" bindtap="swap">{{item.left}}</button>
+      <text class="z-tag">VS</text>
+      <button wx:if="{{!item.bye}}" class="z-light {{selected === item.b ? 'picked' : ''}}" data-no="{{item.b}}" bindtap="swap">{{item.right}}</button>
+      <view wx:else class="z-fill z-sub center">轮空</view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="z-error">{{error}}</view>
+  <view class="z-row"><button class="z-alt" bindtap="back">返回</button><button class="z-main" bindtap="lockDraw" loading="{{busy}}" disabled="{{busy}}">{{quick ? '确认开赛' : '公布签表'}}</button></view>
+</block>

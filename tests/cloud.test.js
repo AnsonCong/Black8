@@ -50,10 +50,8 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
   wx.openPrivacyContract = o => o.success?.({})
   const scenarios = [
     ['me', {}, page => page.signIn()],
-    ['history', {}, page => {
-      page.selectSource(tap({ value: 'local' }))
-      page.selectSource(tap({ value: 'cloud' }))
-    }],
+    ['history', {}, page => page.signIn()],
+    ['insights', {}, page => page.signIn()],
     ['room', { online: '1', game: 'POKER' }, page => page.create()],
     ['room', { view: 'join' }, page => {
       page.enterCode({ detail: { value: '123456' } })
@@ -88,7 +86,11 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
     page.closeAccount()
     assert.equal(page._accountNext, null)
     assert.equal(page.data.accountPanel, '')
-    if (route === 'history') assert.equal(page.data.source, 'local')
+    if (route === 'history' || route === 'insights') {
+      assert.equal(page.data.signedIn, false)
+      page.local()
+      assert.deepEqual(device.events.at(-1), ['navigateTo', '/page/device/index'])
+    }
     await page.allowLogin()
     open(page)
     assert.equal(page.data.termsAccepted, false)
@@ -112,6 +114,7 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
 
 test('旧版已同意标记不会触发新版静默登录，主动选择后可恢复账号和原本机记录', async t => {
   const disk = new Map([
+    ['zmp.v3.agreements.1.2.test-env.test-service', true],
     ['zmp.v3.notice.1.test-env.test-service', true],
     ['zmp.v3.notice.2.test-env.test-service', true],
     ['black8.v1.history', ['local']]

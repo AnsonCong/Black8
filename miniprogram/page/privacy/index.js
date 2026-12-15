@@ -7,7 +7,7 @@ const store = require('../../lib/store')
 const prompts = {
   HISTORY: {
     title: '清除全部联机战绩？', confirmText: '清除战绩',
-    content: '包括已隐藏的战报。清除后无法恢复，同桌战报中的你的昵称会改为「已匿名」。保留账号、当前对局和本机记录。'
+    content: '包括已隐藏的战报和已完赛的参赛记录。清除后无法恢复，同桌及赛事中的参赛昵称会改为「已匿名」。保留账号、当前对局和本机记录。'
   },
   ACCOUNT: {
     title: '注销小程序账号？', confirmText: '确认注销',

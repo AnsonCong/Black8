@@ -47,6 +47,10 @@ function createDevice(view = 'join') {
       const res = await fetch(url, { method: o.method, headers: o.header,
         body: o.data !== undefined ? JSON.stringify(o.data) : undefined })
       const json = await res.text()
+      if (url.endsWith('/actions') && test.loseReceipt && res.status === 200) {
+        test.loseReceipt = false
+        return o.fail({})
+      }
       if (url.endsWith('/hand') && test.beforeHand) await test.beforeHand()
       if (url.endsWith('/commands')) {
         if (['PAIR', 'VECTOR'].includes(o.data.type)) test.lastScore = clone(o.data)
@@ -101,6 +105,10 @@ function createDevice(view = 'join') {
     },
     showModal(options) { tips.push(options.content); if (options.success) options.success({ confirm: true }) },
     showToast(options) { tips.push(options.title) },
+    setTabBarBadge({ index, text }) { assert.equal(index, 1); test.badge = text },
+    removeTabBarBadge({ index }) { assert.equal(index, 1); test.badge = '' },
+    navigateTo({ url }) { test.route = url },
+    switchTab({ url }) { test.route = url },
     setKeepScreenOn() {}, vibrateShort() {}
   }
   const sandbox = vm.createContext({ wx, Date, Promise, setTimeout, clearTimeout, setInterval, clearInterval,
@@ -132,6 +140,16 @@ function createDevice(view = 'join') {
   const page = test.page
   page.onLoad({ view, online: '1' })
   page.onShow()
+  test.open = (route, query = {}) => {
+    test.page.onUnload?.()
+    const target = path.join(root, 'page/' + route + '/index.js')
+    files.delete(target)
+    load(target)
+    test.page.onLoad(query)
+    test.page.onShow()
+    return test.page
+  }
+  test.disk = storage
   devices.push(test)
   return test
 }
@@ -453,8 +471,11 @@ child.stdout.on('data', chunk => {
       }
       return address
     }, '启动 Java 服务', 20000)
-    if (!process.argv.includes('--pool-only')) await cardRooms()
-    await require('./pool-e2e')(createDevice, until)
+    if (!process.argv.includes('--events-only')) {
+      if (!process.argv.includes('--pool-only')) await cardRooms()
+      await require('./pool-e2e')(createDevice, until)
+    }
+    if (!process.argv.includes('--pool-only')) await require('./events-e2e')(createDevice, until)
   } finally {
     devices.forEach(d => d.page.onUnload())
     if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit') }

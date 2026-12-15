@@ -39,7 +39,7 @@ test('重启后恢复每个玩法，切后台停止定时器并释放常亮', ()
   restored.undo()
   assert.equal(restored.timer, null)
   assert.deepEqual(open('chase9ball').data.board.scores, [-3, 0])
-  assert.equal(open('history').data.active.length, 1)
+  assert.equal(open('device').data.active.length, 1)
 })
 
 test('改名、抽签、换边、赛制和清空确认均不误清分', () => {
@@ -154,7 +154,7 @@ test('归档后进程中断，已写入的同一场战绩不会重新出现为�
   wx.setStorageSync = setStorage
   restart()
   assert.equal(open('chinese8ball').data.count, 0)
-  assert.equal(open('history').data.rows.length, 1)
+  assert.equal(open('device').data.rows.length, 1)
 })
 
 test('损坏的存档、无效页面参数和广告失败均不阻断正常交互', () => {
@@ -162,7 +162,7 @@ test('损坏的存档、无效页面参数和广告失败均不阻断正常交�
   store.write('history', [{ board: {} }, null, { mode: 'snooker', log: [], config: { names: [] } }])
   const page = open('chase9ball')
   assert.equal(page.data.players.length, 2)
-  assert.deepEqual(open('history').data.rows, [])
+  assert.deepEqual(open('device').data.rows, [])
   assert.equal(open('result', { id: 'missing' }).data.info, null)
   page.adError()
   assert.equal(page.data.adHidden, true)
@@ -185,7 +185,7 @@ test('战绩只保留最近 80 场，批量删除保留进行中的对局和其�
   disk.set('other', 'unrelated')
   const p = open('snooker')
   p.strike(tap({ type: 'start', value: 0 }))
-  const h = open('history')
+  const h = open('device')
   h.loadMore()
   assert.equal(h.data.rows.length, 16)
   h.clearAll()
@@ -296,7 +296,8 @@ test('日夜切换保留对局并同步标签栏配色，重启后生效', () =>
   assert.equal(p.data.night, true)
   open('home')
   assert.equal(palette.at(-1).selectedColor, '#8ce5bf')
-  assert.equal(tabs.length, 3)
+  assert.equal(tabs.length, 4)
+  assert.equal(tabs[1].selectedIconPath, 'assets/tabs/events-night.png')
   assert.equal(open('ballDivide').data.night, true)
   p.onHide()
   restart()

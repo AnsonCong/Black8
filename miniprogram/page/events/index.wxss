@@ -1,0 +1,33 @@
+@import "../../ui/zmp.wxss";
+.bar,.actions { display:flex; align-items:center; gap:18rpx; margin:14rpx 0 26rpx; }
+.tab { font-weight:600; font-size:31rpx; color:var(--dim); position:relative; min-height:82rpx; }
+.chosen-tab { color:var(--ink); font-weight:750; }
+.chosen-tab::before { content:""; position:absolute; height:7rpx; bottom:0; background:var(--green); border-radius:8rpx; width:40rpx; }
+.badge { background:#cc4136; color:white; border-radius:23rpx; font-size:21rpx; padding:5rpx 9rpx; margin:-27rpx 0 0 4rpx; }
+.create { margin-left:auto; font-size:27rpx; min-height:76rpx; border-radius:25rpx; padding:12rpx 18rpx; }
+.actions button { font-size:29rpx; }
+.event,.ticket { display:block; text-align:left; width:100%; line-height:1.5; }
+.ticket { margin-bottom:22rpx; }
+.ticket-tag,.gold { background:#fff0ce; color:#854914; font-weight:650; font-size:24rpx; padding:6rpx 15rpx; border-radius:16rpx; flex:none; }
+.ticket .truncate { margin-left:24rpx; }
+.versus { margin:16rpx 0; font-size:40rpx; font-weight:700; }
+.versus text { color:#ffdf8b; padding:0 12rpx; }
+.filters { border-radius:24rpx; background:var(--soft); padding:7rpx; margin-bottom:18rpx; }
+.filters button { min-height:64rpx; border-radius:18rpx; flex:1; color:var(--dim); font-size:27rpx; }
+.filters .selected { background:var(--panel); color:var(--green); font-weight:650; box-shadow:0 3rpx 8rpx rgba(18,62,44,.04); }
+.options { margin:0 5rpx 14rpx; }
+.option { color:var(--dim); font-size:26rpx; min-height:60rpx; line-height:60rpx; max-width:380rpx; }
+.state-LIVE { background:#ffefc6; color:#814600; }
+.state-DONE { color:var(--dim); background:var(--paper); }
+.event-name { font-size:36rpx; font-weight:700; margin:9rpx 0; word-break:break-all; }
+.prize { color:var(--green); font-size:26rpx; margin-top:8rpx; }
+.meta { margin-top:20rpx; padding-top:18rpx; border-top:1px solid var(--line); }
+.empty-card { text-align:center; padding:50rpx 28rpx; }
+.events > .z-text,.empty-card button { width:100%; }
+.ball { width:86rpx; height:86rpx; }
+.choice-card { display:flex; width:100%; text-align:left; gap:22rpx; padding:30rpx; margin:18rpx 0; font-size:34rpx; font-weight:690; border-radius:32rpx; }
+.choice-card .z-sub { margin-top:8rpx; }
+.pro { color:var(--ink); background:var(--soft); }
+.code { font-size:42rpx; letter-spacing:9rpx; text-align:center; }
+.cities { display:flex; flex-wrap:wrap; gap:12rpx; margin:16rpx 0 24rpx; }
+.cities .z-chip { min-height:66rpx; font-size:27rpx; }

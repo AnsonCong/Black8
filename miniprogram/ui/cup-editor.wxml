@@ -1,0 +1,81 @@
+<block wx:if="{{view === 'edit'}}">
+  <view class="z-card c-form">
+    <view class="between"><text class="z-strong">赛事名称</text><text class="z-chip">单败淘汰</text></view>
+    <input class="z-input" maxlength="28" placeholder="如 周末台球挑战赛" value="{{form.title}}" data-field="title" bindinput="edit"/>
+    <block wx:if="{{quick}}">
+      <view class="between">参赛名单<text class="z-sub">4 至 32 人</text></view>
+      <textarea class="z-input c-multi" placeholder="按空格、逗号或换行分隔，重名自动编号" maxlength="576" value="{{names}}" data-field="names" bindinput="input"/>
+    </block>
+    <view>比赛项目</view>
+    <view class="c-switch">
+      <button class="{{form.game === 'EIGHT' ? 'on' : ''}}" data-field="game" data-value="EIGHT" bindtap="edit"><image src="/assets/balls/8.png"/>中式八球</button>
+      <button class="{{form.game === 'SNOOKER' ? 'on' : ''}}" data-field="game" data-value="SNOOKER" bindtap="edit"><image src="/assets/balls/3.png"/>斯诺克</button>
+    </view>
+    <block wx:if="{{!quick}}">
+      <view>报名方式</view>
+      <view class="c-switch">
+        <button class="{{!form.published ? 'on' : ''}}" data-field="published" data-value="{{false}}" bindtap="edit">仅限邀请</button>
+        <button class="{{form.published ? 'on' : ''}}" data-field="published" data-value="{{true}}" bindtap="edit">大厅公开报名</button>
+      </view>
+      <view class="c-grid">
+        <view>赛事日期<picker mode="date" start="{{today}}" value="{{form.day}}" data-field="day" bindchange="edit"><view class="z-input">{{form.day}}</view></picker></view>
+        <view>集合时间<picker mode="time" value="{{form.time}}" data-field="time" bindchange="edit"><view class="z-input">{{form.time}}　›</view></picker></view>
+        <view>赛事城市<picker mode="region" level="city" value="{{region}}" bindchange="cityPicked"><view class="z-input truncate">{{form.city || '选择省市 ›'}}</view></picker></view>
+        <view>人数上限<input class="z-input" type="number" maxlength="2" placeholder="4 至 32 人" value="{{form.cap}}" bindinput="edit" data-field="cap"/></view>
+      </view>
+      <view>比赛场馆</view>
+      <input class="z-input" maxlength="32" placeholder="填写球房名称" value="{{form.venue}}" bindinput="edit" data-field="venue"/>
+      <view>详细地址{{form.published ? '' : '（选填）'}}</view>
+      <input class="z-input" maxlength="70" placeholder="区、街道、门牌及楼层" value="{{form.address}}" bindinput="edit" data-field="address"/>
+      <view>主办方（选填）</view>
+      <input class="z-input" maxlength="36" placeholder="球房或俱乐部名称" value="{{form.organizer}}" bindinput="edit" data-field="organizer"/>
+      <block wx:if="{{form.published}}">
+        <view>对外咨询电话</view>
+        <input class="z-input" type="text" maxlength="24" placeholder="手机号或带区号的座机" value="{{line}}" bindinput="input" data-field="line"/>
+        <view>接听时段（选填）</view>
+        <input class="z-input" maxlength="36" placeholder="如 每天 14:00 至 22:00" value="{{form.contactNote}}" bindinput="edit" data-field="contactNote"/>
+        <checkbox-group bindchange="consentChanged"><label class="c-consent"><checkbox value="agree" checked="{{consent}}" color="#00694e"/>我有权提供此号码，同意在赛事结束前向访客公开，用于赛事咨询。转邀请赛或结束后删除。</label></checkbox-group>
+      </block>
+    </block>
+  </view>
+  <view class="z-card c-form">
+    <view class="between"><text class="z-strong">每场抢几局</text><text class="z-sub">1 至 21 局</text></view>
+    <view class="c-grid three">
+      <view wx:for="{{races}}" wx:key="key"><text class="z-sub">{{item.text}}</text><input class="z-input" type="number" maxlength="2" value="{{form[item.key]}}" data-field="{{item.key}}" bindinput="edit"/></view>
+    </view>
+    <block wx:if="{{form.game === 'EIGHT'}}">
+      <view>开球顺序</view>
+      <view class="c-switch"><button wx:for="{{breaks}}" wx:key="key" class="{{form.breaker === item.key ? 'on' : ''}}" bindtap="edit" data-field="breaker" data-value="{{item.key}}">{{item.label}}</button></view>
+    </block>
+    <block wx:else>
+      <view>每局红球数</view>
+      <view class="c-switch"><button wx:for="{{reds}}" wx:key="*this" class="{{form.reds === item ? 'on' : ''}}" bindtap="edit" data-field="reds" data-value="{{item}}">{{item}} 颗</button></view>
+    </block>
+    <view class="z-sub">抽签后可为每场填写球桌、开赛时间和限时，留空也能比赛。</view>
+  </view>
+  <view class="z-card c-form">
+    <button class="between fill" bindtap="extra">{{quick ? '奖项与规则' : '赛前时间、奖项与规则'}}<text class="z-tag">{{extra ? '收起' : '选填 ﹀'}}</text></button>
+    <block wx:if="{{extra}}">
+      <block wx:if="{{!quick}}">
+        <view class="z-help">以下时间均按北京时间填写</view>
+        <view wx:for="{{dates}}" wx:key="key" class="c-milestone">
+          <view class="between">{{item.text}}<button wx:if="{{form[item.key]}}" class="z-text" data-field="{{item.key}}" data-part="clear" bindtap="setMilestone">清除</button></view>
+          <view class="c-grid">
+            <picker mode="date" start="{{today}}" value="{{milestones[item.key].day || form.day}}" bindchange="setMilestone" data-field="{{item.key}}" data-part="day"><view class="z-input">{{milestones[item.key].day || '选择日期'}}</view></picker>
+            <picker mode="time" value="{{milestones[item.key].at || form.time}}" bindchange="setMilestone" data-field="{{item.key}}" data-part="at"><view class="z-input">{{milestones[item.key].at || '设定时间 ›'}}</view></picker>
+          </view>
+        </view>
+      </block>
+      <view wx:for="{{awards}}" wx:key="key" class="c-gap">{{item.text}}<input class="z-input" maxlength="36" value="{{form[item.key]}}" data-field="{{item.key}}" bindinput="edit" placeholder="选填，现场颁发"/></view>
+      <view>赛事规则与到场须知</view>
+      <textarea class="z-input c-multi" maxlength="160" placeholder="迟到、犯规、让局与争议处理等" value="{{form.rules}}" data-field="rules" bindinput="edit"/>
+    </block>
+  </view>
+  <view wx:if="{{error}}" class="z-error">{{error}}</view>
+  <button wx:if="{{quick}}" class="z-main fill" bindtap="previewEvent">抽签并预览对阵</button>
+  <view wx:else class="z-row">
+    <button class="z-alt" bindtap="saveDraft">保存草稿</button>
+    <button class="z-main" bindtap="previewEvent">预览赛事 ›</button>
+  </view>
+  <view class="z-help center">{{quick ? '仅在本机保存，无需登录' : '草稿只存在本机，不保存电话或授权选择'}}</view>
+</block>

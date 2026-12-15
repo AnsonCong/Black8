@@ -6,7 +6,7 @@
   <block wx:else>
   <view class="z-hero privacy-intro">
     <view class="z-title">本机记分，无需登录</view>
-    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台另存最近 20 场，牌桌保留最近 50 场。只存在这台设备，可在「战绩」中删除。麻将随手算不保存试算记录。</view>
+    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台和快赛各保留最近 20 场，牌桌保留最近 50 场。可在「我的 → 本机记录」删除。赛事草稿和城市筛选仅保存在此设备，不获取手机定位。麻将随手算不保存试算记录。</view>
     <button class="policy" bindtap="openTerms">查看《用户服务协议》<text>›</text></button>
     <button class="policy" bindtap="openPrivacy">查看《用户隐私保护指引》<text>›</text></button>
   </view>
@@ -33,6 +33,12 @@
   <view class="z-label">联机时会保存什么？</view>
   <view class="z-card privacy-info">
     <view class="info-part">
+      <view class="z-strong">赛事与个人数据</view>
+      <view class="z-sub">发布赛事需填写城市和场馆。公开赛向访客展示地址及咨询电话，邀请赛凭邀请查看。报名昵称在抽签前对主办方可见，抽签后可在签表、赛果与海报中展示。请勿把联系方式写入公开文字。</view>
+      <view class="z-sub">公开赛选手自愿提供联系电话，仅供本场主办方确认参赛和临时通知，可在赛事详情随时撤回。邀请赛无需电话。电话加密保存，退出报名、撤下公开、取消或结束赛事时删除。集合时间超过 7 天仍未完成的赛事自动关闭。</view>
+      <view class="z-sub">已完成赛事的报名昵称和对阵结果保留 {{reportDays}} 天。仅按本人实际参赛席位统计趋势和常打对手。隐藏后不再参与分析，清除联机战绩会解除已结束的参赛关联。注销前请完成或取消你主办的赛事。</view>
+    </view>
+    <view class="info-part">
       <view class="between"><text class="z-strong">账号与资料</text><text class="z-chip">保留至注销</text></view>
       <view class="z-sub">微信登录会提供 OpenID。我们只保存由它计算出的账号标识，用来识别你和恢复房间。登录会话最长 7 天。在「我的」退出可停止本机自动登录。</view>
       <view class="z-sub">昵称可自填，保存时会经微信内容安全检查。头像可选，只保存压缩小图，随时可移除。申请入座时房主可见昵称，入座后同桌可见昵称和头像。</view>
@@ -44,7 +50,7 @@
     </view>
     <view class="info-part">
       <view class="z-strong">扫码、复制与分享</view>
-      <view class="z-sub">扫码只识别房间邀请，也可手输房间号。点「复制来源链接」时，只向剪贴板写入规则网址。</view>
+      <view class="z-sub">扫码用于识别房间或赛事邀请，也可手输对应号码。主动复制时会向剪贴板写入规则网址或比赛地址。分享赛事和联机海报会带上赛事入口，邀请赛请只发给受邀人。</view>
       <view class="z-sub">「微信邀请」会发送临时入座链接。「分享玩法」只带轮台人数和连胜规则，或麻将玩法和计分设置。「分享战报」会带上球友名称和比分，请先征得同意。已转发或保存的副本无法从这里撤回。</view>
     </view>
   </view>

@@ -6,7 +6,8 @@
     </view>
     <block wx:if="{{accountPanel === 'notice'}}">
       <view class="notice-copy">
-        <view>联机时使用微信身份标识确认座位、恢复房间和同步战绩。昵称可自填，头像选填，无需手机号。</view>
+        <view>联机时使用微信身份标识确认座位、管理报名、同步战绩和分析个人表现。昵称可自填，头像选填，登录无需手机号。</view>
+        <view>报名后主办方可见你的昵称，抽签后可在对阵和赛果中展示。公开赛留电话需另行同意。</view>
         <view>申请入座时房主可见昵称。同桌可见昵称、头像和比分。战报保留当场昵称和记分明细，结算后保存 {{reportDays}} 天。</view>
       </view>
       <checkbox-group class="notice-choices" bindchange="changeAgreements">

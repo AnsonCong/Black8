@@ -5,3 +5,7 @@
 .profile { width:100%; margin-top:44rpx; border-radius:26rpx; min-height:84rpx; background:#ffffff18; color:#fff; font-size:30rpx; font-weight:650; }
 .z-group { padding:32rpx; }
 .z-group .z-sub { margin-top:10rpx; }
+.z-group > .z-sub { margin-top:0; }
+.insight-card { background:var(--soft); margin:24rpx 0; line-height:1.45; }
+.insight-value { font-size:50rpx; margin-top:18rpx; font-weight:730; color:var(--green); }
+.insight-value text { font-size:25rpx; font-weight:500; }

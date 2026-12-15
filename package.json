@@ -9,6 +9,7 @@
     "lint": "node tests/lint.js && node scripts/sync-rules.js --check",
     "rules:sync": "node scripts/sync-rules.js",
     "test:rooms": "node tests/room-e2e.js",
+    "test:events": "node tests/room-e2e.js --events-only",
     "test:pool": "node tests/room-e2e.js --pool-only"
   },
   "license": "MIT"

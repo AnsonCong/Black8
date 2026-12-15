@@ -1,0 +1,85 @@
+<block wx:if="{{info}}">
+  <view class="z-hero cup-hero">
+    <view class="between">
+      <text class="kicker">{{info.local ? '本机快赛' : info.published ? '公开赛' : '邀请赛'}}　·　{{info.project}}</text>
+      <text class="hero-pill">{{view === 'preview' ? '预览' : info.statusText}}</text>
+    </view>
+    <view class="cup-title">{{info.title}}</view>
+    <view class="z-sub" wx:if="{{!info.local}}">{{info.when}} 集合 · {{info.city}}</view>
+    <view class="z-sub">{{info.phase === 'OPEN' ? info.count + ' / ' + info.cap : info.count || info.cap}} 人 · 单败淘汰 · 决赛抢 {{info.finalRace}}</view>
+    <view wx:if="{{info.podium.length}}" class="podium">
+      <view><view class="kicker">冠 军</view><view class="champ">{{info.podium[0]}}</view></view>
+      <view><view class="z-sub">亚 军</view><view class="runner">{{info.podium[1]}}</view></view>
+    </view>
+  </view>
+  <block wx:if="{{view === 'detail'}}">
+    <view wx:if="{{c.pending}}" class="z-card">
+      <view class="between"><text class="z-strong">这场比赛能来吗？</text><text class="z-chip warm">待回复</text></view>
+      <view class="z-help">请在 {{c.untilText}} 前回复，方便球房安排席位。</view>
+      <view class="z-row">
+        <button class="z-alt" disabled="{{busy}}" bindtap="reply" data-yes="{{false}}">无法参加</button>
+        <button class="z-main" disabled="{{busy}}" bindtap="reply" data-yes="{{true}}">我会参加</button>
+      </view>
+    </view>
+    <button wx:if="{{c.nextGame}}" class="z-group" data-no="{{c.nextGame.no}}" bindtap="selectMatch">
+      <view class="z-fill"><view class="z-tag">我的下一场 · 第 {{c.nextGame.no}} 场</view>
+        <view class="c-name">{{c.nextGame.left}} vs {{c.nextGame.right}}</view>
+        <view class="z-sub">{{c.nextGame.plan}}</view></view>›
+    </button>
+    <view wx:if="{{c.me && c.games.length && c.self.state === 'IN'}}" class="z-card">
+      <view class="z-strong">我的晋级之路</view>
+      <button wx:for="{{c.games}}" wx:key="no" wx:if="{{item.mine}}" class="c-line between fill" disabled="{{item.bye}}" data-no="{{item.no}}" bindtap="selectMatch">
+        <text class="z-sub">{{item.stage}}</text>
+        <view class="z-fill truncate">{{item.bye ? '轮空' : item.a === c.me ? item.right : item.left}}</view>
+        <text class="z-tag">{{item.bye ? '直接晋级' : !item.winner ? item.state : item.winner === c.me ? '胜' : '负'}} {{item.result === 'SCORE' ? item.a === c.me ? item.x + ' : ' + item.y : item.y + ' : ' + item.x : item.result === 'FORFEIT' ? ' · 弃权' : ''}}</text>
+      </button>
+      <button class="z-alt" bindtap="chooseTab" data-tab="tree">查看完整晋级图 ›</button>
+    </view>
+    <view class="z-card" wx:if="{{c.phase === 'OPEN' && !c.local}}">
+      <view class="between"><text class="z-strong">{{c.owner ? '报名管理' : c.self ? c.self.replyText : c.canJoin ? '报名参赛' : '报名已截止'}}</text><text class="z-chip">{{c.count}} / {{c.cap}} 人</text></view>
+      <view wx:if="{{c.queue || c.count === c.cap}}" class="z-help">已满员 · {{c.queue}} 人候补，空位按报名顺序递补。</view>
+      <view class="z-help" wx:if="{{c.self}}">你是 {{c.self.no}} 号 · {{c.self.name}} · {{c.self.replyText}}</view>
+      <view class="z-help" wx:elif="{{c.canJoin}}">仅观赛无需报名。{{c.owner ? '主办方参赛也需要报名。' : '报名后可在「我的赛事」查看进度。'}}</view>
+      <button class="z-main" wx:if="{{c.owner}}" bindtap="chooseTab" data-tab="players">管理名单与抽签 ›</button>
+      <button wx:if="{{!c.self && c.canJoin}}" class="{{c.owner ? 'z-text fill' : 'z-main'}}" disabled="{{busy || accountBusy || c.queue >= c.cap}}" bindtap="enroll">{{c.count === c.cap ? '加入候补' : c.owner ? '我也要参赛' : '我要报名'}}</button>
+      <button class="z-text fill" wx:if="{{c.self}}" bindtap="withdraw">{{c.self.state === 'WAIT' ? '取消候补' : '取消报名'}}</button>
+    </view>
+    <view wx:if="{{c.published && c.phase !== 'DONE' && c.self && c.self.state !== 'OUT'}}" class="z-card">
+      <view class="between">我的联系电话<text class="z-sub">{{c.self.contact ? '仅主办方可见' : '未提供'}}</text></view>
+      <view class="z-row"><button class="z-text" data-panel="contact" bindtap="openSheet">{{c.self.contact ? '更换号码' : '自愿提供电话'}}</button><button wx:if="{{c.self.contact}}" class="z-danger" bindtap="revoke">撤回电话</button></view>
+    </view>
+  </block>
+  <view wx:if="{{!info.local}}" class="z-card">
+    <view class="between"><text class="z-strong">{{info.venue}}</text><text class="z-sub">{{info.city}}</text></view>
+    <view class="z-help">{{info.address || '具体地址请向主办方确认'}}</view>
+    <view class="z-sub" wx:if="{{info.organizer}}">主办方 · {{info.organizer}}</view>
+    <view class="z-sub" wx:if="{{info.contactNote}}">接听时段 · {{info.contactNote}}</view>
+    <view class="z-row c-gap" wx:if="{{view === 'detail'}}">
+      <button wx:if="{{c.address}}" class="z-light" bindtap="copyVenue">复制地址</button>
+      <button wx:if="{{c.published && c.phase !== 'DONE'}}" class="z-alt" bindtap="requestPhone">联系主办方</button>
+    </view>
+    <view wx:else class="z-sub">{{info.published ? '咨询电话将在发布后供访客拨打' : '仅凭邀请或赛事号可见'}}</view>
+  </view>
+  <view class="z-card" wx:if="{{info.gold || info.silver || info.awardNote}}">
+    <view class="z-strong">奖项与荣誉</view>
+    <view class="prize" wx:if="{{info.gold}}"><text class="z-chip warm">冠军</text>{{info.gold}}</view>
+    <view class="prize" wx:if="{{info.silver}}"><text class="z-chip">亚军</text>{{info.silver}}</view>
+    <view class="z-help" wx:if="{{info.awardNote}}">{{info.awardNote}}</view>
+  </view>
+  <view class="z-card">
+    <view class="z-strong">赛制与安排</view>
+    <view class="z-help">常规轮抢 {{info.race}} · 半决赛抢 {{info.semiRace}} · 决赛抢 {{info.finalRace}}<view>{{info.game === 'EIGHT' ? info.breakerText : info.reds + ' 颗红球，按局分晋级'}}</view></view>
+    <view wx:for="{{dates}}" wx:key="key" wx:if="{{info[item.key]}}" class="between c-line">{{item.text}}<text>{{milestones[item.key].text}}</text></view>
+    <view wx:if="{{info.rules}}" class="notice-copy">{{info.rules}}</view>
+  </view>
+  <block wx:if="{{view === 'preview'}}">
+    <view class="z-help">{{info.published ? '所有访客可查看赛事，联系电话仅在点击咨询时提供。' : '凭邀请码、赛事号或分享卡片访问，大厅不展示。'}}</view>
+    <view class="z-error" wx:if="{{error}}">{{error}}</view>
+    <view class="z-row"><button class="z-alt" bindtap="back">返回修改</button><button class="z-main" disabled="{{busy || accountBusy}}" loading="{{busy}}" bindtap="publish">确认发布</button></view>
+  </block>
+  <block wx:elif="{{c.owner}}">
+    <button class="z-group" wx:if="{{c.published && c.phase !== 'DONE'}}" bindtap="openSheet" data-panel="line"><text class="z-fill">修改咨询电话</text>›</button>
+    <button class="z-group" wx:if="{{c.published && c.phase !== 'DONE'}}" bindtap="makePrivate"><text class="z-fill">撤下公开赛事，转为邀请赛</text>›</button>
+    <button class="z-danger fill" wx:if="{{c.local || (!c.played && c.phase !== 'DONE')}}" bindtap="cancel">{{c.local ? '删除本机快赛' : '取消赛事'}}</button>
+  </block>
+</block>

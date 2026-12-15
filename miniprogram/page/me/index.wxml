@@ -17,7 +17,18 @@
   </view>
   <view wx:if="{{message}}" class="z-error">{{message}}</view>
   <button wx:if="{{me.current}}" class="z-group" bindtap="room"><text class="z-fill">回到我的房间</text>›</button>
-  <button class="z-group" bindtap="history"><text class="z-fill">我的战绩</text>›</button>
+  <button class="z-group insight-card" bindtap="insights">
+    <view class="z-fill">
+      <view class="between">个人数据中心<text class="z-tag">查看分析 ›</text></view>
+      <view class="z-sub">{{recent ? recent.title + ' · ' + recent.range : '近期趋势、常打对手与赛事成绩'}}</view>
+      <view class="insight-value" wx:if="{{recent && recent.count}}">{{recent.value}} <text>{{recent.label}} · {{recent.count}} 场</text></view>
+    </view>
+  </button>
+  <button class="z-group" bindtap="history"><text class="z-fill">我的战绩</text><text class="z-sub">仅联机对局</text>›</button>
+  <button class="z-group" bindtap="events" data-role="0"><text class="z-fill">我参加的赛事</text><text class="{{pending ? 'z-negative' : 'z-sub'}}">{{pending ? pending + ' 场待回复' : '赛程与报名'}}</text>›</button>
+  <button class="z-group" bindtap="events" data-role="1"><text class="z-fill">我主办的赛事</text><text class="z-sub">报名管理与排赛</text>›</button>
+  <button class="z-group" bindtap="events" data-role="2"><text class="z-fill">赛事草稿</text><text class="z-sub">继续编辑</text>›</button>
+  <button class="z-group" bindtap="device"><text class="z-fill">本机记录</text><text class="z-sub">只保存在此设备</text>›</button>
   <button class="z-group" bindtap="rules"><text class="z-fill">麻将规则与算番示例</text>›</button>
   <button class="z-group" bindtap="dataCenter">
     <view class="z-fill">

@@ -1,0 +1,43 @@
+<block wx:if="{{panel === 'join' || panel === 'contact' || panel === 'line'}}">
+  <view class="z-sheet-title">{{panel === 'line' ? '修改咨询电话' : panel === 'contact' ? '我的联系电话' : c.count === c.cap ? '报名候补' : '确认报名'}}</view>
+  <view class="z-help" wx:if="{{panel === 'join'}}">{{c.title}} · {{c.when}}<view>使用昵称「{{myName}}」参赛，抽签后可在对阵、赛果和赛事海报中展示。{{c.count === c.cap ? '满员后先候补，空位按顺序递补。' : ''}}</view></view>
+  <block wx:if="{{c.published}}">
+    <view class="z-strong">{{panel === 'line' ? '对外咨询电话' : '本场联系手机（自愿）'}}</view>
+    <input class="z-input" maxlength="24" value="{{line}}" bindinput="input" data-field="line" placeholder="{{panel === 'line' ? '手机号或带区号的座机' : '不填也能参赛'}}"/>
+    <checkbox-group bindchange="consentChanged">
+      <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权提供此号码，同意赛事结束前公开，用于接听咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}</label>
+    </checkbox-group>
+  </block>
+  <button class="z-main" disabled="{{busy || ((line || panel === 'line') && !consent)}}" bindtap="saveContact">{{panel !== 'join' ? '保存电话' : c.count === c.cap ? '加入候补' : '确认报名'}}</button>
+</block>
+<block wx:elif="{{panel === 'phone'}}">
+  <view class="z-sheet-title">{{contactLabel}}</view><view class="z-title">{{phone}}</view>
+  <view class="z-help">仅用于本次赛事联系，请勿转发或用于其他用途。</view>
+  <button class="z-main" bindtap="dial">拨打电话</button>
+</block>
+<block wx:elif="{{panel === 'add'}}">
+  <view class="z-sheet-title">代录选手</view>
+  <view class="z-help">还可添加 {{c.cap - c.count}} 人。征得选手同意后填写昵称，代录选手不关联个人账号。</view>
+  <textarea class="z-input c-multi" value="{{names}}" bindinput="input" maxlength="576" data-field="names" placeholder="空格、逗号或换行分隔，重名自动编号"/>
+  <button class="z-main" bindtap="submitNames" loading="{{busy}}" disabled="{{busy || !names}}">添加到名单</button>
+</block>
+<block wx:elif="{{panel === 'person'}}">
+  <view class="z-sheet-title">{{person.no}} 号 · {{person.name}}</view>
+  <view class="z-help">{{person.replyText}} · {{person.proxy ? '主办方代录' : '账号报名'}}</view>
+  <button wx:if="{{person.contact}}" class="z-alt fill" bindtap="requestPhone" data-no="{{person.no}}">联系选手</button>
+  <block wx:if="{{c.phase === 'OPEN'}}">
+    <button wx:if="{{person.contact && person.state === 'IN' && c.confirmUntil && !person.checked && person.reply === 'PENDING'}}" class="z-text" data-type="PHONE_YES" bindtap="managePlayer">标记已电话确认</button>
+    <button wx:if="{{person.state === 'IN'}}" class="z-main c-gap" data-type="CHECK" bindtap="managePlayer">{{person.checked ? '撤销签到' : '确认到场签到'}}</button>
+    <button class="z-danger fill" data-type="REMOVE" bindtap="managePlayer">从名单移除</button>
+  </block>
+</block>
+<block wx:elif="{{panel === 'ask'}}">
+  <view class="z-sheet-title">赛前确认</view>
+  <view class="z-help">已报名且未签到的选手会在「赛事」看到待回复角标。已确认的人不会重复提醒。无需等所有人回复即可抽签。</view>
+  <view class="z-strong">回复截止时间</view>
+  <view class="c-grid">
+    <picker mode="date" value="{{askDay}}" end="{{c.day}}" data-field="askDay" bindchange="input"><view class="z-input">{{askDay}}</view></picker>
+    <picker mode="time" value="{{askTime}}" data-field="askTime" bindchange="input"><view class="z-input">{{askTime}}</view></picker>
+  </view>
+  <button class="z-main" bindtap="ask" disabled="{{busy}}">发布赛前确认</button>
+</block>

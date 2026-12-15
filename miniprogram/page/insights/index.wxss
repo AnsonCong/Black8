@@ -1,0 +1,35 @@
+@import "../../ui/zmp.wxss";
+@import "../../ui/records.wxss";
+.ana-rule { margin:0 0 20rpx; }
+.ana-value { font-size:83rpx; font-weight:740; color:#ffe297; line-height:1.15; margin:14rpx 0; }
+.ana-fields { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:12rpx; margin-top:32rpx; }
+.ana-fields view { font-size:24rpx; color:#c7e6d8; }
+.ana-fields text { display:block; font-weight:650; font-size:31rpx; color:#fff; word-break:break-all; }
+.ana-note { font-size:26rpx; padding-top:19rpx; margin-top:22rpx; border-top:1px solid rgba(245,250,229,.22); }
+.analysis-card { margin-top:20rpx; }
+.analysis-card .z-strong { font-size:31rpx; }
+.ana-toggle { display:flex; padding:6rpx; background:var(--paper); border-radius:20rpx; }
+.ana-toggle button { font-size:25rpx; min-height:56rpx; padding:0 20rpx; color:var(--dim); }
+.ana-toggle .active { color:var(--green); font-weight:660; background:var(--soft); border-radius:16rpx; }
+.trend { display:flex; margin:28rpx 0 14rpx; }
+.trend-step { min-width:0; flex:1; flex-direction:column; font-size:22rpx; font-weight:620; color:var(--green); }
+.trend-step.negative { color:var(--red); }
+.trend-step.zero { color:var(--dim); }
+.dot { background:var(--soft); font-size:25rpx; border-radius:18rpx; line-height:72rpx; width:85%; max-width:80rpx; }
+.negative .dot { background:#c9573521; }
+.zero .dot { background:var(--paper); }
+.bar-zone { height:184rpx; width:100%; position:relative; }
+.bar-zone::before { content:""; position:absolute; top:50%; left:0; width:100%; height:1px; background:var(--line); }
+.trend-bar { background:currentColor; position:absolute; width:36%; max-width:55rpx; left:50%; bottom:50%; transform:translateX(-50%); border-radius:8rpx 8rpx 0 0; }
+.negative .trend-bar { top:50%; bottom:auto; border-radius:0 0 8rpx 8rpx; }
+.trend-step text { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ana-splits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18rpx; margin:20rpx 0; }
+.ana-splits button { text-align:left; line-height:1.5; margin:0; font-size:27rpx; }
+.rate { font-size:44rpx; font-weight:690; color:var(--green); margin:12rpx 0; }
+.ana-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12rpx; margin:26rpx 0; }
+.ana-grid view { font-size:24rpx; color:var(--dim); }
+.ana-grid text { display:block; font-size:38rpx; font-weight:700; color:var(--ink); }
+.rival { width:100%; text-align:left; padding:22rpx 0; gap:18rpx; line-height:1.5; }
+.rival + .rival { border-top:1px solid var(--line); }
+.rival .z-avatar { background:var(--soft); width:62rpx; height:62rpx; color:var(--green); }
+.notice-copy .z-main { margin-top:24rpx; }

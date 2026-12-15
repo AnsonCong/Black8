@@ -131,7 +131,7 @@ test('轮台仅保留最近 20 场，删除历史或清空单项战绩均不影�
   page.onUnload()
   restart()
   mockDevice(disk)
-  const list = launch('page/history/index')
+  const list = launch('page/device/index')
   assert.equal(list.data.hasRotation, true)
   list.clearAll()
   const archive = launch('page/rotation/index', { view: 'history' })

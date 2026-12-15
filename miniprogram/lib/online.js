@@ -216,6 +216,7 @@ function forget() {
   refreshing = null
   serviceVersion = ''
   checkPrivacy = true
+  if (wx.removeTabBarBadge) wx.removeTabBarBadge({ index: 1, fail() {} })
   removeKey(consentKey)
   removeKey('zmp.v3.notice.2.' + target)
   removeKey('zmp.v3.notice.1.' + target)
@@ -300,5 +301,19 @@ async function socket() {
   return result.socketTask
 }
 
+// Browsing the public hall or opening an invitation must work without wx.login.
+function discover(method, path, data) {
+  if (!/^\/discover\/(cups|cities|cup|phone)(\?|$)/.test(path)) throw issue('请检查赛事入口', 'INVALID')
+  return method === 'GET' || !ready() ? raw(method, path, data) : call(method, path, data)
+}
+
+async function eventWrite(path, data, key, scope) {
+  const moderate = !data.type || ['ADD', 'CORRECT'].includes(data.type) ||
+    (data.type === 'PLAN' && data.plans.some(p => p.desk))
+  if (!moderate) return call('POST', path, data, key, scope)
+  await login()
+  return withLoginCode(verifyCode => call('POST', path, { ...data, verifyCode }, key, scope))
+}
+
 module.exports = { local, enabled, ready, identity, login, profile, rename, logout, erase, recheckPrivacy, supportsErasure,
-  call, write, pending, socket, issue }
+  call, write, pending, socket, issue, discover, eventWrite, requestId }
