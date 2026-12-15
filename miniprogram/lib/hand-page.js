@@ -113,6 +113,8 @@ function counters(room, f) {
   } else if (k === 'bai') {
     field('flowers', '普通花数', '不含代牌花', 44)
     if (!f.flags.includes('四百搭')) field('wild', '百搭代牌', '每张代牌另加 1 花', 3)
+  } else if (k === 'qiao') {
+    field('flowers', '合计花数（含杠花）', f.flowers ? '底分 10 分，每花加 10 分' : '零花按无花果计，基数 100 分', 44)
   } else if (k !== 'river') field('flowers', '合计花数', '含杠花，点规则可查花值', 44)
   return list
 }
@@ -197,6 +199,7 @@ const actions = {
       if (!table.host && own !== seat) return device.tip('请记自己的牌，房主可代记')
       if (table.players[seat - 1].retired) return device.tip('该玩家本局已经胡牌')
       form = mj.draft(seat, type)
+      if (type === 'HU' && room.variant === 'qiao') form.flags.push('已敲听')
     }
     this._entryVersion = room.seq
     this._savedHu = null

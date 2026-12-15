@@ -141,9 +141,24 @@ module.exports = function exercise(page, check) {
       check()
       page.accept(room, true)
     }
-    page.manage()
-    check()
+    const toolbar = check()
+    if (page.data.table.cards) {
+      const rulesButton = toolbar.find(n => n.children.join('') === '规则 ›')
+      assert.ok(rulesButton, '牌桌缺少规则入口')
+      page[rulesButton.attr.bindtap](tap({}))
+      assert.equal(page.data.screen, 'rules')
+      assert.equal(page.data.rule.variant, room.variant)
+      assert.ok(check().some(n => n.attr.bindtap === 'setRuleTab'))
+      page.back()
+      assert.equal(page.data.screen, 'table')
+    }
+    const menu = toolbar.find(n => n.attr.ariaLabel === '管理房间')
+    assert.ok(menu, '联机牌桌缺少房间管理入口')
+    page[menu.attr.bindtap](tap({}))
+    assert.equal(page.data.screen, 'manage')
+    assert.ok(check().some(n => n.attr.bindtap === 'editProfile'))
     page.back()
+    assert.equal(page.data.screen, 'table')
     if (key === 'DRAW') {
       page.setData({ balls: [1, 3, 5, 7, 15] })
       check()
@@ -175,7 +190,15 @@ module.exports = function exercise(page, check) {
     check(1)
     if (sample) {
       page.openEntry(tap({ type: 'HU', seat: 3 }))
-      check(1, 0)
+      const controls = check(1, 0)
+      const knock = controls.find(n => n.attr['data-value'] === '已敲听')
+      assert.equal(!!knock, key === 'qiao')
+      if (knock) {
+        assert.ok(knock.children.some(n => n.attr && n.attr.class.includes('ticked')))
+        assert.ok(!controls.find(n => n.attr.bindtap === 'previewEntry').attr.disabled)
+        page.changeEntry(tap({ cmd: 'flag', value: '已敲听' }))
+        assert.ok(check(1, 0).find(n => n.attr.bindtap === 'previewEntry').attr.disabled)
+      }
       page.updateDraft(sample.form)
       check(1, 0)
       if (key === 'mcr') {

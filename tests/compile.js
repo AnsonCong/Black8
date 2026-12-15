@@ -26,6 +26,9 @@ const sharedStyles = fs.readdirSync(path.join(root, 'ui')).filter(file => file.e
 const sheets = ['./app.wxss', ...app.pages.map(page => './' + page + '.wxss'),
   ...sharedStyles.map(file => './ui/' + file)]
 compile('wcsc', ['-pc', String(sheets.length), ...sheets])
+// 直接调用 bindtap 无法发现透明边框挡住相邻按钮的情况。
+assert.doesNotMatch(fs.readFileSync(path.join(root, 'page/room/index.wxss'), 'utf8'),
+  /\.tools\s+\.menu\s*\{[^}]*position\s*:\s*static\b/, '房间菜单的绝对定位边框会挡住规则入口')
 const errors = []
 const warn = (...args) => errors.push(args.join(' '))
 const context = { window: {}, console: { warn, log: warn, error: warn } }

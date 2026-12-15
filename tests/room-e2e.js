@@ -282,7 +282,19 @@ async function run() {
       assert.equal(host.data.screen, 'table')
     }
     host.chooseSeat(tap({ seat: 3 }))
-    for (const flag of sample.form.flags) host.changeEntry(tap({ cmd: 'flag', value: flag }))
+    assert.deepEqual([...host.data.form.flags], id === 'qiao' ? ['已敲听'] : [])
+    if (id === 'qiao') {
+      host.previewEntry()
+      assert.equal(host.data.screen, 'preview')
+      await host.submitEntry()
+      assert.deepEqual(host.data.room.events[0].detail.deltas, [-100, -100, 300, -100])
+      assert.equal(await host.send({ type: 'NEXT' }), true)
+      host.chooseSeat(tap({ seat: 3 }))
+      assert.equal(host.data.knocked, true)
+    }
+    for (const flag of sample.form.flags) {
+      if (!host.data.form.flags.includes(flag)) host.changeEntry(tap({ cmd: 'flag', value: flag }))
+    }
     for (const field of ['flowers', 'wild', 'root']) {
       for (let n = 0; n < sample.form[field]; n++) host.changeEntry(tap({ cmd: 'count', field, delta: 1 }))
     }
