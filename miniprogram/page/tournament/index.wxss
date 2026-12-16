@@ -21,6 +21,7 @@
 .c-milestone .z-input { font-size:26rpx; }
 .c-consent { display:flex; align-items:flex-start; gap:14rpx; font-size:26rpx; line-height:1.6; font-weight:400; margin:12rpx 0 26rpx; }
 .c-consent checkbox { flex:none; }
+.phone-mask { font-variant-numeric:tabular-nums; letter-spacing:3rpx; }
 .z-light.picked,.picked { background:var(--soft); color:var(--green); border:2rpx solid var(--green); }
 .cup-title { margin:18rpx 0; font-size:43rpx; font-weight:720; line-height:1.35; word-break:break-all; }
 .kicker { color:#ffdf8b; font-size:26rpx; font-weight:650; }

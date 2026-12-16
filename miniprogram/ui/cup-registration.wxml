@@ -5,15 +5,16 @@
     <view class="z-strong">{{panel === 'line' ? '对外咨询电话' : '本场联系手机（自愿）'}}</view>
     <input class="z-input" maxlength="24" value="{{line}}" bindinput="input" data-field="line" placeholder="{{panel === 'line' ? '手机号或带区号的座机' : '不填也能参赛'}}"/>
     <checkbox-group bindchange="consentChanged">
-      <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权提供此号码，同意赛事结束前公开，用于接听咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}</label>
+      <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权公开此号码，同意访客在赛事结束前拨打咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}页面隐藏号码中段，拨号时对方可能看到完整号码。</label>
     </checkbox-group>
   </block>
   <button hover-class="tap-pressed" class="z-main" disabled="{{busy || ((line || panel === 'line') && !consent)}}" bindtap="saveContact">{{panel !== 'join' ? '保存电话' : c.count === c.cap ? '加入候补' : '确认报名'}}</button>
 </block>
 <block wx:elif="{{panel === 'phone'}}">
-  <view class="z-sheet-title">{{contactLabel}}</view><view class="z-title">{{phone}}</view>
-  <view class="z-help">仅用于本次赛事联系，请勿转发或用于其他用途。</view>
-  <button hover-class="tap-pressed" class="z-main" bindtap="dial">拨打电话</button>
+  <view class="z-sheet-title">{{contactLabel}}</view>
+  <view class="z-title phone-mask">{{maskedPhone || '正在获取号码…'}}</view>
+  <view class="z-help">仅用于本场赛事，请勿转发。拨号时可能显示完整号码。</view>
+  <button hover-class="tap-pressed" class="z-main" bindtap="dial" disabled="{{checking || !maskedPhone}}" loading="{{checking && !!maskedPhone}}">{{checking && maskedPhone ? '正在拨号' : '拨打电话'}}</button>
 </block>
 <block wx:elif="{{panel === 'add'}}">
   <view class="z-sheet-title">代录选手</view>

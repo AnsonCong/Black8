@@ -1,6 +1,7 @@
 const device = require('./device')
 const cups = require('./cup-store')
 const rules = require('./tournament')
+const { validNumber } = require('./cup-phone')
 const { labels } = require('./variants')
 const data = {
   quick: false, form: {}, extra: false, names: '', line: '', consent: false, today: '', preview: null, milestones: {},
@@ -21,8 +22,7 @@ function milestones(form) {
 function telephone(value, consent, line) {
   const phone = value.replace(/[- ()]/g, '')
   if (!phone && !line) return {}
-  const valid = line ? /^(1[3-9]\d{9}|0\d{9,11}|400\d{7})$/ : /^1[3-9]\d{9}$/
-  rules.check(valid.test(phone), line ? '请填写对外咨询手机号或带区号的座机' : '手机号码格式不正确')
+  rules.check(validNumber(phone, line), line ? '请填写对外咨询手机号或带区号的座机' : '手机号码格式不正确')
   rules.check(consent, line ? '请单独同意公开赛事咨询电话' : '请同意本场联系用途，或清空号码')
   return { phone, consent: true }
 }

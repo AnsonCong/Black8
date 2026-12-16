@@ -1,17 +1,15 @@
 const device = require('./device')
 const cups = require('./cup-store')
-const api = require('./online')
 const rules = require('./tournament')
 const { telephone } = require('./cup-editor')
 
-const data = { phone: '', signedIn: false, askDay: '', askTime: '', myName: '', checking: false,
-  contactLabel: '', person: null, reveal: false }
+const data = { signedIn: false, askDay: '', askTime: '', myName: '', person: null, reveal: false }
 const actions = {
   openSheet(e) {
     const { panel, no } = e.currentTarget.dataset
     this.stop()
     const c = this.data.c
-    const changes = { panel, error: '', line: '', consent: false, names: '', phone: '' }
+    const changes = { panel, error: '', line: '', consent: false, names: '' }
     if (panel === 'person') changes.person = c.players.find(p => p.no === Number(no))
     if (panel === 'ask') {
       const when = Math.max(Date.now() + this._delta + 60000, c.startAt - 3600000)
@@ -55,23 +53,6 @@ const actions = {
     const send = () => this.execute({ type: 'REPLY', until: String(this.data.c.confirmUntil), yes })
     if (yes) return send()
     device.confirm('确认无法参加？', '将退出赛事并把名额让给候补选手。', '退出赛事', send)
-  },
-  async requestPhone(e) {
-    if (this.data.checking) return
-    const no = Number(e.currentTarget.dataset.no || 0)
-    const request = this._phoneRequest = {}
-    this.stop()
-    this.setData({ checking: true, error: '' })
-    try {
-      const { phone } = await api.discover('POST', '/discover/phone', { id: this._id, player: no })
-      if (!this._visible || this._unloaded || request !== this._phoneRequest) return
-      this.setData({ panel: 'phone', phone, contactLabel: no ? this.data.person.name : '联系主办方' })
-    } catch (err) { this.failure(err); this.watch() }
-    finally { if (!this._unloaded) this.setData({ checking: false }) }
-  },
-  dial() {
-    if (this.data.phone && wx.makePhoneCall) wx.makePhoneCall({ phoneNumber: this.data.phone,
-      fail: err => { if (!/cancel/i.test(err.errMsg || '')) device.tip('无法拨出，请手动拨号') } })
   },
   copyVenue() {
     const c = this.data.c

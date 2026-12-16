@@ -158,6 +158,15 @@ for (const route of app.pages) {
       for (const child of node.children || []) visit(child, inDisplay, inButton, hidden)
     }
     visit(tree)
+    if (route === 'page/tournament/index' && page.data.panel === 'phone') {
+      const dial = controls.filter(n => n.attr.bindtap === 'dial')
+      assert.equal(dial.length, 1)
+      const { checking, maskedPhone } = page.data
+      assert.equal(!!dial[0].attr.disabled, checking || !maskedPhone)
+      assert.equal(!!dial[0].attr.loading, checking && !!maskedPhone)
+      assert.ok(label(tree).includes(maskedPhone || '正在获取号码'))
+      assert.doesNotMatch(JSON.stringify(tree), /13912348901|private-dial-ticket/)
+    }
     if (route === 'page/result/index' && page.data.info) {
       assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'report'))
     }

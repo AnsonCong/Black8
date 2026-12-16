@@ -31,10 +31,10 @@
       <input class="z-input" maxlength="36" placeholder="球房或俱乐部名称" value="{{form.organizer}}" bindinput="edit" data-field="organizer"/>
       <block wx:if="{{form.published}}">
         <view>对外咨询电话</view>
-        <input class="z-input" type="text" maxlength="24" placeholder="手机号或带区号的座机" value="{{line}}" bindinput="input" data-field="line"/>
+        <input class="z-input" type="text" maxlength="24" placeholder="建议填写球房对外营业电话" value="{{line}}" bindinput="input" data-field="line"/>
         <view>接听时段（选填）</view>
         <input class="z-input" maxlength="36" placeholder="如 每天 14:00 至 22:00" value="{{form.contactNote}}" bindinput="edit" data-field="contactNote"/>
-        <checkbox-group bindchange="consentChanged"><label class="c-consent"><checkbox value="agree" checked="{{consent}}" color="#00694e"/>我有权提供此号码，同意在赛事结束前向访客公开，用于赛事咨询。转邀请赛或结束后删除。</label></checkbox-group>
+        <checkbox-group bindchange="consentChanged"><label class="c-consent"><checkbox value="agree" checked="{{consent}}" color="#00694e"/>我有权公开此号码，同意访客在赛事结束前拨打咨询。页面隐藏号码中段，拨号时访客可能看到完整号码。转邀请赛或结束后删除。</label></checkbox-group>
       </block>
     </block>
   </view>

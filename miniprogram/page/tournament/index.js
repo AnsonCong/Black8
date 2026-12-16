@@ -8,6 +8,7 @@ const rules = require('../../lib/tournament')
 const editor = require('../../lib/cup-editor')
 const matches = require('../../lib/cup-matches')
 const signup = require('../../lib/cup-signup')
+const contact = require('../../lib/cup-phone')
 const poster = require('../../lib/cup-poster')
 const ads = require('../../lib/ads')
 const cupAds = require('../../lib/cup-ads')
@@ -15,10 +16,10 @@ const cupAds = require('../../lib/cup-ads')
 const nav = { overview: '详情', players: '名单', games: '赛程', tree: '晋级图', changes: '记录' }
 
 Page({
-  data: { ...account.data, ...editor.data, ...matches.data, ...signup.data, ...poster.data, ...ads.data(),
+  data: { ...account.data, ...editor.data, ...matches.data, ...signup.data, ...contact.data, ...poster.data, ...ads.data(),
     navTitle: '赛事详情', backButton: true, view: 'detail', tab: 'overview', panel: '', tabs: [],
     c: null, error: '', syncError: '', busy: false, loading: false, synced: '', info: null },
-  ...account.actions, ...editor.actions, ...matches.actions, ...signup.actions, ...poster.actions,
+  ...account.actions, ...editor.actions, ...matches.actions, ...signup.actions, ...contact.actions, ...poster.actions,
   ...cupAds.events,
   onLoad(query = {}) {
     this._epoch = 0
@@ -48,6 +49,7 @@ Page({
   },
   onUnload() {
     this._unloaded = true
+    this._phoneRequest = null
     poster.dispose(this)
     this._ticket = this._draw = this._cup = null
     this.stop()
@@ -68,7 +70,8 @@ Page({
     poster.dispose(this)
     cupAds.reset(this)
     this._scope = this._ticket = this._draw = this._cup = this._cachedQR = null
-    this.setData({ ...signup.data, ...matches.data, ...poster.data, c: null, info: null, panel: '',
+    this._phoneRequest = null
+    this.setData({ ...signup.data, ...contact.data, ...matches.data, ...poster.data, c: null, info: null, panel: '',
       tab: 'overview', view: 'detail', error: '', line: '', consent: false, signedIn: false })
   },
   watch() {
@@ -187,7 +190,7 @@ Page({
           device.tip(action.type === 'CANCEL' ? '赛事已取消' : '已取消报名')
           return device.back()
         }
-        this.setData({ view: 'detail', panel: '', names: '', line: '', consent: false, phone: '', error: '', ...patch })
+        this.setData({ view: 'detail', panel: '', names: '', line: '', consent: false, error: '', ...patch })
         await this.pull(true, patch)
         if (action.type === 'JOIN' && this._cup) device.tip(this.data.c.self && this.data.c.self.state === 'WAIT' ? '已加入候补' : '报名成功')
         if (action.type === 'REPLY') device.tip(action.yes ? '已确认参赛' : '已退出赛事')
@@ -243,7 +246,7 @@ Page({
     if (this.data.panel === 'poster') poster.dispose(this)
     this._phoneRequest = null
     this._ticket = null
-    this.setData({ ...poster.data, panel: '', error: '', line: '', consent: false, phone: '', candidates: [], m: null, names: '' },
+    this.setData({ ...poster.data, ...contact.data, panel: '', error: '', line: '', consent: false, candidates: [], m: null, names: '' },
       () => cupAds.observe(this, 'cupReview'))
     if (refresh && this._visible && this._cup && !this.data.busy) this.watch()
   },

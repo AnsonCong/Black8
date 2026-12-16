@@ -49,7 +49,7 @@
       <button hover-class="tap-pressed" class="z-text fill" wx:if="{{c.self}}" bindtap="withdraw">{{c.self.state === 'WAIT' ? '取消候补' : '取消报名'}}</button>
     </view>
     <view wx:if="{{c.published && c.phase !== 'DONE' && c.self && c.self.state !== 'OUT'}}" class="z-card">
-      <view class="between">我的联系电话<text class="z-sub">{{c.self.contact ? '仅主办方可见' : '未提供'}}</text></view>
+      <view class="between">我的联系电话<text class="z-sub">{{c.self.contact ? '仅主办方可拨打' : '未提供'}}</text></view>
       <view class="z-row"><button hover-class="tap-pressed" class="z-text" data-panel="contact" bindtap="openSheet">{{c.self.contact ? '更换号码' : '自愿提供电话'}}</button><button hover-class="tap-pressed" wx:if="{{c.self.contact}}" class="z-danger" bindtap="revoke">撤回电话</button></view>
     </view>
   </block>
@@ -77,7 +77,7 @@
     <view wx:if="{{info.rules}}" class="notice-copy">{{info.rules}}</view>
   </view>
   <block wx:if="{{view === 'preview'}}">
-    <view class="z-help">{{info.published ? '所有访客可查看赛事，联系电话仅在点击咨询时提供。' : '凭邀请码、赛事号或分享卡片访问，大厅不展示。'}}</view>
+    <view class="z-help">{{info.published ? '所有访客可查看赛事并拨打咨询电话。页面隐藏号码中段，拨号时可能显示完整号码。' : '凭邀请码、赛事号或分享卡片访问，大厅不展示。'}}</view>
     <view class="z-error" wx:if="{{error}}">{{error}}</view>
     <view class="z-row"><button hover-class="tap-pressed" class="z-alt" bindtap="back">返回修改</button><button hover-class="tap-pressed" class="z-main" disabled="{{busy || accountBusy}}" loading="{{busy}}" bindtap="publish">确认发布</button></view>
   </block>

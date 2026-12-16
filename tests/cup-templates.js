@@ -84,6 +84,21 @@ module.exports = function (page, route, check) {
       page.setData({ panel, person: example().players[0], qr: cups.localCode(example().scene), posterPath: 'wxfile://fixture.png' })
       check()
     }
+    // Legacy payloads must never be bound to a text, button, aria or data attribute.
+    const originalNight = page.data.night
+    for (const night of [false, true]) {
+      for (const [contactLabel, maskedPhone] of [['联系主办方', '021****1234'], ['联系选手 · 青竹', '139****8901']]) {
+        page.setData({ panel: 'phone', night, contactLabel, phone: '13912348901', dialTicket: 'private-dial-ticket',
+          checking: true, maskedPhone: '' })
+        check()
+        page.setData({ checking: false, maskedPhone })
+        check()
+        page.setData({ checking: true })
+        check()
+      }
+    }
+    page.close()
+    page.setData({ night: originalNight, phone: '', dialTicket: '' })
     for (const c of [draw(4), draw(13), draw(32), finish(), { ...draw(), owner: false, me: 1 }]) {
       page.present(c)
       for (const tab of page.data.tabs) {

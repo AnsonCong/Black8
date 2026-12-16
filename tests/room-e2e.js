@@ -27,7 +27,7 @@ function createDevice(view = 'join') {
   const files = new Map()
   const storage = new Map()
   const tips = []
-  const test = { tips, drop: false, writes: 0, notices: 0, healthChecks: 0 }
+  const test = { tips, calls: [], drop: false, writes: 0, notices: 0, healthChecks: 0 }
   const name = 'player' + index
   const local = index % 2 === 0
   async function request(o) {
@@ -88,6 +88,10 @@ function createDevice(view = 'join') {
     login: o => o.success({ code: 'dev:' + name }),
     requirePrivacyAuthorize: o => o.success({}),
     getPrivacySetting: o => o.success({ needAuthorization: false }),
+    makePhoneCall(o) {
+      test.calls.push(o.phoneNumber)
+      o.complete({ errMsg: 'makePhoneCall:ok' })
+    },
     scanCode(o) {
       assert.deepEqual(Array.from(o.scanType), ['qrCode', 'wxCode'])
       o.success(test.scanResult)
