@@ -10,7 +10,7 @@ const response = body => body.purpose === 'preview' ? preview : { phone: digits 
 async function setup(t, reply = response, cup = example()) {
   restart()
   const device = mockDevice()
-  const api = require('../miniprogram/lib/online')
+  const api = require('./cup-fixtures').signedIn(t)
   const requests = []
   const calls = []
   const patches = []

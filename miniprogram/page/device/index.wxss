@@ -1,4 +1,5 @@
 @import "../../ui/zmp.wxss";
+@import "../../ui/cup-access.wxss";
 .history-page { padding: 0; }
 .history-tabs { margin-bottom:26rpx; }
 .report-item { width:100%; min-width:0; text-align:left; gap:14rpx; }

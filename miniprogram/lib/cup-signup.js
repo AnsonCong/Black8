@@ -3,7 +3,7 @@ const cups = require('./cup-store')
 const rules = require('./tournament')
 const { telephone } = require('./cup-editor')
 
-const data = { signedIn: false, askDay: '', askTime: '', myName: '', person: null, reveal: false }
+const data = { askDay: '', askTime: '', myName: '', person: null, reveal: false }
 const actions = {
   openSheet(e) {
     const { panel, no } = e.currentTarget.dataset

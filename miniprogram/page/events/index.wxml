@@ -1,5 +1,7 @@
 <view class="z-page events {{night ? 'night' : 'day'}}">
   <include src="../../ui/top.wxml"/>
+  <block wx:if="{{cupAccess !== 'open'}}"><include src="../../ui/cup-access.wxml"/></block>
+  <block wx:else>
   <view class="bar">
     <button hover-class="tap-pressed" class="tab {{section === 'hall' ? 'chosen-tab' : ''}}" data-section="hall" bindtap="enter">赛事大厅</button>
     <button hover-class="tap-pressed" class="tab {{section === 'mine' ? 'chosen-tab' : ''}}" data-section="mine" bindtap="enter">我的赛事<text wx:if="{{pendingCount}}" class="badge">{{pendingCount > 99 ? '99+' : pendingCount}}</text></button>
@@ -28,9 +30,6 @@
     <view class="between filters">
       <button hover-class="tap-pressed" wx:for="{{categories}}" wx:key="*this" class="{{mineTab === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="role">{{item}}</button>
     </view>
-    <button hover-class="tap-pressed" wx:if="{{!signedIn && mineTab !== 2}}" class="z-group" bindtap="signIn">
-      <view class="z-fill">登录后查看联机赛事<view class="z-sub">朋友快赛无需登录</view></view><text class="z-tag">微信登录 ›</text>
-    </button>
     <block wx:if="{{mineTab === 0 && queue.length}}">
       <view class="z-label">赛前确认</view>
       <view wx:for="{{queue}}" wx:key="id" class="z-card">
@@ -92,7 +91,7 @@
       <view class="between z-sheet-title">{{panel === 'new' ? '新建赛事' : panel === 'city' ? '按城市筛选' : '输入赛事号'}}<button hover-class="tap-pressed" class="z-close" bindtap="close" aria-label="关闭">×</button></view>
       <block wx:if="{{panel === 'new'}}">
         <button hover-class="tap-pressed" class="z-hero choice-card" data-mode="quick" bindtap="create">
-          <image class="ball" src="/assets/balls/8.png"/><view class="z-fill">朋友快赛<view class="z-sub">一部手机就能排签，免登录</view></view>›
+          <image class="ball" src="/assets/balls/8.png"/><view class="z-fill">朋友快赛<view class="z-sub">一部手机排签，进度只存本机</view></view>›
         </button>
         <button hover-class="tap-pressed" class="choice-card pro" data-mode="club" bindtap="create">
           <image class="ball" src="/assets/balls/9.png"/><view class="z-fill">球房办赛<view class="z-sub">公开或邀请报名，多人同步赛程</view></view>›
@@ -113,5 +112,6 @@
       </block>
     </view>
   </view>
+  </block>
   <include src="../../ui/account.wxml"/>
 </view>

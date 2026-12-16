@@ -27,6 +27,7 @@ function enter(page) {
 
 function allowed(page, slot) {
   const d = page.data
+  if (d.cupAccess !== 'open') return false
   if (slot === 'cupHall') {
     return d.section === 'hall' && d.hall.length >= 4 && !d.next && !d.pendingCount && !d.queue.length &&
       !d.error && !d.mineError

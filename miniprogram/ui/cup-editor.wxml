@@ -34,7 +34,7 @@
         <input class="z-input" type="text" maxlength="24" placeholder="建议填写球房对外营业电话" value="{{line}}" bindinput="input" data-field="line"/>
         <view>接听时段（选填）</view>
         <input class="z-input" maxlength="36" placeholder="如 每天 14:00 至 22:00" value="{{form.contactNote}}" bindinput="edit" data-field="contactNote"/>
-        <checkbox-group bindchange="consentChanged"><label class="c-consent"><checkbox value="agree" checked="{{consent}}" color="#00694e"/>我有权公开此号码，同意访客在赛事结束前拨打咨询。页面隐藏号码中段，拨号时访客可能看到完整号码。转邀请赛或结束后删除。</label></checkbox-group>
+        <checkbox-group bindchange="consentChanged"><label class="c-consent"><checkbox value="agree" checked="{{consent}}" color="#00694e"/>我有权公开此号码，同意已登录用户在赛事结束前拨打咨询。页面隐藏号码中段，拨号时访客可能看到完整号码。转邀请赛或结束后删除。</label></checkbox-group>
       </block>
     </block>
   </view>
@@ -77,5 +77,5 @@
     <button hover-class="tap-pressed" class="z-alt" bindtap="saveDraft">保存草稿</button>
     <button hover-class="tap-pressed" class="z-main" bindtap="previewEvent">预览赛事 ›</button>
   </view>
-  <view class="z-help center">{{quick ? '仅在本机保存，无需登录' : '草稿只存在本机，不保存电话或授权选择'}}</view>
+  <view class="z-help center">{{quick ? '快赛名单和赛果仅保存在本机' : '草稿只存在本机，不保存电话或授权选择'}}</view>
 </block>

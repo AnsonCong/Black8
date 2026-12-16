@@ -42,7 +42,10 @@ function createDevice(view = 'join') {
       assert.equal(o.header.Authorization, undefined)
       assert.equal(o.data, undefined)
       test.healthChecks++
-    } else assert.ok(url.startsWith(address + '/v1/'))
+    } else {
+      assert.ok(url.startsWith(address + '/v1/'))
+      if (url.startsWith(address + '/v1/discover/')) assert.ok(o.header.Authorization?.startsWith('Bearer '))
+    }
     try {
       const res = await fetch(url, { method: o.method, headers: o.header,
         body: o.data !== undefined ? JSON.stringify(o.data) : undefined })
@@ -116,6 +119,7 @@ function createDevice(view = 'join') {
     setKeepScreenOn() {}, vibrateShort() {}
   }
   const sandbox = vm.createContext({ wx, Date, Promise, setTimeout, clearTimeout, setInterval, clearInterval,
+    App(app) { test.app = app },
     Page(page) {
       test.page = { ...page, data: clone(page.data), setData(patch, done) {
         for (const [key, value] of Object.entries(patch)) {
@@ -139,8 +143,13 @@ function createDevice(view = 'join') {
       n => load(require.resolve(path.resolve(path.dirname(file), n))), mod, mod.exports)
     return mod.exports
   }
-  load(path.join(root, 'page/room/index.js'))
+  load(path.join(root, 'app.js'))
   test.api = load(path.join(root, 'lib/online.js'))
+  test.app.onShow()
+  assert.equal(test.healthChecks, local ? 0 : 1)
+  assert.equal(test.api.identity(), null)
+  assert.equal(test.api.ready(), false)
+  load(path.join(root, 'page/room/index.js'))
   const page = test.page
   page.onLoad({ view, online: '1' })
   page.onShow()

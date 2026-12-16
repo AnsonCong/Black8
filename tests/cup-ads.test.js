@@ -15,7 +15,8 @@ function setup(t, cup = done(), disk) {
   restart()
   const device = mockDevice(disk)
   const ads = require('../miniprogram/lib/ads')
-  const api = require('../miniprogram/lib/online')
+  const api = require('./cup-fixtures').signedIn(t)
+  t.mock.method(api, 'call', async () => ({ items: [], pending: 0 }))
   const original = ads.data
   const observers = []
   const pages = []
@@ -105,7 +106,6 @@ test('满四场才按可见性加载，筛选、切后台、关广告和回看�
 test('有待办、下一场、我的赛事、身份加载中和获取待办失败均不插广告', async t => {
   const { api, open, observers } = setup(t)
   let respond
-  t.mock.method(api, 'ready', () => true)
   t.mock.method(api, 'call', () => new Promise(resolve => { respond = resolve }))
   const page = await open(hall)
   assert.equal(page.data.mineLoading, true)

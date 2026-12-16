@@ -1,4 +1,5 @@
 @import "../../ui/zmp.wxss";
+@import "../../ui/cup-access.wxss";
 .cup-page { word-break:break-word; }
 .center { text-align:center; }
 .fill { width:100%; }

@@ -7,33 +7,49 @@ const results = require('../../lib/results')
 const theme = require('../../lib/theme')
 const local = require('../../lib/local-room')
 const cups = require('../../lib/cup-store')
+const access = require('../../lib/cup-access')
+const account = require('../../lib/account')
 const variants = require('../../lib/variants')
 
 const PAGE_SIZE = 8
 
 Page({
   data: {
-    backButton: true, source: 'pool', reports: [], cups: [],
+    ...account.data, ...access.data, backButton: true, source: 'pool', reports: [], cups: [],
     ...ads.data('history'), filters: results.filters, filter: 'all',
     stats: results.overview([]), rows: [], active: [], more: false, limit: store.HISTORY_LIMIT
   },
-  ...ads.events,
+  ...ads.events, ...account.actions, ...access.actions,
   back: device.back,
   toggleTheme: theme.toggleTheme,
   onLoad() {
     this.setData(device.header())
   },
   onShow() {
+    this._visible = true
     theme.refresh(this)
     const rotation = store.read('rotation')
     this.setData({ hasRotation: !!(rotation && (rotation.active || (rotation.history && rotation.history.length))) })
     this.refresh(this.data.filter, PAGE_SIZE)
     this.showLocal()
+    if (this.data.source === 'quick') this.checkCupAccess()
+  },
+  onHide() { this._visible = false; this._cupEntry = null },
+  onUnload() { this._unloaded = true; this.onHide() },
+  clearPrivate() { this.setData({ cups: [] }) },
+  onCupReady() {
     this.setData({ cups: cups.history().map(c => ({ id: c.id, title: c.title, count: c.count, phase: c.phase,
       date: variants.date(c.closedAt || c.createdAt), game: variants.title(c) })) })
   },
-  selectSource(e) { this.setData({ source: e.currentTarget.dataset.value }) },
-  openCup(e) { cups.open({ id: e.currentTarget.dataset.id, local: true }) },
+  selectSource(e) {
+    const source = e.currentTarget.dataset.value
+    this.setData({ source })
+    if (source === 'quick') this.checkCupAccess()
+    else this._cupEntry = null
+  },
+  openCup(e) {
+    if (this.data.cupAccess === 'open') cups.open({ id: e.currentTarget.dataset.id, local: true })
+  },
   showLocal() {
     const reports = local.history().map(item => ({ ...item, date: variants.date(item.closedAt) }))
     this.setData({ reports, draft: !!local.current() })

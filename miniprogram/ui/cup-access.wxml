@@ -1,0 +1,20 @@
+<view wx:if="{{cupAccess === 'checking'}}" class="cup-wait z-sub">正在恢复登录…</view>
+<view wx:else class="cup-welcome">
+  <view class="z-hero cup-cover">
+    <view class="cup-art" aria-hidden="true">
+      <image class="cue-red" src="/assets/balls/3.png"/>
+      <image class="cue-gold" src="/assets/balls/9.png"/>
+      <image class="cue-eight" src="/assets/balls/8.png"/>
+    </view>
+    <view class="cup-sports">中式八球 · 斯诺克</view>
+    <view class="z-title">{{source === 'quick' ? '本机快赛' : backButton ? navTitle : '找比赛，办比赛'}}</view>
+    <view class="z-sub">{{source === 'quick' || cupOnDevice ? '一部手机，抽签记分看赛果' : '报名参赛 · 自动排签 · 赛程同步'}}</view>
+  </view>
+  <view class="z-card cup-entry">
+    <view class="z-strong">{{backButton ? '登录后继续' : '登录后进入赛事中心'}}</view>
+    <view class="z-help">{{source === 'quick' || cupOnDevice ? '快赛记录只保存在这台设备上，登录不会把名单或赛果上传到云端。' : '用微信账号同步报名和赛程。只看比赛无需填写昵称或电话，也不会自动报名。'}}</view>
+    <view class="z-error" wx:if="{{cupAccessError}}">{{cupAccessError}}</view>
+    <button hover-class="tap-pressed" class="z-main" bindtap="signInCup" disabled="{{accountBusy}}">{{cupAccess === 'retry' ? '重新连接' : '微信登录'}}</button>
+    <button hover-class="tap-pressed" class="z-text" bindtap="cupHome">回首页，本机记分无需登录</button>
+  </view>
+</view>

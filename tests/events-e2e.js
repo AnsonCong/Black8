@@ -6,16 +6,26 @@ const { calendar } = require('../miniprogram/lib/tournament')
 module.exports = async function events(createDevice, until) {
   const [owner, a, b, c, d, guest] = Array.from({ length: 6 }, () => createDevice())
   const players = [a, b, c, d]
-  const login = async (page, nickname) => {
+  const enter = async page => {
+    assert.equal(page.data.cupAccess, 'guest')
+    assert.equal(page.data.accountPanel, '')
+    page.signInCup()
     await until(() => page.data.accountPanel === 'notice', '主动选择登录')
     assert.equal(page.data.privacyAccepted, false)
+    assert.equal(page.data.termsAccepted, false)
     chooseAgreements(page, 'terms', 'privacy')
     await page.allowLogin()
+    assert.equal(page.data.cupAccess, 'open')
+    assert.equal(page.data.accountPanel, '')
+  }
+  const name = async (page, nickname) => {
+    await until(() => page.data.accountPanel === 'name', '报名或发布时才需要昵称')
     assert.equal(page.data.accountPanel, 'name')
     await page.submitNickname({ detail: { value: { nickname } } })
   }
   const tomorrow = calendar(Date.now() + 86400000)
   const host = owner.open('tournament', { mode: 'club' })
+  await enter(host)
   host.cityPicked({ detail: { value: ['上海市', '市辖区'] } })
   host.setData({ 'form.title': '上海公开赛', 'form.cap': '4', 'form.time': '18:00', 'form.venue': '球馆',
     'form.address': '东侧一楼', 'form.published': true, line: '02155551234' })
@@ -27,7 +37,7 @@ module.exports = async function events(createDevice, until) {
   host.previewEvent()
   assert.equal(host.data.view, 'preview')
   host.publish()
-  await login(host, '主办人')
+  await name(host, '主办人')
   await until(() => host.data.c?.code && !host.data.busy, '球房发布成功')
   const { id, scene, code } = host.data.c
   const share = host.onShareAppMessage({ from: 'button', target: { dataset: { kind: 'event' } } })
@@ -37,7 +47,9 @@ module.exports = async function events(createDevice, until) {
   assert.match(host.data.qr.src, /^data:image\/gif/)
   host.close()
   const lobby = guest.open('events')
-  await until(() => !lobby.data.loading, '游客进入大厅')
+  assert.equal(lobby.data.hall.length, 0)
+  await enter(lobby)
+  await until(() => !lobby.data.loading, '观众登录进入大厅')
   assert.equal(lobby.data.hall[0].city, '上海')
   lobby.sheet(tap({ panel: 'city' }))
   await until(() => lobby.data.cities.length, '可用赛事城市')
@@ -47,7 +59,7 @@ module.exports = async function events(createDevice, until) {
   lobby.setCity({ ...tap({}), detail: { value: ['上海市', '市辖区'] } })
   await until(() => !lobby.data.loading, '上海筛选')
   assert.equal(lobby.data.hall[0].id, id)
-  assert.equal(guest.api.identity(), null)
+  assert.equal(guest.api.identity().nickname, '')
   guest.scanResult = { result: 'ZMPC1:' + scene }
   lobby.scan()
   assert.equal(guest.route, share.path)
@@ -62,14 +74,17 @@ module.exports = async function events(createDevice, until) {
   spectator.close()
   assert.equal(spectator.data.maskedPhone, '')
   assert.equal(spectator._phoneRequest, null)
-  assert.equal(guest.api.identity(), null)
-  console.log('PASS 发布、草稿不存电话、无登录浏览、省市筛选、扫码、咨询电话')
+  assert.equal(guest.api.identity().nickname, '')
+  assert.equal(spectator.data.c.me, 0)
+  console.log('PASS 发布、草稿不存电话、登录观赛免填昵称、省市筛选、扫码、咨询电话')
   for (let i = 0; i < players.length; i++) {
     const client = players[i]
     const p = client.open('tournament', i === 0 ? { code } : i === 1 ? { id } : { scene })
+    assert.equal(p.data.c, null)
+    await enter(p)
     await until(() => p.data.c, '进入赛事')
     p.enroll()
-    await login(p, ['同名', '同名', '青松', '远山'][i])
+    await name(p, ['同名', '同名', '青松', '远山'][i])
     await until(() => p.data.panel === 'join', '登录后确认报名')
     if (!i) p.setData({ line: '13800138000', consent: true })
     await p.saveContact()

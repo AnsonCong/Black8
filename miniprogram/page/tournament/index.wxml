@@ -1,5 +1,7 @@
 <view class="z-page cup-page {{night ? 'night' : 'day'}}">
   <include src="../../ui/top.wxml"/>
+  <block wx:if="{{cupAccess !== 'open'}}"><include src="../../ui/cup-access.wxml"/></block>
+  <block wx:else>
   <include src="../../ui/cup-editor.wxml"/>
   <include src="../../ui/cup-draw.wxml"/>
   <include src="../../ui/cup-schedule.wxml"/>
@@ -79,6 +81,7 @@
       <view wx:if="{{error}}" class="z-error">{{error}}</view>
     </view>
   </view>
+  </block>
   <include src="../../ui/account.wxml"/>
 </view>
 <canvas type="2d" id="cupPoster" class="offscreen"/>

@@ -4,6 +4,7 @@ const account = require('../../lib/account')
 const device = require('../../lib/device')
 const share = require('../../lib/share')
 const cups = require('../../lib/cup-store')
+const access = require('../../lib/cup-access')
 const rules = require('../../lib/tournament')
 const editor = require('../../lib/cup-editor')
 const matches = require('../../lib/cup-matches')
@@ -16,33 +17,46 @@ const cupAds = require('../../lib/cup-ads')
 const nav = { overview: '详情', players: '名单', games: '赛程', tree: '晋级图', changes: '记录' }
 
 Page({
-  data: { ...account.data, ...editor.data, ...matches.data, ...signup.data, ...contact.data, ...poster.data, ...ads.data(),
+  data: { ...account.data, ...access.data, ...editor.data, ...matches.data, ...signup.data, ...contact.data, ...poster.data, ...ads.data(),
     navTitle: '赛事详情', backButton: true, view: 'detail', tab: 'overview', panel: '', tabs: [],
     c: null, error: '', syncError: '', busy: false, loading: false, synced: '', info: null },
-  ...account.actions, ...editor.actions, ...matches.actions, ...signup.actions, ...contact.actions, ...poster.actions,
+  ...account.actions, ...access.actions, ...editor.actions, ...matches.actions, ...signup.actions, ...contact.actions, ...poster.actions,
   ...cupAds.events,
   onLoad(query = {}) {
     this._epoch = 0
     this._delta = 0
     this._visible = false
     this.setData(device.header())
-    if (['quick', 'club', 'draft'].includes(query.mode)) return this.editor(query.mode, query.draft)
+    if (['quick', 'club', 'draft'].includes(query.mode)) {
+      this._editorEntry = { mode: query.mode, draft: query.draft }
+      this.setData({ cupOnDevice: query.mode === 'quick',
+        navTitle: { quick: '朋友快赛', club: '球房办赛', draft: '赛事草稿' }[query.mode] })
+      return
+    }
     this._local = /^q-[0-9a-f-]{36}$/.test(query.quick)
     this._id = this._local ? query.quick : /^[a-f0-9-]{36}$/.test(query.id) ? query.id : ''
     this._invite = cups.scene(query.scene) || (/^\d{6}$/.test(query.code) ? query.code : '')
     this._report = query.report === '1'
     this._reviewEntry = !!this._id && !this._local && !this._invite
+    if (this._local || this._invite || this._report) {
+      this.setData({ cupOnDevice: this._local, navTitle: this._local ? '本机快赛' : this._invite ? '赛事邀请' : '赛事回顾' })
+    }
     if (!this._id && !this._invite) this.setData({ error: '赛事入口无效，请检查赛事号或重新扫码' })
   },
   onShow() {
     theme.refresh(this)
     this._visible = true
+    this.checkCupAccess()
+  },
+  onCupReady() {
     cupAds.enter(this)
-    if (this._scope && (!api.ready() || api.identity() && api.identity().accountScope !== this._scope)) this.clearPrivate()
-    if (this.data.view === 'detail' && !this.data.panel && !this.data.accountPanel && !this.data.busy) this.pull(true)
+    if (this.data.view !== 'detail' || this.data.panel || this.data.accountPanel || this.data.busy) return
+    if (this._editorEntry && !this._id) return this.editor(this._editorEntry.mode, this._editorEntry.draft)
+    return this.pull(true)
   },
   onHide() {
     this._visible = false
+    this._cupEntry = null
     this._phoneRequest = null
     this.stop()
     if (this.data.panel === 'phone') this.close()
@@ -71,12 +85,12 @@ Page({
     cupAds.reset(this)
     this._scope = this._ticket = this._draw = this._cup = this._cachedQR = null
     this._phoneRequest = null
-    this.setData({ ...signup.data, ...contact.data, ...matches.data, ...poster.data, c: null, info: null, panel: '',
-      tab: 'overview', view: 'detail', error: '', line: '', consent: false, signedIn: false })
+    this.setData({ ...editor.data, ...signup.data, ...contact.data, ...matches.data, ...poster.data, c: null, info: null,
+      panel: '', tab: 'overview', view: 'detail', loading: false, error: '', syncError: '', navTitle: '赛事详情' })
   },
   watch() {
     clearTimeout(this._timer)
-    if (this._unloaded || !this._visible || this.data.view !== 'detail' || this.data.panel || this.data.accountPanel) return
+    if (this._unloaded || !this._visible || this.data.cupAccess !== 'open' || this.data.view !== 'detail' || this.data.panel || this.data.accountPanel) return
     const cup = this._cup
     if (this._ticks && (!cup || !cup.games.some(m => m.started && !m.winner))) {
       clearInterval(this._ticks)
@@ -97,7 +111,7 @@ Page({
     this.setData({ matchList: current })
   },
   async pull(force = false, patch = {}) {
-    if ((!this._id && !this._invite) || this._unloaded) return
+    if (this.data.cupAccess !== 'open' || (!this._id && !this._invite) || this._unloaded) return
     clearTimeout(this._timer)
     const epoch = ++this._epoch
     if (!this._cup) this.setData({ loading: true, error: '' })
@@ -114,8 +128,6 @@ Page({
       const c = await api.discover('POST', '/discover/cup', body)
       if (epoch !== this._epoch || this._unloaded) return
       this._delta = c.now - Date.now()
-      const who = api.identity()
-      this._scope = who ? who.accountScope : ''
       if (!c.unchanged) {
         this._id = c.id
         if (!c.published && !c.owner && !c.me) this._invite = c.scene
@@ -130,7 +142,8 @@ Page({
       }
     } catch (err) {
       if (epoch !== this._epoch || this._unloaded) return
-      if (['NOT_FOUND', 'ACCOUNT', 'CLOSED', 'ACCOUNT_GONE', 'CONSENT'].includes(err.code)) {
+      if (this.lostCupAccess(err)) return
+      if (['NOT_FOUND', 'CLOSED'].includes(err.code)) {
         this.clearPrivate()
         this.setData({ loading: false, error: err.code === 'NOT_FOUND' ? '赛事已取消、不再公开或入口已失效' : err.message })
       } else if (this._cup) {
@@ -166,14 +179,14 @@ Page({
     const { games, rounds, changes, players, active, ...info } = c
     this.setData({ ...patch, c, info, milestones: editor.milestones(c), tab: tabs.includes(target) ? target : 'overview', round,
       tabs: tabs.map(key => ({ key, title: nav[key] })), matchList: current ? current.list : [],
-      view: 'detail', panel: '', error: '', syncError: '', loading: false, signedIn: api.ready(),
+      view: 'detail', panel: '', error: '', syncError: '', loading: false,
       navTitle: c.local ? '朋友快赛' : this._report ? '赛事回顾' : c.owner ? '我的赛事' : '赛事详情',
       synced: c.local ? '仅此设备' : rules.timeOf(c.now) }, () => cupAds.observe(this, 'cupReview'))
     this.watch()
     if (finished && wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
   async execute(action, patch = {}) {
-    if (this.data.busy || this._unloaded || !this._cup) return
+    if (this.data.cupAccess !== 'open' || this.data.busy || this._unloaded || !this._cup) return
     const c = this._cup
     this.stop()
     this.setData({ busy: true, error: '' })
@@ -211,7 +224,7 @@ Page({
     }
   },
   failure(err) {
-    if (this._unloaded) return
+    if (this._unloaded || this.lostCupAccess(err)) return
     const text = err.code === 'NETWORK' ? '未收到回执，请检查网络后重试同一操作' : err.message || '操作失败，请重试'
     this.setData({ error: text })
     device.tip(text)
@@ -265,7 +278,7 @@ Page({
   },
   onShareAppMessage(e) {
     const invite = e && e.from === 'button' && e.target && e.target.dataset && e.target.dataset.kind === 'event'
-    if (invite && this.data.view === 'detail') return cups.invitation(this._cup)
+    if (this.data.cupAccess === 'open' && invite && this.data.view === 'detail') return cups.invitation(this._cup)
     return share.card()
   }
 })

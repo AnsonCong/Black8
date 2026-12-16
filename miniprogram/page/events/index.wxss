@@ -1,4 +1,5 @@
 @import "../../ui/zmp.wxss";
+@import "../../ui/cup-access.wxss";
 .bar,.actions { display:flex; align-items:center; gap:18rpx; margin:14rpx 0 26rpx; }
 .tab { font-weight:600; font-size:31rpx; color:var(--dim); position:relative; min-height:82rpx; }
 .chosen-tab { color:var(--ink); font-weight:750; }

@@ -30,4 +30,12 @@ function cupRecord() {
       { no: 4, round: 3, result: 'SCORE', won: true, score: 5, other: 2, at: now - 3000,
         opponent: { no: 4, name: '同名', peer: 'a' } }] }
 }
-module.exports = { now, example, draw, finish, room, cupRecord }
+function signedIn(t) {
+  const api = require('../miniprogram/lib/online')
+  const user = { accountScope: 'cup-tester', nickname: '测试球友' }
+  t.mock.method(api, 'ready', () => true)
+  t.mock.method(api, 'identity', () => user)
+  t.mock.method(api, 'activeIdentity', () => user)
+  return api
+}
+module.exports = { now, example, draw, finish, room, cupRecord, signedIn }

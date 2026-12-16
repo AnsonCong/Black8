@@ -64,6 +64,9 @@
     </view>
   </block>
   </block>
+  <block wx:elif="{{source === 'quick' && cupAccess !== 'open'}}">
+    <include src="../../ui/cup-access.wxml"/>
+  </block>
   <block wx:elif="{{source === 'quick'}}">
     <view class="z-help">仅保留这台设备的快赛，已结束的保留最近 20 场。</view>
     <button hover-class="tap-pressed" wx:for="{{cups}}" wx:key="id" class="z-group" data-id="{{item.id}}" bindtap="openCup">
@@ -88,5 +91,6 @@
     </view>
   </block>
   <include src="../../ui/ad.wxml" />
+  <include src="../../ui/account.wxml"/>
 </view>
 </view>

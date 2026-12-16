@@ -41,6 +41,291 @@ function client(t, overrides = {}, disk) {
 }
 
 const privacyReady = { statusCode: 200, data: { status: 'UP', privacyVersion: '2' } }
+const tick = () => new Promise(resolve => setImmediate(resolve))
+
+function openApp() {
+  let app
+  global.App = definition => { app = definition }
+  try { require('../miniprogram/app') } finally { delete global.App }
+  app.onShow()
+  return app
+}
+
+test('首次进入仅查健康状态，反复切回不补拉，放置一天也不保活', async t => {
+  const { api, device, calls } = client(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  device.health = privacyReady
+  let privacyCalls = 0
+  wx.requirePrivacyAuthorize = wx.getPrivacySetting = () => { privacyCalls++ }
+  const app = openApp()
+  await tick()
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  assert.equal(api.identity(), null)
+  assert.equal(api.ready(), false)
+  assert.equal(device.disk.size, 0)
+  assert.equal(privacyCalls, 0)
+  assert.deepEqual(device.events, [])
+  app.onShow()
+  t.mock.timers.tick(3600000)
+  app.onHide()
+  t.mock.timers.tick(299999)
+  app.onShow()
+  app.onHide()
+  t.mock.timers.tick(86400000)
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  app.onShow()
+  await tick()
+  assert.deepEqual(calls, ['init', 'GET /health', 'GET /health'])
+  assert.equal(privacyCalls, 0)
+})
+
+test('打开后立即登录复用预热，服务就绪后才取微信码，已就绪也不重复检查', async t => {
+  const { api, device, calls } = client(t)
+  let finish
+  device.health = new Promise(resolve => { finish = resolve })
+  openApp()
+  const login = api.login(true)
+  const other = api.login(true)
+  await tick()
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  finish(privacyReady)
+  await Promise.all([login, other])
+  assert.deepEqual(calls, ['init', 'GET /health', 'wx.login', 'POST /v1/sessions/wechat'])
+  const later = client(t)
+  later.device.health = privacyReady
+  openApp()
+  await tick()
+  await later.api.login(true)
+  assert.deepEqual(later.calls, calls)
+})
+
+test('只用本机计分不会定时保活，预热过期后尝试登录会再次检查', async t => {
+  const { api, device, calls } = client(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  device.health = privacyReady
+  openApp()
+  await tick()
+  t.mock.timers.tick(3600000)
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  await api.login(true)
+  assert.deepEqual(calls, ['init', 'GET /health', 'GET /health', 'wx.login', 'POST /v1/sessions/wechat'])
+})
+
+test('预热和登录共用的请求超时后，若已切后台就不再补查', async t => {
+  const { api, device, calls } = client(t)
+  let fail
+  device.health = new Promise((resolve, reject) => { fail = reject })
+  const app = openApp()
+  const login = api.login(true)
+  await tick()
+  app.onHide()
+  fail(new Error('timeout'))
+  await assert.rejects(login, { code: 'NETWORK' })
+  assert.deepEqual(calls, ['init', 'GET /health'])
+})
+
+test('单独预热失败时不弹窗、不自动重试，用户登录后再检查；未配置、调试环境、旧 SDK 不阻塞启动', async t => {
+  const { api, device, calls } = client(t)
+  device.health = Promise.reject(new Error('timeout'))
+  openApp()
+  await tick()
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  assert.deepEqual(device.events, [])
+  device.health = privacyReady
+  await api.login(true)
+  assert.deepEqual(calls, ['init', 'GET /health', 'GET /health', 'wx.login', 'POST /v1/sessions/wechat'])
+  for (const config of [{ local: true }, { env: '' }, { service: '' }, {}]) {
+    const trial = client(t, config)
+    if (!Object.keys(config).length) delete wx.cloud
+    openApp()
+    await tick()
+    assert.deepEqual(trial.calls, [])
+    assert.deepEqual(trial.device.events, [])
+    assert.equal(trial.api.ready(), false)
+  }
+})
+
+test('冷启动超时只对健康检查补试一次，过期响应不能覆盖服务版本', async t => {
+  const { api, calls } = client(t)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const original = wx.cloud.callContainer
+  const probes = []
+  wx.cloud.callContainer = o => {
+    if (o.path !== '/health') return original(o)
+    assert.equal(o.timeout, 15000)
+    probes.push(o)
+  }
+  openApp()
+  const login = api.login(true)
+  await tick()
+  assert.equal(probes.length, 1)
+  t.mock.timers.tick(16000)
+  await tick()
+  assert.equal(probes.length, 2)
+  assert.deepEqual(calls, ['init'])
+  probes[1].success(privacyReady)
+  await login
+  probes[0].success({ statusCode: 200, data: { status: 'UP' } })
+  assert.equal(api.supportsErasure(), true)
+  assert.deepEqual(calls, ['init', 'wx.login', 'POST /v1/sessions/wechat'])
+  const failed = client(t)
+  failed.device.health = { statusCode: 503 }
+  await assert.rejects(failed.api.login(true), { code: 'UNAVAILABLE' })
+  assert.deepEqual(failed.calls, ['init', 'GET /health', 'GET /health'])
+})
+
+test('预热返回前退出，旧结果不能恢复账号或影响新一轮登录', async t => {
+  const { api, device, calls } = client(t)
+  let finish
+  device.health = new Promise(resolve => { finish = resolve })
+  openApp()
+  const login = api.login(true)
+  await tick()
+  await api.logout()
+  finish(privacyReady)
+  await assert.rejects(login, { code: 'ACCOUNT' })
+  assert.equal(api.supportsErasure(), false)
+  assert.equal(api.identity(), null)
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  device.health = privacyReady
+  await api.login(true)
+  assert.equal(calls.filter(x => x === 'GET /health').length, 2)
+})
+
+test('未登录时赛事页、直达链接、草稿和快赛都停留在登录入口，拒绝登录可以继续本机记分', async t => {
+  const { api, device, calls } = client(t)
+  const token = 'T' + 'a'.repeat(22)
+  for (const [method, path] of [['GET', 'cups'], ['GET', 'cities'], ['POST', 'cup'], ['POST', 'phone']]) {
+    await assert.rejects(api.discover(method, '/discover/' + path), { code: 'CONSENT' })
+  }
+  const links = [{ scene: token }, { code: '012345' }, { id: 'a'.repeat(36), report: '1' },
+    { mode: 'club' }, { mode: 'quick' }, { mode: 'draft' }, { quick: 'q-' + 'a'.repeat(36) }]
+  for (const [route, query] of [['events', {}], ...links.map(q => ['tournament', q]), ['device', {}]]) {
+    const page = launch('page/' + route + '/index', query)
+    if (route === 'device') page.selectSource(tap({ value: 'quick' }))
+    assert.equal(page.data.cupAccess, 'guest')
+    assert.equal(page.data.accountPanel, '')
+    if (route === 'events') {
+      await page.refresh()
+      page.sheet(tap({ panel: 'city' }))
+      page.scan()
+      page.create(tap({ mode: 'club' }))
+      assert.equal(page.data.panel, '')
+      assert.equal(page.data.hall.length, 0)
+      assert.equal(page.data.adUnit, '')
+      assert.equal(device.events.length, 0)
+    } else if (route === 'tournament') {
+      await page.retry()
+      assert.equal(page.data.c, null)
+      assert.deepEqual(page.data.form, {})
+      assert.equal(page._timer, undefined)
+      assert.ok(!JSON.stringify(page.data).includes(token))
+    }
+    page.signInCup()
+    assert.equal(page.data.accountPanel, 'notice')
+    assert.equal(page.data.termsAccepted, false)
+    assert.equal(page.data.privacyAccepted, false)
+    chooseAgreements(page, 'terms')
+    await page.allowLogin()
+    page.closeAccount()
+    assert.equal(page.data.cupAccess, 'guest')
+    assert.equal(page.data.accountPanel, '')
+    page.cupHome()
+    assert.deepEqual(device.events.at(-1), ['switchTab', '/page/home/index'])
+    page.onUnload()
+  }
+  const offline = launch('page/room/index', { game: 'POKER' })
+  offline.create()
+  assert.equal(offline.data.room.local, true)
+  offline.onUnload()
+  assert.deepEqual(calls, [])
+})
+
+test('登录后恢复分享邀请，不用填昵称，所有赛事读取都带会话，退出清理页面', async t => {
+  const { api, device } = client(t)
+  const cup = { ...require('./cup-fixtures').example(), owner: false, me: 0 }
+  device.health = privacyReady
+  const reads = []
+  const original = wx.cloud.callContainer
+  wx.cloud.callContainer = async o => {
+    if (o.path === '/health') return original(o)
+    if (o.path === '/v1/sessions/wechat') {
+      assert.deepEqual(o.data, { code: 'sample', noticeVersion: '2', resumeOnly: false })
+      const reply = await original(o)
+      reply.data.nickname = ''
+      return reply
+    }
+    assert.equal(o.header.Authorization, 'Bearer test-session')
+    reads.push([o.path, o.data])
+    if (o.path === '/v1/discover/cup') return { statusCode: 200, data: cup }
+    if (o.path === '/v1/sessions/current') return { statusCode: 204 }
+    return { statusCode: 200, data: [] }
+  }
+  const page = launch('page/tournament/index', { scene: cup.scene })
+  t.after(() => page.onUnload())
+  page.signInCup()
+  chooseAgreements(page, 'terms', 'privacy')
+  await page.allowLogin()
+  await tick()
+  assert.deepEqual(reads, [['/v1/discover/cup', { invite: cup.scene }]])
+  assert.equal(page.data.cupAccess, 'open')
+  assert.equal(page.data.accountPanel, '')
+  assert.equal(page.data.c.title, cup.title)
+  assert.equal(api.identity().nickname, '')
+  assert.ok(!JSON.stringify([...device.disk]).includes(cup.scene))
+  await api.discover('GET', '/discover/cities')
+  await api.discover('GET', '/discover/cups?city=')
+  await api.discover('POST', '/discover/phone', { id: cup.id, purpose: 'preview' })
+  assert.equal(reads.length, 4)
+  page.onHide()
+  await api.logout()
+  page.onShow()
+  assert.equal(page.data.cupAccess, 'guest')
+  assert.equal(page.data.c, null)
+  assert.equal(page.data.info, null)
+  assert.equal(page._cup, null)
+  assert.equal(page._scope, null)
+})
+
+test('历史同意只允许尝试恢复账号，隐私撤回或恢复失败时看不到赛事，离开后不能回填', async t => {
+  const { api, device } = client(t)
+  device.health = privacyReady
+  await api.login(true)
+  const saved = client(t, {}, new Map(device.disk))
+  saved.device.health = privacyReady
+  let release
+  wx.getPrivacySetting = o => { release = o.success }
+  const hall = launch('page/events/index')
+  assert.equal(hall.data.cupAccess, 'checking')
+  assert.equal(hall.data.hall.length, 0)
+  assert.deepEqual(saved.calls, [])
+  release({ needAuthorization: true })
+  await tick()
+  assert.equal(hall.data.cupAccess, 'guest')
+  assert.equal(hall.data.accountPanel, '')
+  assert.equal(hall._timer, undefined)
+  assert.deepEqual(saved.calls, [])
+  hall.onUnload()
+
+  const next = client(t, {}, device.disk)
+  next.device.health = { statusCode: 404 }
+  const page = launch('page/tournament/index', { mode: 'quick' })
+  await tick()
+  assert.equal(page.data.cupAccess, 'retry')
+  assert.deepEqual(page.data.form, {})
+  next.device.health = new Promise(resolve => { release = resolve })
+  const retry = page.signInCup()
+  await tick()
+  page.onHide()
+  release(privacyReady)
+  await retry
+  assert.deepEqual(page.data.form, {})
+  page.onShow()
+  assert.equal(page.data.cupAccess, 'open')
+  assert.equal(page.data.view, 'edit')
+  page.onUnload()
+  assert.equal(next.calls.filter(c => c === 'wx.login').length, 1)
+})
 
 test('我的、联机战绩、建房及入座都要求用户亲自选中两项，阅读、取消和退回不获取登录码', async t => {
   const { api, device, calls } = client(t)
@@ -165,7 +450,7 @@ test('微信授权接口缺失或恢复时未明确返回授权状态，保持�
   await page.allowLogin()
   const before = calls.slice()
   wx.getPrivacySetting = o => o.success({})
-  api.recheckPrivacy()
+  api.onBackground()
   await assert.rejects(api.profile(), { code: 'CONSENT' })
   assert.deepEqual(calls, before)
   assert.equal(api.ready(), false)
@@ -207,7 +492,7 @@ test('同意后才登录，重新进入时若微信要求重新授权则停止�
   wx.requirePrivacyAuthorize = o => { prompts++; o.success({}) }
   await api.login(true)
   const before = calls.slice()
-  api.recheckPrivacy()
+  api.onBackground()
   wx.getPrivacySetting = o => o.success({ needAuthorization: true })
   await assert.rejects(api.profile(), { code: 'CONSENT' })
   assert.equal(api.ready(), false)

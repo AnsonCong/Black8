@@ -6,14 +6,21 @@ const target = config.local ? 'local.' + config.localActor : config.env + '.' + 
 // Never use its saved flag to sign in after upgrading.
 const consentKey = 'zmp.v3.agreements.' + privacy.agreementVersion + '.' + privacy.noticeVersion + '.' + target
 const pendingKey = 'zmp.v3.pending.'
+const warmWindow = 5 * 60 * 1000
 let session
 let refreshing
 let cloudReady = false
 let serviceVersion = ''
+let healthTask
+let healthyUntil = 0
+let nextWarmupAt = 0
 let generation = 0
 let checkPrivacy = true
 
-function recheckPrivacy() { checkPrivacy = true }
+function onBackground() {
+  checkPrivacy = true
+  nextWarmupAt = Date.now() + warmWindow
+}
 
 function issue(message, code = 'NETWORK') {
   const error = new Error(message)
@@ -38,6 +45,10 @@ function supportsErasure() { return local() || serviceVersion === privacy.notice
 function ready() { return !!session || (enabled() && consented()) }
 function identity() {
   return session ? { accountScope: session.accountScope, nickname: session.nickname } : null
+}
+// A remembered consent flag is not a session. Recheck privacy on foreground resume.
+function activeIdentity() {
+  return session && !checkPrivacy && session.expiresAt > Date.now() + 20000 ? identity() : null
 }
 function init() {
   if (!enabled()) throw issue('联机尚未配置，可以先用本机记分', 'CONFIG')
@@ -101,6 +112,7 @@ function request(method, path, data, token, key) {
     }
     const fail = () => { clearTimeout(timeout); reject(issue('连接失败，请检查网络后重试')) }
     const params = { method, header, success, fail }
+    if (path === '/health') params.timeout = 15000
     if (data !== undefined) params.data = data
     try {
       if (local()) {
@@ -119,23 +131,50 @@ function raw(method, path, data, token, key) {
   return request(method, '/v1' + path, data, token, key)
 }
 
-// Check once per app launch, after consent and before obtaining any WeChat login code.
-async function checkCloudService() {
-  if (local() || serviceVersion) return
+// The cloud gateway may supply platform headers. /health ignores them and only checks the DB.
+// Login joins the same request, but only login can retry a transient failure.
+function probe() {
+  if (healthTask) return healthTask
+  const gen = generation
   const unavailable = () => issue('联机服务暂未就绪，请稍后重试或先用本机记分', 'UNAVAILABLE')
-  let health
+  const task = request('GET', '/health').then(health => {
+    if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    if (!health || health.status !== 'UP') throw unavailable()
+    serviceVersion = health.privacyVersion || '1'
+    healthyUntil = Date.now() + warmWindow
+  }, err => {
+    if (!err.status) throw err
+    const error = unavailable()
+    error.status = err.status
+    throw error
+  }).finally(() => {
+    if (healthTask === task) healthTask = null
+  })
+  healthTask = task
+  return task
+}
+
+async function warmup() {
+  // No heartbeat: only the first foreground entry and returns from a long absence.
+  if (config.local || !enabled() || Date.now() < nextWarmupAt) return
+  nextWarmupAt = Date.now() + warmWindow
+  try { await probe() } catch (err) { /* Offline use stays silent. A later login can check again. */ }
+}
+
+async function checkCloudService(gen) {
+  if (local() || (Date.now() < healthyUntil && !healthTask)) return
   try {
-    health = await request('GET', '/health')
+    await probe()
   } catch (err) {
-    if (err.status) throw unavailable()
-    throw err
+    const transient = err.code === 'NETWORK' || [502, 503, 504].includes(err.status)
+    if (!transient || gen !== generation || checkPrivacy) throw err
+    await probe()
   }
-  if (!health || health.status !== 'UP') throw unavailable()
-  serviceVersion = health.privacyVersion || '1'
 }
 
 async function login(allow = false) {
-  if (session && !checkPrivacy && session.expiresAt > Date.now() + 20000) return identity()
+  const active = activeIdentity()
+  if (active) return active
   if (refreshing) return refreshing
   if (!allow && !session && !consented()) throw issue('请先同意使用微信登录', 'CONSENT')
   if (!enabled()) throw issue('联机尚未配置，可以先用本机记分', 'CONFIG')
@@ -146,7 +185,7 @@ async function login(allow = false) {
     checkPrivacy = false
     if (session && session.expiresAt > Date.now() + 20000) return identity()
     init()
-    await checkCloudService()
+    await checkCloudService(gen)
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
     // A previous deployment only accepts the v1 request. Never downgrade a v2
     // automatic resume to an endpoint that would create a missing account.
@@ -214,6 +253,8 @@ function forget() {
   generation++
   session = null
   refreshing = null
+  healthTask = null
+  healthyUntil = 0
   serviceVersion = ''
   checkPrivacy = true
   if (wx.removeTabBarBadge) wx.removeTabBarBadge({ index: 1, fail() {} })
@@ -301,10 +342,10 @@ async function socket() {
   return result.socketTask
 }
 
-// Browsing the public hall or opening an invitation must work without wx.login.
+// Discovery, invitations and phone previews all require a live account session.
 function discover(method, path, data) {
   if (!/^\/discover\/(cups|cities|cup|phone)(\?|$)/.test(path)) throw issue('请检查赛事入口', 'INVALID')
-  return method === 'GET' || !ready() ? raw(method, path, data) : call(method, path, data)
+  return call(method, path, data)
 }
 
 async function eventWrite(path, data, key, scope) {
@@ -315,5 +356,5 @@ async function eventWrite(path, data, key, scope) {
   return withLoginCode(verifyCode => call('POST', path, { ...data, verifyCode }, key, scope))
 }
 
-module.exports = { local, enabled, ready, identity, login, profile, rename, logout, erase, recheckPrivacy, supportsErasure,
+module.exports = { local, enabled, ready, identity, activeIdentity, warmup, onBackground, login, profile, rename, logout, erase, supportsErasure,
   call, write, pending, socket, issue, discover, eventWrite, requestId }

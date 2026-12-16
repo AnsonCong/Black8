@@ -36,6 +36,11 @@ const actions = {
     }
     this.setData({ profileAvatar: '', avatarChange: 'remove', accountError: '' })
   },
+  promptLogin(done, sessionOnly = false) {
+    this._accountNext = done
+    this._sessionOnly = sessionOnly
+    this.setData({ ...unchecked, accountPanel: 'notice', accountError: '' })
+  },
   async requirePlayer(done, edit = false) {
     if (this.data.accountBusy) return
     if (!api.enabled()) {
@@ -46,19 +51,18 @@ const actions = {
       })
       return
     }
+    if (!api.ready()) return this.promptLogin(done)
     this._accountNext = done
-    if (!api.ready()) {
-      this.setData({ ...unchecked, accountPanel: 'notice', accountError: '' })
-      return
-    }
     this.setData({ accountBusy: true, accountError: '' })
     try {
       const me = await api.profile()
       if (this._unloaded) return
       if (edit || !me.nickname) this.openProfile(me)
       else this.finishAccount(me)
-    } catch (err) { this.setData({ ...unchecked, accountPanel: 'notice', accountError: err.message }) }
-    finally { this.setData({ accountBusy: false }) }
+    } catch (err) {
+      if (this._unloaded || (this.lostCupAccess && this.lostCupAccess(err))) return
+      this.setData({ ...unchecked, accountPanel: 'notice', accountError: err.message })
+    } finally { if (!this._unloaded) this.setData({ accountBusy: false }) }
   },
 
   async allowLogin() {
@@ -66,9 +70,11 @@ const actions = {
     if (this._unloaded || accountBusy || accountPanel !== 'notice' || !termsAccepted || !privacyAccepted) return
     this.setData({ accountBusy: true, accountError: '' })
     try {
-      await api.login(true)
+      const who = await api.login(true)
       if (this._unloaded) return
+      if (this._sessionOnly) return this.finishAccount(who)
       const me = await api.profile()
+      if (this._unloaded) return
       if (!me.nickname) this.openProfile(me)
       else this.finishAccount(me)
     } catch (err) {
@@ -104,6 +110,7 @@ const actions = {
   finishAccount(me) {
     const next = this._accountNext
     this._accountNext = null
+    this._sessionOnly = false
     this._editingScope = null
     this._savedPhoto = ''
     this.setData({ ...editor, ...unchecked, accountPanel: '', accountError: '' })
@@ -114,6 +121,7 @@ const actions = {
     if (this.data.accountBusy) return
     const declined = this.data.accountPanel === 'notice'
     this._accountNext = null
+    this._sessionOnly = false
     this._editingScope = null
     this._savedPhoto = ''
     this.setData({ ...editor, ...unchecked, accountPanel: '', accountError: '' })

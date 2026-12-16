@@ -62,7 +62,7 @@
       <button hover-class="tap-pressed" wx:if="{{c.address}}" class="z-light" bindtap="copyVenue">复制地址</button>
       <button hover-class="tap-pressed" wx:if="{{c.published && c.phase !== 'DONE'}}" class="z-alt" bindtap="requestPhone">联系主办方</button>
     </view>
-    <view wx:else class="z-sub">{{info.published ? '咨询电话将在发布后供访客拨打' : '仅凭邀请或赛事号可见'}}</view>
+    <view wx:else class="z-sub">{{info.published ? '发布后，已登录用户可拨打咨询电话' : '登录后凭邀请或赛事号查看'}}</view>
   </view>
   <view class="z-card" wx:if="{{info.gold || info.silver || info.awardNote}}">
     <view class="z-strong">奖项与荣誉</view>
@@ -77,7 +77,7 @@
     <view wx:if="{{info.rules}}" class="notice-copy">{{info.rules}}</view>
   </view>
   <block wx:if="{{view === 'preview'}}">
-    <view class="z-help">{{info.published ? '所有访客可查看赛事并拨打咨询电话。页面隐藏号码中段，拨号时可能显示完整号码。' : '凭邀请码、赛事号或分享卡片访问，大厅不展示。'}}</view>
+    <view class="z-help">{{info.published ? '已登录用户可查看赛事并拨打咨询电话。页面隐藏号码中段，拨号时可能显示完整号码。' : '登录后凭邀请码、赛事号或分享卡片访问，大厅不展示。'}}</view>
     <view class="z-error" wx:if="{{error}}">{{error}}</view>
     <view class="z-row"><button hover-class="tap-pressed" class="z-alt" bindtap="back">返回修改</button><button hover-class="tap-pressed" class="z-main" disabled="{{busy || accountBusy}}" loading="{{busy}}" bindtap="publish">确认发布</button></view>
   </block>

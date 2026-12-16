@@ -247,7 +247,7 @@ for (const route of app.pages) {
   }
   try {
     if (page.requirePlayer) {
-      const adCount = route === 'page/history/index' ? 1 : 0
+      const adCount = ['page/history/index', 'page/device/index'].includes(route) ? 1 : 0
       page.setData({ accountPanel: 'notice' })
       check(adCount, 0)
       for (const values of [['terms'], ['privacy'], ['privacy', 'terms'], []]) {

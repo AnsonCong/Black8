@@ -15,6 +15,7 @@ function active(page, request) {
 
 function unavailable(page, request, err) {
   if (!active(page, request)) return
+  if (err && page.lostCupAccess(err)) return
   const code = err && err.code
   if (request.dialTicket && (code === 'NETWORK' || code === 'LIMIT')) {
     page.setData({ checking: false, error: code === 'LIMIT' ? '操作频繁，请稍后再试' : '网络异常，请重新拨打' })
@@ -29,7 +30,7 @@ function unavailable(page, request, err) {
 const actions = {
   async requestPhone(e) {
     const { c, person, panel, busy, checking } = this.data
-    if (!this._visible || this._unloaded || busy || checking || !c || !c.published || c.phase === 'DONE') return
+    if (!this._visible || this._unloaded || this.data.cupAccess !== 'open' || busy || checking || !c || !c.published || c.phase === 'DONE') return
     const player = Number(e.currentTarget.dataset.no || 0)
     if (player === 0 && panel) return
     if (player !== 0 && (!c.owner || panel !== 'person' || !person || person.no !== player || !person.contact)) return

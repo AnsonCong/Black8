@@ -5,7 +5,7 @@
     <view class="z-strong">{{panel === 'line' ? '对外咨询电话' : '本场联系手机（自愿）'}}</view>
     <input class="z-input" maxlength="24" value="{{line}}" bindinput="input" data-field="line" placeholder="{{panel === 'line' ? '手机号或带区号的座机' : '不填也能参赛'}}"/>
     <checkbox-group bindchange="consentChanged">
-      <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权公开此号码，同意访客在赛事结束前拨打咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}页面隐藏号码中段，拨号时对方可能看到完整号码。</label>
+      <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权公开此号码，同意已登录用户在赛事结束前拨打咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}页面隐藏号码中段，拨号时对方可能看到完整号码。</label>
     </checkbox-group>
   </block>
   <button hover-class="tap-pressed" class="z-main" disabled="{{busy || ((line || panel === 'line') && !consent)}}" bindtap="saveContact">{{panel !== 'join' ? '保存电话' : c.count === c.cap ? '加入候补' : '确认报名'}}</button>

@@ -4,6 +4,7 @@ const device = require('../../lib/device')
 const theme = require('../../lib/theme')
 const share = require('../../lib/share')
 const cups = require('../../lib/cup-store')
+const access = require('../../lib/cup-access')
 const ads = require('../../lib/ads')
 const cupAds = require('../../lib/cup-ads')
 const rules = require('../../lib/tournament')
@@ -18,29 +19,45 @@ const safeItem = item => {
     count: c.count, cap: c.cap, status: c.status || '', gold: c.gold, nextLine: c.nextLine, opponent: c.opponent }
 }
 Page({
-  data: { ...account.data, ...ads.data(), navTitle: '赛事中心', section: 'hall', mineTab: 0, panel: '',
+  data: { ...account.data, ...access.data, ...ads.data(), navTitle: '赛事中心', section: 'hall', mineTab: 0, panel: '',
     categories: ['我参加的', '我主办的', '草稿'], phases: ['全部', '报名中', '进行中', '已结束'],
-    sports: ['全部项目', '中式八球', '斯诺克'], phase: 0, sport: 0, city: '', code: '', loading: false, signedIn: false,
+    sports: ['全部项目', '中式八球', '斯诺克'], phase: 0, sport: 0, city: '', code: '', loading: false,
     hall: [], mine: [], drafts: [], queue: [], pendingCount: 0, next: null, more: false, mineMore: false, mineError: '', error: '' },
-  ...account.actions,
+  ...account.actions, ...access.actions,
   ...cupAds.events,
   toggleTheme: theme.toggleTheme,
   onLoad() {
     this._list = []
     this._counter = 0
     this._mineVersion = 0
-    this.setData({ ...device.header(), city: store.read('cup.city') || '', cities: [] })
+    this.setData({ ...device.header(), cities: [] })
   },
   onShow() {
     theme.refresh(this)
     this._visible = true
-    cupAds.enter(this)
     const section = cups.section()
     if (section) this.setData({ section: section.name, mineTab: section.role })
-    this.refresh()
+    this.checkCupAccess()
+  },
+  onCupReady() {
+    this.setData({ city: store.read('cup.city') || '' })
+    cupAds.enter(this)
+    return this.refresh()
+  },
+  clearPrivate() {
+    this._counter++
+    this._mineVersion++
+    clearTimeout(this._timer)
+    this._list = []
+    this._ticket = null
+    cupAds.reset(this)
+    cups.badge(0)
+    this.setData({ mine: [], hall: [], cities: [], drafts: [], queue: [], next: null, pendingCount: 0,
+      panel: '', code: '', mineLoading: false, loading: false, more: false, mineMore: false, error: '', mineError: '' })
   },
   onHide() {
     this._visible = false
+    this._cupEntry = null
     cupAds.pause(this)
     this._counter++
     this._mineVersion++
@@ -52,11 +69,13 @@ Page({
   onUnload() { this._unloaded = true; this.onHide(); cupAds.leave() },
   onPullDownRefresh() { this.refresh().finally(() => wx.stopPullDownRefresh()) },
   refresh() {
+    if (this.data.cupAccess !== 'open') return Promise.resolve()
     const jobs = [this.loadMine()]
     if (this.data.section === 'hall') jobs.push(this.loadHall())
     return Promise.all(jobs)
   },
   async loadHall(append = false) {
+    if (this.data.cupAccess !== 'open') return
     cupAds.pause(this)
     const version = ++this._counter
     const { city, sport, phase, hall } = this.data
@@ -72,12 +91,13 @@ Page({
       if (hall[2] && (!rows[2] || rows[2].id !== hall[2].id)) cupAds.reset(this)
       this.setData({ hall: rows, more: page.length === 20 })
     } catch (err) {
-      if (version === this._counter) this.setData({ error: err.message })
+      if (version === this._counter && !this.lostCupAccess(err)) this.setData({ error: err.message })
     } finally {
       if (version === this._counter) this.setData({ loading: false }, () => cupAds.observe(this, 'cupHall'))
     }
   },
   renderMine() {
+    if (this.data.cupAccess !== 'open') return
     const tab = this.data.mineTab
     const rows = tab === 0 ? this._list.filter(c => c.me && c.status !== 'OUT') :
       tab === 1 ? cups.history().concat(this._list.filter(c => c.owner)) : []
@@ -88,17 +108,11 @@ Page({
       () => cupAds.observe(this, 'cupHall'))
   },
   async loadMine(append = false) {
+    if (this.data.cupAccess !== 'open') return
     cupAds.pause(this)
     const version = ++this._mineVersion
     clearTimeout(this._timer)
-    this.setData({ signedIn: api.ready(), mineError: '' })
-    if (!api.ready()) {
-      this._list = []
-      this.setData({ pendingCount: 0, mineMore: false })
-      cups.badge(0)
-      return this.renderMine()
-    }
-    this.setData({ mineLoading: true })
+    this.setData({ mineLoading: true, mineError: '' })
     try {
       const offset = append ? this._mineOffset : 0
       const res = await api.call('GET', '/cups/mine?offset=' + offset)
@@ -109,14 +123,7 @@ Page({
       this.setData({ pendingCount: res.pending, mineMore: res.items.length === 50 })
       cups.badge(res.pending)
     } catch (err) {
-      if (version === this._mineVersion) {
-        if (!api.ready() || err.code === 'ACCOUNT') {
-          this._list = []
-          this.setData({ pendingCount: 0, mineMore: false })
-          cups.badge(0)
-        }
-        this.setData({ mineError: err.message, signedIn: api.ready() })
-      }
+      if (version === this._mineVersion && !this.lostCupAccess(err)) this.setData({ mineError: err.message })
     } finally {
       if (version === this._mineVersion) {
         this.setData({ mineLoading: false })
@@ -127,8 +134,8 @@ Page({
       }
     }
   },
-  signIn() { this.requirePlayer(() => this.loadMine()) },
   enter(e) {
+    if (this.data.cupAccess !== 'open') return
     const section = e.currentTarget.dataset.section
     if (section !== this.data.section) cupAds.reset(this)
     this.setData({ section, mineTab: 0 })
@@ -158,22 +165,26 @@ Page({
   },
   more() { if (!this.data.loading) this.loadHall(true) },
   moreMine() { if (!this.data.mineLoading) this.loadMine(true) },
-  open(e) { cups.open(e.currentTarget.dataset) },
+  open(e) { if (this.data.cupAccess === 'open') cups.open(e.currentTarget.dataset) },
   sheet(e) {
+    if (this.data.cupAccess !== 'open') return
     cupAds.pause(this)
     this.setData({ panel: e.currentTarget.dataset.panel || '', code: '', query: this.data.city })
+    const entry = this._cupEntry
     if (this.data.panel === 'city') api.discover('GET', '/discover/cities').then(cities => {
-      if (this._visible && this.data.panel === 'city') this.setData({ cities })
-    }).catch(() => {})
+      if (entry === this._cupEntry && this._visible && this.data.panel === 'city') this.setData({ cities })
+    }).catch(err => { if (entry === this._cupEntry) this.lostCupAccess(err) })
   },
   close() { this.setData({ panel: '' }, () => cupAds.observe(this, 'cupHall')) },
   input(e) { this.setData({ [e.currentTarget.dataset.field]: e.detail.value }) },
   byNumber() {
+    if (this.data.cupAccess !== 'open') return
     if (!/^\d{6}$/.test(this.data.code)) return device.tip('请输入六位赛事号')
     this.close()
     wx.navigateTo({ url: cups.route + '?code=' + this.data.code })
   },
   scan() {
+    if (this.data.cupAccess !== 'open') return
     if (!wx.scanCode) return device.tip('当前无法扫码，请输入赛事号')
     wx.scanCode({ scanType: ['qrCode', 'wxCode'], success: data => {
       const token = cups.scanValue(data)
@@ -182,11 +193,13 @@ Page({
     }, fail: err => { if (!/cancel/i.test(err.errMsg || '')) device.tip('请检查相机权限或输入赛事号') } })
   },
   create(e) {
+    if (this.data.cupAccess !== 'open') return
     this.close()
     const { mode, id } = e.currentTarget.dataset
     wx.navigateTo({ url: cups.route + '?mode=' + mode + (id ? '&draft=' + encodeURIComponent(id) : '') })
   },
   dropDraft(e) {
+    if (this.data.cupAccess !== 'open') return
     const id = e.currentTarget.dataset.id
     device.confirm('删除本机草稿？', '其他草稿会保留。删除后无法恢复。', '删除', () => { cups.dropDraft(id); this.renderMine() })
   },
@@ -199,7 +212,7 @@ Page({
       try {
         await cups.write(this, id, { type: 'REPLY', yes, until: String(cup.confirmUntil) })
         device.tip(yes ? '已确认参赛' : '已退出赛事')
-      } catch (err) { device.tip(err.message) }
+      } catch (err) { if (!this.lostCupAccess(err)) device.tip(err.message) }
       finally {
         this.setData({ replying: '' })
         if (this._visible) this.loadMine()

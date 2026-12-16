@@ -12,7 +12,14 @@ function testAd(slot) {
 module.exports = function (page, route, check) {
   const isHistory = route === 'page/history/index'
   const ads = isHistory ? 1 : 0
-  check(ads)
+  const gate = check(ads)
+  if (route === 'page/events/index' || route === 'page/tournament/index') {
+    assert.ok(gate.some(b => b.attr.bindtap === 'signInCup'))
+    assert.ok(!gate.some(b => ['create', 'scan', 'poster', 'enroll'].includes(b.attr.bindtap)))
+    page.setData({ cupAccess: 'checking' })
+    assert.ok(!check().some(b => b.attr.bindtap === 'signInCup'))
+    page.setData({ cupAccess: 'open' })
+  }
   if (route === 'page/events/index') {
     const item = tournaments.summary(example(), now)
     const hall = Array.from({ length: 4 }, (_, i) => ({ ...item, id: String(i) }))
