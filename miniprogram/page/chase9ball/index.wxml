@@ -6,12 +6,12 @@
   <view class="table nine-table">
     <include src="../../ui/felt.wxml" />
     <view class="table-top">
-      <button class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
+      <button hover-class="tap-pressed" class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
       <include src="../../ui/clock.wxml" />
     </view>
     <view class="lineup size-{{names.length}}">
       <view wx:for="{{players}}" wx:key="index" class="contender {{item.active ? 'selected' : ''}}" bindtap="selectPlayer" data-index="{{item.index}}" aria-role="button" aria-label="选择{{item.name}}记分">
-        <button catchtap="editName" class="player-name" data-index="{{item.index}}">
+        <button hover-class="tap-pressed" catchtap="editName" class="player-name" data-index="{{item.index}}">
           <text class="truncate">{{item.name}}</text><image class="pencil" src="/assets/icons/edit-w.png" />
         </button>
         <view class="big-score len-{{item.length}}">{{item.score}}</view>
@@ -22,13 +22,13 @@
   <view class="card keyboard">
     <view class="between">
       <view class="current truncate">给 <text>{{names[turn]}}</text> 记分</view>
-      <button class="detail-link" bindtap="openSettings">自定义分值<image class="tiny" src="/assets/icons/next.png" /></button>
+      <button hover-class="tap-pressed" class="detail-link" bindtap="openSettings">自定义分值<image class="tiny" src="/assets/icons/next.png" /></button>
     </view>
     <view class="keys plus">
-      <button wx:for="{{plusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{item}}">+{{item}}</button>
+      <button hover-class="tap-pressed" wx:for="{{plusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{item}}">+{{item}}</button>
     </view>
     <view class="keys minus">
-      <button wx:for="{{minusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{-item}}">−{{item}}</button>
+      <button hover-class="tap-pressed" wx:for="{{minusKeys}}" wx:key="index" class="key {{index === 5 ? 'custom' : ''}}" bindtap="score" data-value="{{-item}}">−{{item}}</button>
     </view>
     <view class="linked-note" wx:if="{{config.linked}}">按 +1，所选球友得 {{names.length - 1}} 分，其他人各扣 1 分</view>
   </view>
@@ -37,7 +37,7 @@
   <view class="card roster" wx:if="{{!count}}">
     <text>球友人数</text>
     <view class="segments">
-      <button wx:for="{{sizes}}" wx:key="*this" class="choice {{names.length === item ? 'chosen' : ''}}" bindtap="changeSize" data-value="{{item}}">{{item}} 人</button>
+      <button hover-class="tap-pressed" wx:for="{{sizes}}" wx:key="*this" class="choice {{names.length === item ? 'chosen' : ''}}" bindtap="changeSize" data-value="{{item}}">{{item}} 人</button>
     </view>
   </view>
   <view class="card latest" wx:else>

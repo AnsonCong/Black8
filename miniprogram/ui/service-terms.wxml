@@ -28,4 +28,4 @@
     <view class="z-sub">你可以在「我的」退出登录，停止本机自动登录。退出不删除既有战报。如需管理个人信息、清除联机战绩或注销小程序账号，请前往「我的 → 隐私与数据」。如有疑问，可通过下方反馈入口联系开发者。</view>
   </view>
 </view>
-<button class="z-light terms-back" bindtap="back">返回上一页</button>
+<button hover-class="tap-pressed" class="z-light terms-back" bindtap="back">返回上一页</button>

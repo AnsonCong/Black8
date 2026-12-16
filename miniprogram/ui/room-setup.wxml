@@ -3,29 +3,29 @@
   <text class="z-chip">{{setup.capacity}} 人桌</text>
 </view>
 <view class="r-tabs">
-  <button wx:for="{{gameList}}" wx:key="id" class="{{setup.game === item.id ? 'active' : ''}}" data-game="{{item.id}}" bindtap="changeGame">{{item.label}}</button>
-  <button class="{{isPool ? 'active' : ''}}" bindtap="changeGame" data-game="EIGHT">桌球</button>
+  <button hover-class="tap-pressed" wx:for="{{gameList}}" wx:key="id" class="{{setup.game === item.id ? 'active' : ''}}" data-game="{{item.id}}" bindtap="changeGame">{{item.label}}</button>
+  <button hover-class="tap-pressed" class="{{isPool ? 'active' : ''}}" bindtap="changeGame" data-game="EIGHT">桌球</button>
 </view>
 <view class="z-row channel" wx:if="{{!isPool}}">
-  <button class="choice-card {{!online ? 'chosen' : ''}}" bindtap="adjust" data-cmd="channel" data-value="local">本机记分</button>
-  <button class="choice-card {{online ? 'chosen' : ''}}" bindtap="adjust" data-cmd="channel" data-value="online">多人同步</button>
+  <button hover-class="tap-pressed" class="choice-card {{!online ? 'chosen' : ''}}" bindtap="adjust" data-cmd="channel" data-value="local">本机记分</button>
+  <button hover-class="tap-pressed" class="choice-card {{online ? 'chosen' : ''}}" bindtap="adjust" data-cmd="channel" data-value="online">多人同步</button>
 </view>
 <view wx:if="{{setup.game === 'MAHJONG'}}">
   <view wx:for="{{variants}}" wx:key="key" class="variant-card {{index === options.group ? 'selected' : ''}}">
     <view class="between">
-      <button class="variant-pick" bindtap="chooseVariant" data-id="{{index === options.group ? setup.variant : item.key}}">
+      <button hover-class="image-pressed" class="variant-pick" bindtap="chooseVariant" data-id="{{index === options.group ? setup.variant : item.key}}">
         <image class="variant-art" src="/assets/mahjong/{{item.key}}.png" mode="aspectFit" />
         <view class="z-fill"><view class="vtitle">{{item.name}}</view><view class="z-sub">{{item.sub}}</view></view>
       </button>
-      <button class="rule-link" bindtap="openRules" data-variant="{{index === options.group ? setup.variant : item.key}}">规则 ›</button>
+      <button hover-class="tap-pressed" class="rule-link" bindtap="openRules" data-variant="{{index === options.group ? setup.variant : item.key}}">规则 ›</button>
     </view>
     <block wx:if="{{index === options.group}}">
       <view class="z-row switch-row" wx:if="{{options.choices.length > 1}}">
-        <button wx:for="{{options.choices}}" wx:key="id" wx:for-item="choice" class="choice-card {{setup.variant === choice.id ? 'filled' : ''}}"
+        <button hover-class="tap-pressed" wx:for="{{options.choices}}" wx:key="id" wx:for-item="choice" class="choice-card {{setup.variant === choice.id ? 'filled' : ''}}"
           data-id="{{choice.id}}" bindtap="chooseVariant">{{choice.name}}</button>
       </view>
       <view class="between short-line">
-        <text class="z-sub">{{options.short}}</text><button wx:if="{{setup.variant === 'battle'}}" class="z-text" bindtap="adjust" data-cmd="expand">{{choicesOpen ? '收起' : '调整'}}</button>
+        <text class="z-sub">{{options.short}}</text><button hover-class="tap-pressed" wx:if="{{setup.variant === 'battle'}}" class="z-text" bindtap="adjust" data-cmd="expand">{{choicesOpen ? '收起' : '调整'}}</button>
       </view>
       <view class="options-body" wx:if="{{setup.variant === 'battle' && choicesOpen}}">
         <include src="./battle-options.wxml"/>
@@ -36,48 +36,48 @@
 <block wx:if="{{isPool}}">
   <view class="z-label">桌球联机</view>
   <view class="cells cols2">
-    <button wx:for="{{poolList}}" wx:key="id" bindtap="changeGame" data-game="{{item.id}}" class="choice-card {{setup.game === item.id ? 'chosen' : ''}}">{{item.label}}</button>
+    <button hover-class="tap-pressed" wx:for="{{poolList}}" wx:key="id" bindtap="changeGame" data-game="{{item.id}}" class="choice-card {{setup.game === item.id ? 'chosen' : ''}}">{{item.label}}</button>
   </view>
   <block wx:if="{{setup.game === 'EIGHT'}}">
     <view class="z-label">抢几胜</view>
     <view class="z-row">
-      <button wx:for="{{targets}}" wx:key="*this" class="choice-card {{setup.options.target === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="target" data-value="{{item}}">{{item || '自由'}}</button>
+      <button hover-class="tap-pressed" wx:for="{{targets}}" wx:key="*this" class="choice-card {{setup.options.target === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="target" data-value="{{item}}">{{item || '自由'}}</button>
     </view>
     <view class="z-label">首局开球</view>
     <view class="z-row">
-      <button class="choice-card {{setup.options.first === 1 ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="first" data-value="1">1 号</button>
-      <button class="choice-card {{setup.options.first === 2 ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="first" data-value="2">2 号</button>
+      <button hover-class="tap-pressed" class="choice-card {{setup.options.first === 1 ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="first" data-value="1">1 号</button>
+      <button hover-class="tap-pressed" class="choice-card {{setup.options.first === 2 ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="first" data-value="2">2 号</button>
     </view>
     <view class="z-label">后续开球</view>
     <view class="z-row">
-      <button wx:for="{{breaks}}" wx:key="value" class="choice-card {{setup.options.rule === item.value ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="rule" data-value="{{item.value}}">{{item.label}}</button>
+      <button hover-class="tap-pressed" wx:for="{{breaks}}" wx:key="value" class="choice-card {{setup.options.rule === item.value ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="rule" data-value="{{item.value}}">{{item.label}}</button>
     </view>
   </block>
   <block wx:if="{{setup.game === 'NINE'}}">
     <view class="z-label">记分方式</view>
     <view class="z-row">
-      <button class="choice-card {{!setup.options.linked ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="linked" data-value="no">独立加减</button>
-      <button class="choice-card {{setup.options.linked ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="linked" data-value="yes">多人联动</button>
+      <button hover-class="tap-pressed" class="choice-card {{!setup.options.linked ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="linked" data-value="no">独立加减</button>
+      <button hover-class="tap-pressed" class="choice-card {{setup.options.linked ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="linked" data-value="yes">多人联动</button>
     </view>
     <view class="z-help">联动时给选中玩家加 1，其余人各减 1，选中人共加人数减 1 分。</view>
   </block>
   <block wx:if="{{setup.game === 'SNOOKER'}}">
     <view class="z-label">台面红球</view>
-    <view class="z-row"><button wx:for="{{redOptions}}" wx:key="*this" class="choice-card {{setup.options.reds === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="reds" data-value="{{item}}">{{item}} 颗</button></view>
+    <view class="z-row"><button hover-class="tap-pressed" wx:for="{{redOptions}}" wx:key="*this" class="choice-card {{setup.options.reds === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="options" data-field="reds" data-value="{{item}}">{{item}} 颗</button></view>
   </block>
   <view class="z-help">{{setup.game === 'DRAW' ? '房主随机分球，每人只在自己手机上看五颗球。' : '每位球友都可以操作，按实际座号记分。'}}</view>
 </block>
 <block wx:if="{{options.adjustable}}">
   <view class="z-label">入座人数</view>
   <view class="z-row count-options">
-    <button wx:for="{{counts}}" wx:key="*this" class="choice-card {{setup.capacity === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="capacity" data-value="{{item}}">{{item}}</button>
+    <button hover-class="tap-pressed" wx:for="{{counts}}" wx:key="*this" class="choice-card {{setup.capacity === item ? 'chosen' : ''}}" bindtap="adjust" data-cmd="capacity" data-value="{{item}}">{{item}}</button>
   </view>
 </block>
 <block wx:if="{{options.cards && setup.variant === 'manual'}}">
   <view class="z-label">记分方式</view>
   <view class="z-row">
-    <button class="choice-card {{setup.style === 'SELF' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="SELF">{{online ? '各自记分' : '两人之间记分'}}</button>
-    <button class="choice-card {{setup.style === 'HOST' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="HOST">{{online ? '房主统一记分' : '一次记全桌'}}</button>
+    <button hover-class="tap-pressed" class="choice-card {{setup.style === 'SELF' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="SELF">{{online ? '各自记分' : '两人之间记分'}}</button>
+    <button hover-class="tap-pressed" class="choice-card {{setup.style === 'HOST' ? 'chosen' : ''}}" bindtap="adjust" data-cmd="style" data-value="HOST">{{online ? '房主统一记分' : '一次记全桌'}}</button>
   </view>
   <view class="z-help">{{setup.style === 'HOST' ? '一次填写全桌增减分，合计为零后记录。' : online ? '各自给对方记分，只扣自己的分。房主也可以替代记位给分。' : '选给分人、收分人和分数。'}}</view>
 </block>

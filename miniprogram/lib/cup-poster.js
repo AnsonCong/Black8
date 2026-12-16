@@ -1,8 +1,11 @@
 const cups = require('./cup-store')
 const rules = require('./tournament')
 const device = require('./device')
+const reward = require('./cup-reward')
+const paintHonor = require('./cup-honor')
 
-const data = { qr: null, posterPath: '', anonymous: true, generating: false, posterRound: 1 }
+const data = { qr: null, posterPath: '', anonymous: true, generating: false, posterRound: 1,
+  posterKind: 'standard', honorUntil: 0, honorDay: '', videoReady: false, watching: false, posterNotice: '' }
 function content(c, round, anonymous) {
   const name = (n, text) => n && anonymous ? n + ' 号选手' : text
   const final = c.games[c.games.length - 1]
@@ -44,8 +47,15 @@ function drawCode(ctx, scene, x, y) {
     if (qr.isDark(i, j)) ctx.fillRect(x + margin + j * cell, y + margin + i * cell, cell, cell)
   }
 }
-function paint(canvas, c, round, anonymous, mini, now = Date.now()) {
+function paint(canvas, c, round, anonymous, mini, now = Date.now(), kind = 'standard') {
   const page = content(c, round, anonymous)
+  if (c.phase === 'DONE' && !c.local && (kind === 'gold' || kind === 'preview')) {
+    return paintHonor(canvas, c, page.rows, kind === 'preview', (ctx, x, y) => {
+      if (mini) ctx.drawImage(mini, x, y, 288, 288)
+      else drawCode(ctx, c.scene, x, y)
+      return !!mini
+    })
+  }
   const height = 458 + page.rows.length * 142 + (c.local ? 146 : 420)
   canvas.width = 1080
   canvas.height = height
@@ -107,19 +117,24 @@ function loadImage(canvas, src) {
     image.src = src
   })
 }
-function render(page, current, round, anonymous, qr) {
+function render(page, current, round, anonymous, qr, kind, job) {
   return new Promise((resolve, reject) => {
     wx.createSelectorQuery().in(page).select('#cupPoster').fields({ node: true, size: true }).exec(async rows => {
       try {
         const canvas = rows[0].node
         const mini = qr && qr.mini ? await loadImage(canvas, qr.src) : null
-        paint(canvas, current, round, anonymous, mini)
+        if (page._posterJob !== job) return resolve('')
+        paint(canvas, current, round, anonymous, mini, Date.now(), kind)
         wx.canvasToTempFilePath({ canvas, width: canvas.width, height: canvas.height,
           destWidth: canvas.width, destHeight: canvas.height, fileType: 'png',
           success: result => resolve(result.tempFilePath), fail: reject }, page)
       } catch (err) { reject(err) }
     })
   })
+}
+function dispose(page) {
+  reward.release(page)
+  page._posterJob = page._posterFiles = null
 }
 const actions = {
   async showCode() {
@@ -139,30 +154,66 @@ const actions = {
     this.setData({ qr: this._cachedQR })
   },
   poster() {
+    if (this.data.panel || this.data.busy || !this.data.c) return
     this.stop()
-    this.setData({ panel: 'poster', error: '', anonymous: true, posterRound: this.data.round || 1, posterPath: '' }, () => this.generate())
+    const c = this.data.c
+    const honorUntil = reward.expiry(c)
+    const files = this._posterFiles = {}
+    this.setData({ ...data, panel: 'poster', error: '', posterRound: this.data.round || 1,
+      honorUntil, honorDay: honorUntil ? rules.dateTime(honorUntil) : '' }, () => {
+      if (this._unloaded || this.data.panel !== 'poster' || this._posterFiles !== files) return
+      this.generate()
+      reward.prepare(this, c)
+    })
   },
   posterNames() {
-    if (this.data.generating) return
+    if (this.data.generating || this.data.watching) return
     this.setData({ anonymous: !this.data.anonymous, posterPath: '' }, () => this.generate())
   },
+  choosePoster(e) {
+    const d = this.data
+    if (d.panel !== 'poster' || d.watching || d.generating) return
+    const gold = e.currentTarget.dataset.kind === 'gold'
+    if (gold && !d.honorUntil && !d.videoReady) return
+    const posterKind = gold ? (d.honorUntil ? 'gold' : 'preview') : 'standard'
+    if (d.posterKind === posterKind) return
+    this.setData({ posterKind, posterPath: '', posterNotice: '' }, () => this.generate())
+  },
+  unlockPoster() { reward.show(this) },
+  posterResult(honorUntil, posterNotice) {
+    const patch = { watching: false, videoReady: false, posterNotice, honorUntil,
+      honorDay: honorUntil ? rules.dateTime(honorUntil) : '' }
+    if (this.data.posterKind !== 'preview') return this.setData(patch)
+    this._posterJob = null
+    this.setData({ ...patch, posterKind: honorUntil ? 'gold' : 'standard', generating: false, posterPath: '' },
+      () => this.generate())
+  },
   async generate() {
-    if (this.data.generating) return
-    const { c, posterRound, anonymous } = this.data
+    if (this.data.generating || this.data.panel !== 'poster' || this._unloaded) return
+    const { c, posterRound, anonymous, posterKind } = this.data
+    const key = posterKind + (anonymous ? '-private' : '-names')
+    if (this._posterFiles[key]) return this.setData({ posterPath: this._posterFiles[key], error: '' })
+    const job = this._posterJob = {}
     this.setData({ generating: true, error: '' })
     try {
-      const qr = c.local ? null : this._cachedQR || await cups.qr(c, this._scope)
-      if (this._unloaded || this.data.panel !== 'poster') return
-      this._cachedQR = qr
-      const posterPath = await render(this, c, posterRound, anonymous, qr)
-      if (!this._unloaded && this.data.panel === 'poster') this.setData({ posterPath })
-    } catch (err) { this.failure(new Error('生成失败，请重试或使用赛事号分享')) }
-    finally { if (!this._unloaded) this.setData({ generating: false }) }
+      const qr = c.local || posterKind === 'preview' ? null : this._cachedQR || await cups.qr(c, this._scope)
+      if (this._posterJob !== job) return
+      if (qr) this._cachedQR = qr
+      const posterPath = await render(this, c, posterRound, anonymous, qr, posterKind, job)
+      if (this._posterJob !== job) return
+      this._posterFiles[key] = posterPath
+      this.setData({ posterPath })
+    } catch (err) {
+      if (this._posterJob === job) this.failure(new Error('生成失败，请重试或使用赛事号分享'))
+    } finally {
+      if (this._posterJob === job) this.setData({ generating: false })
+    }
   },
   viewPoster() {
+    if (this.data.posterKind === 'preview' && this.data.posterPath) return
     if (this.data.posterPath) wx.previewImage({ urls: [this.data.posterPath] })
     else if (!this.data.generating) this.generate()
     else device.tip('海报正在生成')
   }
 }
-module.exports = { data, actions, paint, content }
+module.exports = { data, actions, paint, content, dispose }

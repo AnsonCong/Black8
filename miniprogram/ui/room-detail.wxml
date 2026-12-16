@@ -8,9 +8,9 @@
   </view>
   <view wx:if="{{record.lines.length || record.ignored.length}}" class="z-card">
     <view class="between"><text class="z-strong">这一手怎么算</text><text class="z-chip gold-chip">{{record.caption}}</text></view>
-    <button wx:for="{{record.lines}}" wx:key="*this" class="line-entry" bindtap="explain" data-line="{{item}}"><text>{{item}}</text><text>›</text></button>
+    <button hover-class="tap-pressed" wx:for="{{record.lines}}" wx:key="*this" class="line-entry" bindtap="explain" data-line="{{item}}"><text>{{item}}</text><text>›</text></button>
     <view class="ignored" wx:if="{{record.ignored.length}}">
-      <button wx:for="{{record.ignored}}" wx:key="*this" class="line-entry z-sub" bindtap="explain" data-line="{{item}}"><text>− {{item}}</text><text>›</text></button>
+      <button hover-class="tap-pressed" wx:for="{{record.ignored}}" wx:key="*this" class="line-entry z-sub" bindtap="explain" data-line="{{item}}"><text>− {{item}}</text><text>›</text></button>
     </view>
   </view>
   <view class="z-card">

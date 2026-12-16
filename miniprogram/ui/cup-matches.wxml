@@ -1,7 +1,7 @@
 <view class="between c-toolbar">
   <text class="z-tag">{{c.played}} / {{c.count - 1}} 场已完成</text>
-  <button wx:if="{{c.owner}}" class="z-text" bindtap="switchRole">{{spectator ? '返回管理' : '选手预览'}}</button>
-  <button wx:else class="z-text" bindtap="retry">更新赛程 ↻</button>
+  <button hover-class="tap-pressed" wx:if="{{c.owner}}" class="z-text" bindtap="switchRole">{{spectator ? '返回管理' : '选手预览'}}</button>
+  <button hover-class="tap-pressed" wx:else class="z-text" bindtap="retry">更新赛程 ↻</button>
 </view>
 <block wx:if="{{tab === 'games'}}">
   <view wx:if="{{c.phase === 'LIVE'}}" class="z-row c-status">
@@ -9,12 +9,12 @@
   </view>
   <scroll-view scroll-x enhanced scroll-into-view="round-{{round}}" show-scrollbar="{{false}}" class="round-strip">
     <view class="round-options">
-      <button wx:for="{{c.rounds}}" wx:key="round" id="round-{{item.round}}" class="pill {{round === item.round ? 'on' : ''}}" bindtap="chooseRound" data-round="{{item.round}}">{{item.title}}</button>
+      <button hover-class="tap-pressed" wx:for="{{c.rounds}}" wx:key="round" id="round-{{item.round}}" class="pill {{round === item.round ? 'on' : ''}}" bindtap="chooseRound" data-round="{{item.round}}">{{item.title}}</button>
     </view>
   </scroll-view>
   <view class="z-row c-bottom" wx:if="{{c.owner && !spectator && c.phase === 'LIVE'}}">
-    <button class="z-alt" bindtap="arrange">安排本轮</button>
-    <button class="z-light" wx:if="{{c.canDraw}}" bindtap="beginDraw">重新抽签</button>
+    <button hover-class="tap-pressed" class="z-alt" bindtap="arrange">安排本轮</button>
+    <button hover-class="tap-pressed" class="z-light" wx:if="{{c.canDraw}}" bindtap="beginDraw">重新抽签</button>
   </view>
   <view wx:for="{{matchList}}" wx:key="no" class="z-card duel-card {{item.mine ? 'my-game' : ''}}">
     <view class="between">
@@ -29,14 +29,14 @@
     <view wx:if="{{!item.bye}}" class="z-sub center">{{item.plan}}</view>
     <view class="center c-gap z-tag" wx:if="{{item.clock || item.winner}}">{{item.clock || item.winnerName + (item.round === c.rounds.length ? ' 夺冠' : ' 晋级')}}</view>
     <view wx:if="{{!item.bye}}" class="z-row duel-actions">
-      <button class="z-text" wx:if="{{c.owner && !spectator && item.editable}}" data-no="{{item.no}}" bindtap="arrange">安排本场</button>
-      <button class="{{!spectator && item.canReport && item.playable ? 'z-alt' : 'z-text'}}" data-no="{{item.no}}" bindtap="selectMatch">{{!spectator && item.canReport && item.playable ? item.started ? '记赛果' : '开赛 / 记赛果' : '场次详情 ›'}}</button>
+      <button hover-class="tap-pressed" class="z-text" wx:if="{{c.owner && !spectator && item.editable}}" data-no="{{item.no}}" bindtap="arrange">安排本场</button>
+      <button hover-class="tap-pressed" class="{{!spectator && item.canReport && item.playable ? 'z-alt' : 'z-text'}}" data-no="{{item.no}}" bindtap="selectMatch">{{!spectator && item.canReport && item.playable ? item.started ? '记赛果' : '开赛 / 记赛果' : '场次详情 ›'}}</button>
     </view>
   </view>
 </block>
 <block wx:else>
   <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="round-strip">
-    <view class="round-options"><button wx:for="{{c.rounds}}" wx:key="round" class="pill" data-round="{{item.round}}" bindtap="jumpRound">{{item.title}} ›</button></view>
+    <view class="round-options"><button hover-class="tap-pressed" wx:for="{{c.rounds}}" wx:key="round" class="pill" data-round="{{item.round}}" bindtap="jumpRound">{{item.title}} ›</button></view>
   </scroll-view>
   <view class="z-sub">滑动查看对阵，点轮次定位，点场次看详情</view>
   <scroll-view scroll-x scroll-y enhanced scroll-into-view="{{treeTarget}}" scroll-with-animation class="tree-scroll">
@@ -46,7 +46,7 @@
         <view wx:for="{{col.list}}" wx:key="no" class="tree-row" style="height:{{item.stride}}rpx">
           <view wx:if="{{col.round !== c.rounds.length}}" class="connector {{index % 2 ? 'lower' : 'upper'}}"/>
           <view wx:if="{{col.round > 1}}" class="tree-in"/>
-          <button id="game-{{item.no}}" class="tree-card {{item.mine ? 'my-game' : ''}}" disabled="{{item.bye}}" bindtap="selectMatch" data-no="{{item.no}}">
+          <button hover-class="tap-pressed" id="game-{{item.no}}" class="tree-card {{item.mine ? 'my-game' : ''}}" disabled="{{item.bye}}" bindtap="selectMatch" data-no="{{item.no}}">
             <view class="tree-no">{{item.bye ? '轮空晋级' : '第 ' + item.no + ' 场 · ' + item.state}}</view>
             <view class="between {{item.winner && item.winner === item.a ? 'tree-win' : ''}}"><text class="truncate">{{item.left}}</text><text>{{item.result === 'SCORE' ? item.x : item.winner && item.winner === item.a ? '✓' : ''}}</text></view>
             <view class="between {{item.winner && item.winner === item.b ? 'tree-win' : ''}}"><text class="truncate">{{item.right}}</text><text>{{item.result === 'SCORE' ? item.y : item.winner && item.winner === item.b ? '✓' : ''}}</text></view>

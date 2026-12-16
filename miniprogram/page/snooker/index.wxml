@@ -11,12 +11,12 @@
     </view>
     <view class="duel">
       <view class="side {{item.active ? 'at-table' : ''}}" wx:for="{{players}}" wx:key="index">
-        <button class="player-name" bindtap="editName" data-index="{{item.index}}">
+        <button hover-class="tap-pressed" class="player-name" bindtap="editName" data-index="{{item.index}}">
           <view class="turn-dot" wx:if="{{item.active}}"></view>
           <text class="truncate">{{item.name}}</text><image class="pencil" src="/assets/icons/edit-w.png" />
         </button>
         <view class="big-score digits-{{item.length}}">{{item.score}}</view>
-        <button class="choose-start" wx:if="{{turn < 0}}" bindtap="strike" data-type="start" data-value="{{item.index}}">{{board.respot ? '选择先打' : '由我开球'}}</button>
+        <button hover-class="tap-pressed" class="choose-start" wx:if="{{turn < 0}}" bindtap="strike" data-type="start" data-value="{{item.index}}">{{board.respot ? '选择先打' : '由我开球'}}</button>
         <view class="best" wx:else>最高单杆 {{board.best[item.index]}}</view>
       </view>
       <view class="colon"><view></view><view></view></view>
@@ -32,7 +32,7 @@
     <view class="card preparation" wx:if="{{!board.respot}}">
       <view class="card-heading">红球数量</view>
       <view class="segments">
-        <button wx:for="{{redOptions}}" wx:key="*this" class="choice {{config.reds === item ? 'chosen' : ''}}" data-value="{{item}}" bindtap="changeReds">{{item}} 颗</button>
+        <button hover-class="tap-pressed" wx:for="{{redOptions}}" wx:key="*this" class="choice {{config.reds === item ? 'chosen' : ''}}" data-value="{{item}}" bindtap="changeReds">{{item}} 颗</button>
       </view>
       <view class="color-line">
         <image wx:for="{{balls}}" wx:key="n" src="/assets/balls/s{{item.n}}.png" />
@@ -45,34 +45,34 @@
     <view class="card scoring">
       <view class="between">
         <view class="up-next"><text class="truncate">{{names[turn]}}</text><text class="next-ball">{{nextBall}}</text></view>
-        <button class="change-player" data-type="switch" bindtap="strike"><image class="icon" src="/assets/icons/swap-w.png" />换人</button>
+        <button hover-class="tap-pressed" class="change-player" data-type="switch" bindtap="strike"><image class="icon" src="/assets/icons/swap-w.png" />换人</button>
       </view>
       <view class="ball-keys">
-        <button wx:for="{{balls}}" wx:key="n" class="ball-key" disabled="{{!item.enabled}}" data-type="pot" data-value="{{item.n}}" bindtap="strike" aria-label="{{item.name}}球 {{item.n}} 分">
+        <button hover-class="image-pressed" wx:for="{{balls}}" wx:key="n" class="ball-key" disabled="{{!item.enabled}}" data-type="pot" data-value="{{item.n}}" bindtap="strike" aria-label="{{item.name}}球 {{item.n}} 分">
           <image src="/assets/balls/s{{item.n}}.png" /><text>+{{item.n}}</text>
         </button>
       </view>
       <view class="foul-keys">
         <view class="foul-caption">犯规<text>对手加分</text></view>
-        <button class="foul-key" wx:for="{{fouls}}" wx:key="*this" disabled="{{item < board.on}}" data-type="foul" data-value="{{item}}" bindtap="strike">+{{item}}</button>
+        <button hover-class="tap-pressed" class="foul-key" wx:for="{{fouls}}" wx:key="*this" disabled="{{item < board.on}}" data-type="foul" data-value="{{item}}" bindtap="strike">+{{item}}</button>
       </view>
     </view>
   </block>
   <block wx:if="{{count}}"><include src="../../ui/toolbar.wxml" /></block>
 
   <view class="special" wx:if="{{extraRed || afterFoul}}">
-    <button wx:if="{{extraRed}}" class="extra" bindtap="strike" data-type="extraRed">同一杆多进一颗红球 +1</button>
+    <button hover-class="tap-pressed" wx:if="{{extraRed}}" class="extra" bindtap="strike" data-type="extraRed">同一杆多进一颗红球 +1</button>
     <block wx:if="{{afterFoul}}">
-      <button class="extra" bindtap="strike" data-type="free">自由球入袋 +{{board.on}}</button>
-      <button class="extra" bindtap="strike" data-type="replay">犯规方原位重打</button>
+      <button hover-class="tap-pressed" class="extra" bindtap="strike" data-type="free">自由球入袋 +{{board.on}}</button>
+      <button hover-class="tap-pressed" class="extra" bindtap="strike" data-type="replay">犯规方原位重打</button>
     </block>
   </view>
   <view class="card adjustment" wx:if="{{turn >= 0 && !over}}">
     <text>校正台面红球</text>
     <view class="row">
-      <button bindtap="strike" data-type="reds" data-value="-1" disabled="{{!board.reds || board.on > 2}}" aria-label="减少一颗红球">−</button>
+      <button hover-class="tap-pressed" bindtap="strike" data-type="reds" data-value="-1" disabled="{{!board.reds || board.on > 2}}" aria-label="减少一颗红球">−</button>
       <text>{{board.reds}}</text>
-      <button bindtap="strike" data-type="reds" data-value="1" disabled="{{board.reds >= config.reds || board.on > 2}}" aria-label="增加一颗红球">+</button>
+      <button hover-class="tap-pressed" bindtap="strike" data-type="reds" data-value="1" disabled="{{board.reds >= config.reds || board.on > 2}}" aria-label="增加一颗红球">+</button>
     </view>
   </view>
   <include src="../../ui/score-ad.wxml" />

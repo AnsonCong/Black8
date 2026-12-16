@@ -4,12 +4,31 @@ const { now, example, draw, finish, room, cupRecord } = require('./cup-fixtures'
 const stats = require('../miniprogram/lib/insights')
 const tournaments = require('../miniprogram/lib/tournament')
 const cups = require('../miniprogram/lib/cup-store')
+const placements = require('../miniprogram/lib/ads')
+function testAd(slot) {
+  const data = placements.data(slot)
+  return { ...data, adUnit: data.adUnit || 'adunit-' + '0'.repeat(16) }
+}
 module.exports = function (page, route, check) {
   const isHistory = route === 'page/history/index'
   const ads = isHistory ? 1 : 0
   check(ads)
   if (route === 'page/events/index') {
     const item = tournaments.summary(example(), now)
+    const hall = Array.from({ length: 4 }, (_, i) => ({ ...item, id: String(i) }))
+    page.setData({ ...testAd('cupHall'), hall, error: '', next: null, pendingCount: 0 })
+    check(1)
+    page.setData({ panel: 'city' })
+    check(1, 0)
+    page.setData({ panel: '', pendingCount: 1 })
+    check()
+    page.setData({ pendingCount: 0, next: item })
+    check()
+    page.setData({ next: null, hall: hall.slice(1) })
+    check()
+    page.setData({ section: 'mine', hall, mine: hall })
+    check()
+    page.setData({ section: 'hall', ...placements.data() })
     page.setData({ hall: [item], mine: [item], signedIn: true, next: item, queue: [item], pendingCount: 1 })
     check()
     for (const panel of ['new', 'number', 'city', '']) {
@@ -23,6 +42,29 @@ module.exports = function (page, route, check) {
     return
   }
   if (route === 'page/tournament/index') {
+    const final = finish()
+    for (const me of [0, 1]) {
+      page.present({ ...final, owner: false, me })
+      page.setData(testAd('cupReview'))
+      check(1)
+      page.setData({ panel: 'poster', posterPath: 'wxfile://demo.png', videoReady: true, posterKind: 'preview' })
+      const offer = check(1, 0)
+      assert.ok(offer.some(b => b.attr.bindtap === 'unlockPoster'))
+      assert.ok(!offer.some(b => b.attr.bindtap === 'viewPoster'))
+      page.setData({ posterKind: 'gold', honorUntil: now, videoReady: false })
+      const unlocked = check(1, 0)
+      assert.ok(!unlocked.some(b => b.attr.bindtap === 'unlockPoster'))
+      assert.ok(unlocked.some(b => b.attr.bindtap === 'viewPoster'))
+      page.close()
+      page.setData({ tab: 'tree' })
+      check()
+      page.setData({ tab: 'overview', ...placements.data() })
+    }
+    page.present(final)
+    page.setData(testAd('cupReview'))
+    check()
+    page.setData({ ...placements.data(), c: null, info: null })
+    page._cup = null
     page.editor('quick')
     check()
     page.setData({ names: '甲 乙 丙 丁 戊' })

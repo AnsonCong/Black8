@@ -1,4 +1,4 @@
-<button class="clock" bindtap="toggleClock" aria-label="{{running ? '暂停计时' : '开始计时'}}">
+<button hover-class="tap-pressed" class="clock" bindtap="toggleClock" aria-label="{{running ? '暂停计时' : '开始计时'}}">
   <view wx:if="{{!over}}" class="{{running ? 'pause-symbol' : 'play-symbol'}}"></view>
   <text>{{clock}}</text>
 </button>

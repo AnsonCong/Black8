@@ -6,16 +6,16 @@
   <block wx:if="{{view === 'detail' && c}}">
     <view class="between sync">
       <text class="z-sub">{{c.local ? '仅保存在此设备' : c.owner ? '主办方 · ' + synced + ' 同步' : synced + ' 已同步'}}</text>
-      <button wx:if="{{!c.local}}" class="z-text" bindtap="showCode">赛事号 {{c.code}} ›</button>
-      <button class="z-text" wx:if="{{c.local}}" bindtap="poster">生成海报 ›</button>
+      <button hover-class="tap-pressed" wx:if="{{!c.local}}" class="z-text" bindtap="showCode">赛事号 {{c.code}} ›</button>
+      <button hover-class="tap-pressed" class="z-text" wx:if="{{c.local}}" bindtap="poster">生成海报 ›</button>
     </view>
     <view class="z-row c-bottom" wx:if="{{!c.local}}">
-      <button class="z-alt" open-type="share" data-kind="event">{{c.phase === 'OPEN' ? '邀请参赛' : '分享赛事'}}</button>
-      <button class="z-light" bindtap="poster">{{c.phase === 'OPEN' ? '招募海报' : c.phase === 'DONE' ? '荣誉海报' : '对阵海报'}}</button>
+      <button hover-class="tap-pressed" class="z-alt" open-type="share" data-kind="event">{{c.phase === 'OPEN' ? '邀请参赛' : '分享赛事'}}</button>
+      <button hover-class="tap-pressed" class="z-light" bindtap="poster">{{c.phase === 'OPEN' ? '招募海报' : c.phase === 'DONE' ? '荣誉海报' : '对阵海报'}}</button>
     </view>
-    <button wx:if="{{syncError}}" class="z-error fill" bindtap="retry">{{syncError}} · 重试</button>
+    <button hover-class="tap-pressed" wx:if="{{syncError}}" class="z-error fill" bindtap="retry">{{syncError}} · 重试</button>
     <view class="c-switch nav-tabs" wx:if="{{tabs.length > 1}}">
-      <button wx:for="{{tabs}}" wx:key="key" data-tab="{{item.key}}" bindtap="chooseTab" class="{{tab === item.key ? 'on' : ''}}">{{item.title}}</button>
+      <button hover-class="tap-pressed" wx:for="{{tabs}}" wx:key="key" data-tab="{{item.key}}" bindtap="chooseTab" class="{{tab === item.key ? 'on' : ''}}">{{item.title}}</button>
     </view>
     <view wx:if="{{error && !panel}}" class="z-error">{{error}}</view>
     <block wx:if="{{tab === 'players'}}"><include src="../../ui/cup-players.wxml"/></block>
@@ -34,14 +34,14 @@
   <block wx:if="{{view === 'detail' && !c}}">
     <view class="z-card center">
       <view class="z-help">{{loading ? '正在获取赛事…' : error || '赛事暂不可用'}}</view>
-      <button wx:if="{{!loading}}" class="z-alt" bindtap="back">返回</button>
-      <button wx:if="{{!loading}}" class="z-text fill" bindtap="retry">重新获取</button>
+      <button hover-class="tap-pressed" wx:if="{{!loading}}" class="z-alt" bindtap="back">返回</button>
+      <button hover-class="tap-pressed" wx:if="{{!loading}}" class="z-text fill" bindtap="retry">重新获取</button>
     </view>
   </block>
 
   <view class="z-overlay" wx:if="{{panel}}" bindtap="close">
-    <view class="z-sheet c-sheet" catchtap="blockScroll">
-      <button aria-label="关闭" class="z-close" bindtap="close" disabled="{{busy}}">×</button>
+    <view class="z-sheet c-sheet {{panel === 'poster' ? 'poster-sheet' : ''}}" catchtap="blockScroll">
+      <button hover-class="tap-pressed" aria-label="关闭" class="z-close" bindtap="close" disabled="{{busy}}">×</button>
       <include src="../../ui/cup-registration.wxml"/>
       <include src="../../ui/cup-result.wxml"/>
       <block wx:if="{{panel === 'code'}}">
@@ -57,9 +57,24 @@
       <block wx:if="{{panel === 'poster'}}">
         <view class="z-sheet-title">{{c.phase === 'LIVE' ? '本轮对阵海报' : c.phase === 'DONE' ? '荣誉海报' : '赛事招募海报'}}</view>
         <view class="z-sub" wx:if="{{!c.local && !c.published}}">含邀请凭证，请只发给受邀人。</view>
-        <button wx:if="{{c.phase !== 'OPEN'}}" class="z-text" bindtap="posterNames" disabled="{{generating}}">{{anonymous ? '已隐藏姓名 · 改用参赛昵称' : '已显示昵称 · 改用编号'}}</button>
-        <image wx:if="{{posterPath}}" class="poster-preview" mode="aspectFit" src="{{posterPath}}" bindtap="viewPoster" show-menu-by-longpress/>
-        <button class="z-main" bindtap="viewPoster" disabled="{{generating}}">{{generating ? '生成中…' : posterPath ? '预览大图 · 长按保存' : '重新生成'}}</button>
+        <view class="c-switch poster-styles" wx:if="{{videoReady || honorUntil}}">
+          <button hover-class="tap-pressed" class="{{posterKind === 'standard' ? 'on' : ''}}" data-kind="standard" bindtap="choosePoster" disabled="{{generating || watching}}">标准版 · 免费</button>
+          <button hover-class="tap-pressed" class="{{posterKind !== 'standard' ? 'on gilded' : ''}}" data-kind="gold" bindtap="choosePoster" disabled="{{generating || watching}}">鎏金版 · {{honorUntil ? '已解锁' : '预览'}}</button>
+        </view>
+        <button hover-class="tap-pressed" wx:if="{{c.phase !== 'OPEN'}}" class="z-text poster-names" bindtap="posterNames" disabled="{{generating || watching}}">{{anonymous ? '已隐藏姓名 · 改用参赛昵称' : '已显示昵称 · 改用编号'}}</button>
+        <view class="poster-frame {{videoReady || honorUntil ? 'poster-compact' : ''}}">
+          <image wx:if="{{posterPath && posterKind === 'preview'}}" class="poster-preview" mode="aspectFit" src="{{posterPath}}" />
+          <image wx:elif="{{posterPath}}" class="poster-preview" mode="aspectFit" src="{{posterPath}}" bindtap="viewPoster" show-menu-by-longpress/>
+          <text wx:elif="{{generating}}" class="z-sub">正在绘制海报…</text>
+        </view>
+        <view wx:if="{{posterNotice}}" class="poster-note">{{posterNotice}}</view>
+        <view wx:elif="{{posterKind === 'preview'}}" class="poster-note">本机本场解锁 30 天，清除小程序数据后失效</view>
+        <view wx:elif="{{posterKind === 'gold'}}" class="poster-note">本机本场已解锁至 {{honorDay}}</view>
+        <button hover-class="tap-pressed" wx:if="{{posterKind === 'preview' && posterPath}}" class="z-main poster-unlock" bindtap="unlockPoster" disabled="{{watching || generating}}">
+          <view class="video-icon"/>{{watching ? '正在播放…' : '看完 1 条广告，解锁鎏金版'}}
+        </button>
+        <button hover-class="tap-pressed" wx:else class="z-main" bindtap="viewPoster" disabled="{{generating}}">{{generating ? '生成中…' : posterPath ? '预览大图 · 长按保存' : '重新生成'}}</button>
+        <button hover-class="tap-pressed" wx:if="{{posterKind === 'preview'}}" class="z-text poster-free" data-kind="standard" bindtap="choosePoster" disabled="{{watching || generating}}">用免费标准版</button>
       </block>
       <view wx:if="{{error}}" class="z-error">{{error}}</view>
     </view>

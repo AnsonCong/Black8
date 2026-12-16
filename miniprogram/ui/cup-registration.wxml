@@ -8,27 +8,27 @@
       <label class="c-consent"><checkbox value="agree" color="#00694e" checked="{{consent}}"/>{{panel === 'line' ? '我有权提供此号码，同意赛事结束前公开，用于接听咨询。' : '同意仅向本场主办方提供电话，用于确认参赛和临时通知。可随时撤回，赛事结束时删除。'}}</label>
     </checkbox-group>
   </block>
-  <button class="z-main" disabled="{{busy || ((line || panel === 'line') && !consent)}}" bindtap="saveContact">{{panel !== 'join' ? '保存电话' : c.count === c.cap ? '加入候补' : '确认报名'}}</button>
+  <button hover-class="tap-pressed" class="z-main" disabled="{{busy || ((line || panel === 'line') && !consent)}}" bindtap="saveContact">{{panel !== 'join' ? '保存电话' : c.count === c.cap ? '加入候补' : '确认报名'}}</button>
 </block>
 <block wx:elif="{{panel === 'phone'}}">
   <view class="z-sheet-title">{{contactLabel}}</view><view class="z-title">{{phone}}</view>
   <view class="z-help">仅用于本次赛事联系，请勿转发或用于其他用途。</view>
-  <button class="z-main" bindtap="dial">拨打电话</button>
+  <button hover-class="tap-pressed" class="z-main" bindtap="dial">拨打电话</button>
 </block>
 <block wx:elif="{{panel === 'add'}}">
   <view class="z-sheet-title">代录选手</view>
   <view class="z-help">还可添加 {{c.cap - c.count}} 人。征得选手同意后填写昵称，代录选手不关联个人账号。</view>
   <textarea class="z-input c-multi" value="{{names}}" bindinput="input" maxlength="576" data-field="names" placeholder="空格、逗号或换行分隔，重名自动编号"/>
-  <button class="z-main" bindtap="submitNames" loading="{{busy}}" disabled="{{busy || !names}}">添加到名单</button>
+  <button hover-class="tap-pressed" class="z-main" bindtap="submitNames" loading="{{busy}}" disabled="{{busy || !names}}">添加到名单</button>
 </block>
 <block wx:elif="{{panel === 'person'}}">
   <view class="z-sheet-title">{{person.no}} 号 · {{person.name}}</view>
   <view class="z-help">{{person.replyText}} · {{person.proxy ? '主办方代录' : '账号报名'}}</view>
-  <button wx:if="{{person.contact}}" class="z-alt fill" bindtap="requestPhone" data-no="{{person.no}}">联系选手</button>
+  <button hover-class="tap-pressed" wx:if="{{person.contact}}" class="z-alt fill" bindtap="requestPhone" data-no="{{person.no}}">联系选手</button>
   <block wx:if="{{c.phase === 'OPEN'}}">
-    <button wx:if="{{person.contact && person.state === 'IN' && c.confirmUntil && !person.checked && person.reply === 'PENDING'}}" class="z-text" data-type="PHONE_YES" bindtap="managePlayer">标记已电话确认</button>
-    <button wx:if="{{person.state === 'IN'}}" class="z-main c-gap" data-type="CHECK" bindtap="managePlayer">{{person.checked ? '撤销签到' : '确认到场签到'}}</button>
-    <button class="z-danger fill" data-type="REMOVE" bindtap="managePlayer">从名单移除</button>
+    <button hover-class="tap-pressed" wx:if="{{person.contact && person.state === 'IN' && c.confirmUntil && !person.checked && person.reply === 'PENDING'}}" class="z-text" data-type="PHONE_YES" bindtap="managePlayer">标记已电话确认</button>
+    <button hover-class="tap-pressed" wx:if="{{person.state === 'IN'}}" class="z-main c-gap" data-type="CHECK" bindtap="managePlayer">{{person.checked ? '撤销签到' : '确认到场签到'}}</button>
+    <button hover-class="tap-pressed" class="z-danger fill" data-type="REMOVE" bindtap="managePlayer">从名单移除</button>
   </block>
 </block>
 <block wx:elif="{{panel === 'ask'}}">
@@ -39,5 +39,5 @@
     <picker mode="date" value="{{askDay}}" end="{{c.day}}" data-field="askDay" bindchange="input"><view class="z-input">{{askDay}}</view></picker>
     <picker mode="time" value="{{askTime}}" data-field="askTime" bindchange="input"><view class="z-input">{{askTime}}</view></picker>
   </view>
-  <button class="z-main" bindtap="ask" disabled="{{busy}}">发布赛前确认</button>
+  <button hover-class="tap-pressed" class="z-main" bindtap="ask" disabled="{{busy}}">发布赛前确认</button>
 </block>

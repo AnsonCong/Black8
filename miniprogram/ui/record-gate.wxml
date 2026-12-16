@@ -1,13 +1,13 @@
 <view class="z-card rec-empty" wx:if="{{!signedIn}}">
   <view class="z-strong">登录后查看{{backButton ? '个人数据' : '联机战绩'}}</view>
   <view class="z-help">已结算的联机对局和你参加过的赛事会显示在这里。</view>
-  <button class="z-main" bindtap="signIn" loading="{{accountBusy}}">微信登录</button>
-  <button class="z-text rec-wide" bindtap="local">只看这台设备的本机记录 ›</button>
+  <button hover-class="tap-pressed" class="z-main" bindtap="signIn" loading="{{accountBusy}}">微信登录</button>
+  <button hover-class="tap-pressed" class="z-text rec-wide" bindtap="local">只看这台设备的本机记录 ›</button>
 </view>
 <view wx:elif="{{loading && !hasRecords}}" class="rec-empty z-sub">正在整理战绩…</view>
 <view wx:elif="{{!hasRecords && !error}}" class="z-card rec-empty">
   <view class="z-strong">还没有联机战绩</view>
   <view class="z-help">完成一场联机对局或参加赛事后，就能在这里回看。</view>
-  <button class="z-alt" bindtap="local">查看本机记录 ›</button>
+  <button hover-class="tap-pressed" class="z-alt" bindtap="local">查看本机记录 ›</button>
 </view>
-<view wx:if="{{error}}" class="z-error">{{error}}<button class="z-text" bindtap="load">重新获取</button></view>
+<view wx:if="{{error}}" class="z-error">{{error}}<button hover-class="tap-pressed" class="z-text" bindtap="load">重新获取</button></view>

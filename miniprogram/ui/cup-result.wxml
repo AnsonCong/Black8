@@ -12,8 +12,8 @@
   <view wx:if="{{m.disputed}}" class="z-error">本场有争议，请主办方核对后处理。</view>
   <block wx:if="{{!spectator}}">
     <block wx:if="{{m.canReport && (m.playable || (m.winner && c.owner))}}">
-      <button wx:if="{{m.playable && !m.started && !m.disputed}}" class="z-alt fill c-gap" data-type="START" bindtap="manageGame">开赛计时{{m.minutes ? ' · ' + m.minutes + ' 分钟' : ''}}</button>
-      <button wx:elif="{{m.started && !m.winner && c.owner && !m.disputed}}" class="z-text" data-type="STOP" bindtap="manageGame">撤销计时</button>
+      <button hover-class="tap-pressed" wx:if="{{m.playable && !m.started && !m.disputed}}" class="z-alt fill c-gap" data-type="START" bindtap="manageGame">开赛计时{{m.minutes ? ' · ' + m.minutes + ' 分钟' : ''}}</button>
+      <button hover-class="tap-pressed" wx:elif="{{m.started && !m.winner && c.owner && !m.disputed}}" class="z-text" data-type="STOP" bindtap="manageGame">撤销计时</button>
       <block wx:if="{{!m.disputed || c.owner}}">
         <view class="z-label">{{m.winner ? '主办方改判' : '填写终场局分'}}</view>
         <view wx:if="{{c.game === 'SNOOKER'}}" class="z-help">只填赢下的局数，每局的单杆分不填在这里。</view>
@@ -22,28 +22,28 @@
           <view class="z-fill"><view class="truncate">{{m.right}}</view><input type="number" maxlength="2" class="z-input c-score" placeholder="局数" value="{{y}}" data-field="y" bindinput="input"/></view>
         </view>
         <view class="z-row">
-          <button class="z-light {{forfeit === m.a ? 'picked' : ''}}" bindtap="setForfeit" data-no="{{m.a}}">{{m.left}}弃权</button>
-          <button class="z-light {{forfeit === m.b ? 'picked' : ''}}" bindtap="setForfeit" data-no="{{m.b}}">{{m.right}}弃权</button>
+          <button hover-class="tap-pressed" class="z-light {{forfeit === m.a ? 'picked' : ''}}" bindtap="setForfeit" data-no="{{m.a}}">{{m.left}}弃权</button>
+          <button hover-class="tap-pressed" class="z-light {{forfeit === m.b ? 'picked' : ''}}" bindtap="setForfeit" data-no="{{m.b}}">{{m.right}}弃权</button>
         </view>
         <input wx:if="{{m.winner}}" class="z-input" maxlength="60" placeholder="改判原因（必填，保留记录）" data-field="reason" value="{{reason}}" bindinput="input"/>
-        <button class="z-main c-gap" bindtap="submitScore" loading="{{busy}}" disabled="{{busy}}">{{m.winner ? '确认改判' : forfeit ? '确认弃权' : '记录赛果'}}</button>
+        <button hover-class="tap-pressed" class="z-main c-gap" bindtap="submitScore" loading="{{busy}}" disabled="{{busy}}">{{m.winner ? '确认改判' : forfeit ? '确认弃权' : '记录赛果'}}</button>
       </block>
       <view class="z-row" wx:if="{{canLink && !m.disputed}}">
-        <button class="z-text" bindtap="createScoreRoom">用联机房间记分</button>
-        <button class="z-text" bindtap="listReports" disabled="{{busy}}">关联联机战报</button>
+        <button hover-class="tap-pressed" class="z-text" bindtap="createScoreRoom">用联机房间记分</button>
+        <button hover-class="tap-pressed" class="z-text" bindtap="listReports" disabled="{{busy}}">关联联机战报</button>
       </view>
     </block>
-    <button class="z-danger fill" wx:if="{{m.canDispute && !m.disputed && m.a && m.b}}" data-type="DISPUTE" bindtap="manageGame">标记争议</button>
-    <button class="z-text" wx:if="{{m.disputed && c.owner}}" data-type="RESOLVE" bindtap="manageGame">已核实，解除争议</button>
+    <button hover-class="tap-pressed" class="z-danger fill" wx:if="{{m.canDispute && !m.disputed && m.a && m.b}}" data-type="DISPUTE" bindtap="manageGame">标记争议</button>
+    <button hover-class="tap-pressed" class="z-text" wx:if="{{m.disputed && c.owner}}" data-type="RESOLVE" bindtap="manageGame">已核实，解除争议</button>
   </block>
 </block>
 <block wx:elif="{{panel === 'link'}}">
   <view class="z-sheet-title">关联战报</view>
   <view class="z-help">仅显示本届赛事创建后，你与本场对手已结算的同项目战报。{{c.game === 'EIGHT' ? '选一份整场战报。' : '可多选，按时间顺序逐局计算胜负。'}}</view>
-  <button wx:for="{{candidates}}" wx:key="id" class="z-group {{item.selected ? 'picked' : ''}}" data-id="{{item.id}}" bindtap="chooseReport">
+  <button hover-class="tap-pressed" wx:for="{{candidates}}" wx:key="id" class="z-group {{item.selected ? 'picked' : ''}}" data-id="{{item.id}}" bindtap="chooseReport">
     <view class="z-fill">{{item.text}}<view class="z-sub">{{item.date}}</view></view>{{item.selected ? '✓' : '选择'}}
   </button>
   <view wx:if="{{!candidates.length}}" class="z-help">暂无可关联的战报，可返回手动填写局分。</view>
-  <button wx:else class="z-main" disabled="{{!linkCount || busy}}" bindtap="submitReports">关联 {{linkCount}} 份战报</button>
-  <button class="z-text" bindtap="backToMatch">返回场次</button>
+  <button hover-class="tap-pressed" wx:else class="z-main" disabled="{{!linkCount || busy}}" bindtap="submitReports">关联 {{linkCount}} 份战报</button>
+  <button hover-class="tap-pressed" class="z-text" bindtap="backToMatch">返回场次</button>
 </block>

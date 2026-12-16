@@ -1,22 +1,22 @@
 <view class="between tools">
   <text class="z-chip">{{connection}}</text><text class="z-strong">{{table.name}} · {{room.seats.length}}/{{room.capacity}}</text>
-  <button class="rule-link" wx:if="{{table.cards}}" bindtap="openRules">规则 ›</button>
+  <button hover-class="tap-pressed" class="rule-link" wx:if="{{table.cards}}" bindtap="openRules">规则 ›</button>
 </view>
 <view class="z-hero invite" wx:if="{{screen === 'lobby' && table.host}}">
   <view class="between"><view class="z-sub">{{table.inviteValid ? '房间号 · 邀请最长有效 10 分钟' : '邀请已到期'}}</view>
-    <button class="z-text" bindtap="action" data-type="ROTATE_INVITE" disabled="{{busy || unresolved}}">换邀请码</button></view>
+    <button hover-class="tap-pressed" class="z-text" bindtap="action" data-type="ROTATE_INVITE" disabled="{{busy || unresolved}}">换邀请码</button></view>
   <block wx:if="{{table.inviteValid}}">
     <view class="invite-number" user-select>{{room.invite.code}}</view>
     <view class="z-row">
-      <button class="z-light" open-type="share" data-kind="invite">微信邀请</button>
-      <button class="pale" bindtap="showCode" disabled="{{busy || unresolved}}">
+      <button hover-class="tap-pressed" class="z-light" open-type="share" data-kind="invite">微信邀请</button>
+      <button hover-class="tap-pressed" class="pale" bindtap="showCode" disabled="{{busy || unresolved}}">
         <view class="scan-mark"><view></view></view>{{qr ? '收起房间码' : '出示房间码'}}
       </button>
     </view>
     <view wx:if="{{qr}}" class="invite-code">
       <block wx:if="{{qr.kind === 'loading'}}">
         <view>正在生成微信小程序码…</view>
-        <button class="z-text" bindtap="useRoomCode">改用小程序内扫码</button>
+        <button hover-class="tap-pressed" class="z-text" bindtap="useRoomCode">改用小程序内扫码</button>
       </block>
       <block wx:else>
         <image class="qrcode" mode="aspectFit" src="{{qr.src}}" data-kind="{{qr.kind}}" binderror="codeError" aria-label="本桌邀请二维码"/>
@@ -31,12 +31,12 @@
   <view class="z-card member-list">
     <view wx:for="{{room.applications}}" wx:key="requestId" class="member">
       <view class="z-fill"><view class="truncate">{{item.nickname}}</view><view class="z-sub">申请尾号 {{item.tail}}</view></view>
-      <button class="z-text" disabled="{{busy}}" bindtap="action" data-type="REJECT" data-ticket="{{item.requestId}}">拒绝</button>
-      <button class="choice-card filled" disabled="{{busy}}" bindtap="action" data-type="APPROVE" data-ticket="{{item.requestId}}">同意</button>
+      <button hover-class="tap-pressed" class="z-text" disabled="{{busy}}" bindtap="action" data-type="REJECT" data-ticket="{{item.requestId}}">拒绝</button>
+      <button hover-class="tap-pressed" class="choice-card filled" disabled="{{busy}}" bindtap="action" data-type="APPROVE" data-ticket="{{item.requestId}}">同意</button>
     </view>
   </view>
 </view>
-<view class="between"><text class="z-label">同桌成员</text><button class="z-text" bindtap="editProfile">修改昵称和头像 ›</button></view>
+<view class="between"><text class="z-label">同桌成员</text><button hover-class="tap-pressed" class="z-text" bindtap="editProfile">修改昵称和头像 ›</button></view>
 <view class="z-card member-list">
   <view class="member" wx:for="{{table.players}}" wx:key="seat">
     <image wx:if="{{seatAvatars[item.seat]}}" class="z-avatar" mode="aspectFill" src="{{seatAvatars[item.seat]}}"/>
@@ -46,12 +46,12 @@
       <text class="z-sub">{{item.seat}} 号{{item.host ? ' · 房主' : item.proxy ? ' · 代记' : ''}}</text>
     </view>
     <block wx:if="{{table.host && !item.host && !item.empty}}">
-      <button wx:if="{{!item.proxy}}" class="z-text" data-type="TRANSFER" data-seat="{{item.seat}}" bindtap="action">移交</button>
-      <button wx:if="{{room.state === 'WAITING'}}" class="z-text" data-type="REMOVE" data-seat="{{item.seat}}" bindtap="action">移除</button>
+      <button hover-class="tap-pressed" wx:if="{{!item.proxy}}" class="z-text" data-type="TRANSFER" data-seat="{{item.seat}}" bindtap="action">移交</button>
+      <button hover-class="tap-pressed" wx:if="{{room.state === 'WAITING'}}" class="z-text" data-type="REMOVE" data-seat="{{item.seat}}" bindtap="action">移除</button>
     </block>
   </view>
 </view>
-<button wx:if="{{table.host && table.cards && room.state === 'WAITING' && room.seats.length < room.capacity}}" class="z-alt" bindtap="action" data-type="ADD_PROXY">＋ 添加代记位</button>
+<button hover-class="tap-pressed" wx:if="{{table.host && table.cards && room.state === 'WAITING' && room.seats.length < room.capacity}}" class="z-alt" bindtap="action" data-type="ADD_PROXY">＋ 添加代记位</button>
 <view class="z-help" wx:if="{{table.cards && room.state === 'WAITING'}}">不方便用手机的人可用代记位，房主代为记分。代记位不生成个人联机战绩。</view>
-<button wx:if="{{canClaim && !table.host}}" class="z-alt" bindtap="action" data-type="CLAIM">房主已离线，接任房主</button>
-<button wx:if="{{table.host && !room.hasScore && room.game !== 'DRAW' && screen === 'manage'}}" data-type="CANCEL" class="z-danger" bindtap="action">取消本桌</button>
+<button hover-class="tap-pressed" wx:if="{{canClaim && !table.host}}" class="z-alt" bindtap="action" data-type="CLAIM">房主已离线，接任房主</button>
+<button hover-class="tap-pressed" wx:if="{{table.host && !room.hasScore && room.game !== 'DRAW' && screen === 'manage'}}" data-type="CANCEL" class="z-danger" bindtap="action">取消本桌</button>

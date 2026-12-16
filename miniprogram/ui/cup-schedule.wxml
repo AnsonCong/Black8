@@ -1,8 +1,8 @@
 <block wx:if="{{view === 'plan'}}">
   <view class="z-help">每场都可以独立安排。时间留空为待定，限时从实际开赛算起，到时由主办方或授权人报分。</view>
-  <button wx:if="{{schedules.length > 1}}" class="z-alt fill c-bottom" bindtap="copyPlan">将首场时间和限时应用到本轮</button>
+  <button hover-class="tap-pressed" wx:if="{{schedules.length > 1}}" class="z-alt fill c-bottom" bindtap="copyPlan">将首场时间和限时应用到本轮</button>
   <view class="z-card" wx:for="{{schedules}}" wx:key="no">
-    <view class="between"><text class="z-tag">第 {{item.no}} 场</text><button class="z-text" data-index="{{index}}" data-clear="{{true}}" bindtap="scheduleInput">全部待定</button></view>
+    <view class="between"><text class="z-tag">第 {{item.no}} 场</text><button hover-class="tap-pressed" class="z-text" data-index="{{index}}" data-clear="{{true}}" bindtap="scheduleInput">全部待定</button></view>
     <view class="c-name">{{item.text}}</view>
     <view class="c-grid">
       <view>球桌<input class="z-input" data-index="{{index}}" data-key="desk" value="{{item.desk}}" maxlength="12" placeholder="如 3 或主台" bindinput="scheduleInput"/></view>
@@ -12,5 +12,5 @@
     </view>
   </view>
   <view wx:if="{{error}}" class="z-error">{{error}}</view>
-  <view class="z-row"><button class="z-alt" bindtap="back">取消</button><button class="z-main" loading="{{busy}}" disabled="{{busy}}" bindtap="savePlans">保存安排</button></view>
+  <view class="z-row"><button hover-class="tap-pressed" class="z-alt" bindtap="back">取消</button><button hover-class="tap-pressed" class="z-main" loading="{{busy}}" disabled="{{busy}}" bindtap="savePlans">保存安排</button></view>
 </block>

@@ -8,6 +8,7 @@ page {
 }
 view, button, input, image, text { box-sizing: border-box; }
 button {
+  -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,7 +26,11 @@ button {
 }
 button::after { border: 0; }
 button[disabled] { opacity: .42; color: inherit; background-color: transparent; }
-.button-hover { opacity: .72; transform: scale(.98); }
+/* 显式使用自定义按压类，避免系统灰底改写卡片、台呢和文字颜色。 */
+.tap-pressed { opacity: .82; transform: scale(.98); }
+.pool-game image, .ball-key image, .variant-art { transition: transform 90ms ease-out; }
+.image-pressed image { transform: scale(.91); }
+.image-pressed .variant-art { transform: scale(.95); }
 image { display: block; flex-shrink: 0; }
 input { min-width: 0; color: #142a24; font-size: 30rpx; }
 switch { transform: scale(.83); transform-origin: right center; }

@@ -3,13 +3,13 @@
   <include src="../../ui/record-gate.wxml"/>
   <block wx:if="{{signedIn && hasRecords}}">
     <view class="rec-tabs">
-      <button wx:for="{{categories}}" wx:key="key" data-field="category" data-key="{{item.key}}" bindtap="filterTab" class="{{category === item.key ? 'on' : ''}}">{{item.text}}</button>
+      <button hover-class="tap-pressed" wx:for="{{categories}}" wx:key="key" data-field="category" data-key="{{item.key}}" bindtap="filterTab" class="{{category === item.key ? 'on' : ''}}">{{item.text}}</button>
     </view>
     <view class="between rec-filter" wx:if="{{category === 'pool'}}">
-      <button wx:for="{{scenes}}" wx:key="key" bindtap="filterTab" data-field="scope" data-key="{{item.key}}" class="{{scope === item.key ? 'z-tag' : ''}}">{{item.text}}</button>
+      <button hover-class="tap-pressed" wx:for="{{scenes}}" wx:key="key" bindtap="filterTab" data-field="scope" data-key="{{item.key}}" class="{{scope === item.key ? 'z-tag' : ''}}">{{item.text}}</button>
       <picker range="{{pool}}" range-key="text" value="{{poolIndex}}" bindchange="poolChoice"><view class="rec-picker">{{pool[poolIndex].text}} ﹀</view></picker>
     </view>
-    <button class="z-hero rec-overview" bindtap="analyze" wx:if="{{overview}}">
+    <button hover-class="tap-pressed" class="z-hero rec-overview" bindtap="analyze" wx:if="{{overview}}">
       <view class="between"><text class="z-strong">近期表现</text><text class="rec-jump">数据分析 ›</text></view>
       <view class="z-sub">{{overview.title}} · 近 30 天</view>
       <view class="rec-figs" wx:if="{{overview.count}}">

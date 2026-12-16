@@ -1,12 +1,12 @@
 <view class="z-page {{night ? 'night' : 'day'}}">
   <include src="../../ui/top.wxml" />
-  <button wx:if="{{active || pendingRoom}}" class="z-group continue" bindtap="room" data-view="current" data-online="1">
+  <button hover-class="tap-pressed" wx:if="{{active || pendingRoom}}" class="z-group continue" bindtap="room" data-view="current" data-online="1">
     <text class="z-chip">联机</text><text class="z-fill">{{active ? '继续上次的房间' : '查看待处理的操作'}}</text><text>进入 ›</text>
   </button>
   <view class="z-row create-row">
-    <button class="z-main" bindtap="room" data-online="1"><text>＋</text>创建房间</button>
-    <button class="z-alt" bindtap="room" data-view="join" data-online="1">加入房间<text>→</text></button>
-    <button class="scan-join" bindtap="scanInvite" aria-label="扫码加入房间">
+    <button hover-class="tap-pressed" class="z-main" bindtap="room" data-online="1"><text>＋</text>创建房间</button>
+    <button hover-class="tap-pressed" class="z-alt" bindtap="room" data-view="join" data-online="1">加入房间<text>→</text></button>
+    <button hover-class="tap-pressed" class="scan-join" bindtap="scanInvite" aria-label="扫码加入房间">
       <view class="scan-mark"><view></view></view>扫码加入
     </button>
   </view>
@@ -14,32 +14,32 @@
     <view class="between">
       <view><view class="z-title">桌球</view><view class="z-sub">点选玩法，本机开局</view></view>
       <view class="pool-actions">
-        <button class="online rotate-tool" bindtap="rotation">{{hasRotation ? '继续轮台' : '球房轮台'}} ›</button>
-        <button class="online" bindtap="room" data-game="EIGHT" data-online="1">联机开桌 ›</button>
+        <button hover-class="tap-pressed" class="online rotate-tool" bindtap="rotation">{{hasRotation ? '继续轮台' : '球房轮台'}} ›</button>
+        <button hover-class="tap-pressed" class="online" bindtap="room" data-game="EIGHT" data-online="1">联机开桌 ›</button>
       </view>
     </view>
     <view class="games">
-      <button wx:for="{{games}}" wx:key="id" class="pool-game" data-id="{{item.id}}" bindtap="pool">
+      <button hover-class="image-pressed" wx:for="{{games}}" wx:key="id" class="pool-game" data-id="{{item.id}}" bindtap="pool">
         <image src="/assets/balls/{{item.ball}}.png"/><text>{{item.name}}</text>
       </button>
     </view>
   </view>
   <view class="between below">
     <text class="z-label">牌桌记分</text>
-    <button class="fan-tool" bindtap="calculator"><view class="calc-icon"><view/><view/><view/><view/></view>麻将随手算 ›</button>
+    <button hover-class="tap-pressed" class="fan-tool" bindtap="calculator"><view class="calc-icon"><view/><view/><view/><view/></view>麻将随手算 ›</button>
   </view>
-  <button wx:if="{{localName}}" class="z-group continue" bindtap="room" data-view="resume">
+  <button hover-class="tap-pressed" wx:if="{{localName}}" class="z-group continue" bindtap="room" data-view="resume">
     <text class="z-chip">本机</text><text class="z-fill">继续{{localName}}</text><text>›</text>
   </button>
   <view class="z-row cards">
-    <button class="z-card" bindtap="room" data-game="MAHJONG">
+    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="MAHJONG">
       <image src="/assets/mahjong/qiao.png" mode="aspectFit"/><view>麻将</view><text class="z-sub">选牌型，自动算番</text>
     </button>
-    <button class="z-card" bindtap="room" data-game="POKER">
+    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="POKER">
       <image src="/assets/mahjong/poker.png" mode="aspectFit"/><view>扑克</view><text class="z-sub">2 至 8 人记分</text>
     </button>
   </view>
-  <button class="z-group" bindtap="room" data-game="GENERIC">
+  <button hover-class="tap-pressed" class="z-group" bindtap="room" data-game="GENERIC">
     <image class="manual" src="/assets/mahjong/manual.png" mode="aspectFit" />
     <view class="z-fill"><view class="z-strong">通用记分</view><view class="z-sub">自定义每位玩家的增减分</view></view>
     <text class="z-tag">开桌 ›</text>

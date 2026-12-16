@@ -1,5 +1,5 @@
 <view class="z-card rec-card" wx:for="{{records}}" wx:key="id">
-  <button class="rec-main" bindtap="showItem" data-id="{{item.id}}">
+  <button hover-class="tap-pressed" class="rec-main" bindtap="showItem" data-id="{{item.id}}">
     <view class="between">
       <text class="rec-caption">{{item.linked ? item.outcome : item.title}}</text>
       <text class="z-sub">{{item.date}}</text>
@@ -14,12 +14,12 @@
     <view class="between rec-stage" wx:for="{{item.path}}" wx:for-item="match" wx:key="no">
       <text class="z-sub">{{match.stage}}</text><text class="z-fill truncate">{{match.name}}</text><text>{{match.score}}</text>
     </view>
-    <button class="z-alt rec-wide" data-id="{{item.id}}" bindtap="open">查看完整赛事 ›</button>
+    <button hover-class="tap-pressed" class="z-alt rec-wide" data-id="{{item.id}}" bindtap="open">查看完整赛事 ›</button>
   </view>
   <view class="between rec-actions">
-    <button wx:if="{{!backButton}}" class="z-sub" bindtap="hideReport" data-id="{{item.id}}">隐藏</button>
-    <button class="z-text" wx:if="{{item.linked}}" data-id="{{item.id}}" bindtap="expand">{{expanded === item.id ? '收起' : '我的晋级之路 ›'}}</button>
-    <button class="z-text" wx:else data-id="{{item.id}}" bindtap="open">查看战报 ›</button>
+    <button hover-class="tap-pressed" wx:if="{{!backButton}}" class="z-sub" bindtap="hideReport" data-id="{{item.id}}">隐藏</button>
+    <button hover-class="tap-pressed" class="z-text" wx:if="{{item.linked}}" data-id="{{item.id}}" bindtap="expand">{{expanded === item.id ? '收起' : '我的晋级之路 ›'}}</button>
+    <button hover-class="tap-pressed" class="z-text" wx:else data-id="{{item.id}}" bindtap="open">查看战报 ›</button>
   </view>
 </view>
-<button wx:if="{{more}}" class="z-text rec-wide" bindtap="seeMore">查看更多</button>
+<button hover-class="tap-pressed" wx:if="{{more}}" class="z-text rec-wide" bindtap="seeMore">查看更多</button>

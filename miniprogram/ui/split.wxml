@@ -1,12 +1,12 @@
 <view class="card bill">
-  <button class="between bill-toggle" bindtap="toggleBill">
+  <button hover-class="tap-pressed" class="between bill-toggle" bindtap="toggleBill">
     <view class="row"><image class="bill-icon" src="/assets/icons/bill.png" />台费平摊</view>
     <view class="row muted">{{billOpen ? '收起' : '算一下'}}<image class="tiny {{billOpen ? 'up' : ''}}" src="/assets/icons/drop.png" /></view>
   </button>
   <block wx:if="{{billOpen}}">
     <view class="segments">
-      <button class="choice {{bill.hourly ? '' : 'chosen'}}" data-hourly="{{false}}" bindtap="chooseBill">按总价</button>
-      <button class="choice {{bill.hourly ? 'chosen' : ''}}" data-hourly="{{true}}" bindtap="chooseBill">按时长</button>
+      <button hover-class="tap-pressed" class="choice {{bill.hourly ? '' : 'chosen'}}" data-hourly="{{false}}" bindtap="chooseBill">按总价</button>
+      <button hover-class="tap-pressed" class="choice {{bill.hourly ? 'chosen' : ''}}" data-hourly="{{true}}" bindtap="chooseBill">按时长</button>
     </view>
     <view class="field-line">
       <text>{{bill.hourly ? '每小时单价（元）' : '台费总价（元）'}}</text>
@@ -19,9 +19,9 @@
     <view class="field-line">
       <text>平摊人数</text>
       <view class="row bill-people">
-        <button class="people-btn" data-delta="-1" disabled="{{bill.people <= 2}}" bindtap="changePeople" aria-label="减少一人">−</button>
+        <button hover-class="tap-pressed" class="people-btn" data-delta="-1" disabled="{{bill.people <= 2}}" bindtap="changePeople" aria-label="减少一人">−</button>
         <text>{{bill.people}}</text>
-        <button class="people-btn" data-delta="1" disabled="{{bill.people >= 20}}" bindtap="changePeople" aria-label="增加一人">+</button>
+        <button hover-class="tap-pressed" class="people-btn" data-delta="1" disabled="{{bill.people >= 20}}" bindtap="changePeople" aria-label="增加一人">+</button>
       </view>
     </view>
     <view class="bill-total" wx:if="{{split}}">

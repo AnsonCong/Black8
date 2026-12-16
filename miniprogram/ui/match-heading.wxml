@@ -1,7 +1,7 @@
 <view class="heading">
   <text class="title">{{title}}</text>
   <view class="row">
-    <button class="capsule" bindtap="toggleWide" wx:if="{{mode === 'eight'}}"><image src="/assets/icons/expand.png" class="icon" />横屏</button>
-    <button class="capsule" bindtap="openSettings"><image src="/assets/icons/gear.png" class="icon" />设置</button>
+    <button hover-class="tap-pressed" class="capsule" bindtap="toggleWide" wx:if="{{mode === 'eight'}}"><image src="/assets/icons/expand.png" class="icon" />横屏</button>
+    <button hover-class="tap-pressed" class="capsule" bindtap="openSettings"><image src="/assets/icons/gear.png" class="icon" />设置</button>
   </view>
 </view>

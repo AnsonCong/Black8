@@ -13,6 +13,7 @@ Page({
   toggleTheme: theme.toggleTheme,
   onLoad() { this.setData({ ...device.header(), connected: api.enabled() }) },
   onShow() {
+    require('../../lib/cup-ads').leave()
     this._visible = true
     this.setData({ recent: null, pending: 0 })
     theme.refresh(this)

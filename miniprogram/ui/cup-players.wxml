@@ -10,20 +10,20 @@
       <view><text>{{c.queue}}</text>候补</view>
     </view>
     <view class="z-row">
-      <button class="z-alt" bindtap="openSheet" data-panel="add" disabled="{{c.count >= c.cap}}">＋ 代录名单</button>
-      <button class="z-light" wx:if="{{c.published}}" bindtap="openSheet" data-panel="ask">{{c.confirmUntil ? '调整截止时间' : '发起赛前确认'}}</button>
+      <button hover-class="tap-pressed" class="z-alt" bindtap="openSheet" data-panel="add" disabled="{{c.count >= c.cap}}">＋ 代录名单</button>
+      <button hover-class="tap-pressed" class="z-light" wx:if="{{c.published}}" bindtap="openSheet" data-panel="ask">{{c.confirmUntil ? '调整截止时间' : '发起赛前确认'}}</button>
     </view>
     <view class="z-help" wx:if="{{c.untilText}}">回复截止 {{c.untilText}} · {{c.awaiting}} 人未回复。未回复不会自动取消。</view>
   </block>
   <view class="z-help" wx:if="{{!c.players.length}}">邀请选手扫码报名，或直接代录姓名。</view>
-  <button class="between player fill" wx:for="{{c.players}}" wx:key="no" bindtap="openSheet" data-panel="person" data-no="{{item.no}}">
+  <button hover-class="tap-pressed" class="between player fill" wx:for="{{c.players}}" wx:key="no" bindtap="openSheet" data-panel="person" data-no="{{item.no}}">
     <text class="num">{{item.no}}</text>
     <view class="z-fill truncate">{{item.name}}{{item.no === c.me ? ' · 我' : ''}}<view wx:if="{{item.contact}}" class="z-sub">可电话联系</view></view>
     <text class="z-chip {{item.reply === 'PENDING' && !item.checked ? 'warm' : ''}}">{{item.replyText}}</text>›
   </button>
 </view>
 <block wx:if="{{c.canDraw}}">
-  <button class="z-main fill" disabled="{{c.count < 4 || busy}}" bindtap="beginDraw">{{c.phase === 'LIVE' ? '重新抽签' : '全部 ' + c.count + ' 人抽签'}}</button>
-  <button class="z-text fill" wx:if="{{c.phase === 'OPEN' && c.checked >= 4 && c.checked < c.count}}" bindtap="beginDraw" data-checked="{{true}}">仅用已签到的 {{c.checked}} 人抽签</button>
+  <button hover-class="tap-pressed" class="z-main fill" disabled="{{c.count < 4 || busy}}" bindtap="beginDraw">{{c.phase === 'LIVE' ? '重新抽签' : '全部 ' + c.count + ' 人抽签'}}</button>
+  <button hover-class="tap-pressed" class="z-text fill" wx:if="{{c.phase === 'OPEN' && c.checked >= 4 && c.checked < c.count}}" bindtap="beginDraw" data-checked="{{true}}">仅用已签到的 {{c.checked}} 人抽签</button>
   <view class="z-help center">{{c.count < 4 ? '至少 4 人可以抽签' : '首场开打前可重抽，轮空自动晋级'}}</view>
 </block>

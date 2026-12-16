@@ -12,6 +12,7 @@ const data = { ...account.data, signedIn: false, loading: false, error: '', reco
 const actions = {
   ...account.actions, toggleTheme: theme.toggleTheme, back: device.back,
   onShow() {
+    require('./cup-ads').leave()
     this._visible = true
     theme.refresh(this)
     if (this.data.accountPanel) return

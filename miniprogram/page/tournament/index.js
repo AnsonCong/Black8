@@ -9,14 +9,17 @@ const editor = require('../../lib/cup-editor')
 const matches = require('../../lib/cup-matches')
 const signup = require('../../lib/cup-signup')
 const poster = require('../../lib/cup-poster')
+const ads = require('../../lib/ads')
+const cupAds = require('../../lib/cup-ads')
 
 const nav = { overview: '详情', players: '名单', games: '赛程', tree: '晋级图', changes: '记录' }
 
 Page({
-  data: { ...account.data, ...editor.data, ...matches.data, ...signup.data, ...poster.data,
+  data: { ...account.data, ...editor.data, ...matches.data, ...signup.data, ...poster.data, ...ads.data(),
     navTitle: '赛事详情', backButton: true, view: 'detail', tab: 'overview', panel: '', tabs: [],
     c: null, error: '', syncError: '', busy: false, loading: false, synced: '', info: null },
   ...account.actions, ...editor.actions, ...matches.actions, ...signup.actions, ...poster.actions,
+  ...cupAds.events,
   onLoad(query = {}) {
     this._epoch = 0
     this._delta = 0
@@ -27,11 +30,13 @@ Page({
     this._id = this._local ? query.quick : /^[a-f0-9-]{36}$/.test(query.id) ? query.id : ''
     this._invite = cups.scene(query.scene) || (/^\d{6}$/.test(query.code) ? query.code : '')
     this._report = query.report === '1'
+    this._reviewEntry = !!this._id && !this._local && !this._invite
     if (!this._id && !this._invite) this.setData({ error: '赛事入口无效，请检查赛事号或重新扫码' })
   },
   onShow() {
     theme.refresh(this)
     this._visible = true
+    cupAds.enter(this)
     if (this._scope && (!api.ready() || api.identity() && api.identity().accountScope !== this._scope)) this.clearPrivate()
     if (this.data.view === 'detail' && !this.data.panel && !this.data.accountPanel && !this.data.busy) this.pull(true)
   },
@@ -43,10 +48,12 @@ Page({
   },
   onUnload() {
     this._unloaded = true
+    poster.dispose(this)
     this._ticket = this._draw = this._cup = null
     this.stop()
   },
   stop() {
+    cupAds.pause(this)
     this._epoch++
     clearTimeout(this._timer)
     clearInterval(this._ticks)
@@ -58,6 +65,8 @@ Page({
   },
   clearPrivate() {
     this.stop()
+    poster.dispose(this)
+    cupAds.reset(this)
     this._scope = this._ticket = this._draw = this._cup = this._cachedQR = null
     this.setData({ ...signup.data, ...matches.data, ...poster.data, c: null, info: null, panel: '',
       tab: 'overview', view: 'detail', error: '', line: '', consent: false, signedIn: false })
@@ -121,7 +130,10 @@ Page({
       if (['NOT_FOUND', 'ACCOUNT', 'CLOSED', 'ACCOUNT_GONE', 'CONSENT'].includes(err.code)) {
         this.clearPrivate()
         this.setData({ loading: false, error: err.code === 'NOT_FOUND' ? '赛事已取消、不再公开或入口已失效' : err.message })
-      } else if (this._cup) this.setData({ syncError: '暂未同步，当前显示上次结果' })
+      } else if (this._cup) {
+        cupAds.reset(this)
+        this.setData({ syncError: '暂未同步，当前显示上次结果' })
+      }
       else this.setData({ error: err.message })
     } finally {
       if (epoch === this._epoch && !this._unloaded) {
@@ -134,6 +146,8 @@ Page({
   present(cup, patch = {}) {
     if (this._unloaded) return
     const firstLoad = !this._cup
+    // 赛中同步到完赛、主办方预览或扫码进入不视为主动回顾。
+    this._reviewEntry = this._reviewEntry && cup.phase === 'DONE' && !cup.owner && !cup.local
     const finished = this._cup && this._cup.phase !== 'DONE' && cup.phase === 'DONE'
     this._cup = cup
     const c = rules.describe(cup, Date.now() + this._delta)
@@ -151,7 +165,7 @@ Page({
       tabs: tabs.map(key => ({ key, title: nav[key] })), matchList: current ? current.list : [],
       view: 'detail', panel: '', error: '', syncError: '', loading: false, signedIn: api.ready(),
       navTitle: c.local ? '朋友快赛' : this._report ? '赛事回顾' : c.owner ? '我的赛事' : '赛事详情',
-      synced: c.local ? '仅此设备' : rules.timeOf(c.now) })
+      synced: c.local ? '仅此设备' : rules.timeOf(c.now) }, () => cupAds.observe(this, 'cupReview'))
     this.watch()
     if (finished && wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
@@ -209,7 +223,8 @@ Page({
   },
   consentChanged(e) { this.setData({ consent: e.detail.value.includes('agree'), error: '' }) },
   chooseTab(e) {
-    this.setData({ tab: e.currentTarget.dataset.tab, error: '' })
+    if (e.currentTarget.dataset.tab !== this.data.tab) cupAds.reset(this)
+    this.setData({ tab: e.currentTarget.dataset.tab, error: '' }, () => cupAds.observe(this, 'cupReview'))
     this.tick()
   },
   jumpRound(e) {
@@ -225,9 +240,11 @@ Page({
   },
   close(refresh = true) {
     if (this.data.busy && refresh !== false) return
+    if (this.data.panel === 'poster') poster.dispose(this)
     this._phoneRequest = null
     this._ticket = null
-    this.setData({ panel: '', error: '', line: '', consent: false, phone: '', qr: null, candidates: [], m: null, names: '', posterPath: '' })
+    this.setData({ ...poster.data, panel: '', error: '', line: '', consent: false, phone: '', candidates: [], m: null, names: '' },
+      () => cupAds.observe(this, 'cupReview'))
     if (refresh && this._visible && this._cup && !this.data.busy) this.watch()
   },
   back() {

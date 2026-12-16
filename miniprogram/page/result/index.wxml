@@ -3,7 +3,7 @@
   <include src="../../ui/header.wxml" />
   <view class="heading">
     <text class="title">本场战报</text>
-    <button class="capsule" wx:if="{{info}}" bindtap="preview" disabled="{{generating}}"><image class="icon" src="/assets/icons/download.png" />查看大图</button>
+    <button hover-class="tap-pressed" class="capsule" wx:if="{{info}}" bindtap="preview" disabled="{{generating}}"><image class="icon" src="/assets/icons/download.png" />查看大图</button>
   </view>
 
   <block wx:if="{{info}}">
@@ -22,8 +22,8 @@
       </view>
     </view>
     <view class="result-actions">
-      <button class="primary" open-type="share" data-kind="report"><image src="/assets/icons/share-w.png" class="icon" />分享战报</button>
-      <button class="secondary" bindtap="rematch"><image src="/assets/icons/reset.png" class="icon" />再来一场</button>
+      <button hover-class="tap-pressed" class="primary" open-type="share" data-kind="report"><image src="/assets/icons/share-w.png" class="icon" />分享战报</button>
+      <button hover-class="tap-pressed" class="secondary" bindtap="rematch"><image src="/assets/icons/reset.png" class="icon" />再来一场</button>
     </view>
     <view class="hint share-note">分享战报会带上球友名称和比分。只想分享工具，请用右上角菜单。</view>
     <include src="../../ui/split.wxml" />
@@ -42,14 +42,14 @@
         <text class="muted">{{count > log.length ? '最近 ' + log.length + ' 步' : '共 ' + count + ' 步'}}</text>
       </view>
       <include src="../../ui/log.wxml" />
-      <button wx:if="{{log.length > 4}}" class="toggle-log" bindtap="toggleLog">{{expanded ? '收起明细' : '展开明细'}}</button>
+      <button hover-class="tap-pressed" wx:if="{{log.length > 4}}" class="toggle-log" bindtap="toggleLog">{{expanded ? '收起明细' : '展开明细'}}</button>
     </view>
-    <button class="remove" bindtap="remove">删除本场战绩</button>
+    <button hover-class="tap-pressed" class="remove" bindtap="remove">删除本场战绩</button>
     <include src="../../ui/ad.wxml" />
   </block>
   <view class="card" wx:else>
     <view class="hint">本机没有这场对局的记录。</view>
-    <button class="secondary" bindtap="back">返回</button>
+    <button hover-class="tap-pressed" class="secondary" bindtap="back">返回</button>
   </view>
 </view>
 <canvas type="2d" id="poster" class="offscreen" />

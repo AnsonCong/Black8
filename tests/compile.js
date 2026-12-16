@@ -10,8 +10,10 @@ const game = require('../miniprogram/lib/game')
 const store = require('../miniprogram/lib/store')
 const app = require('../miniprogram/app.json')
 
-const dir = process.env.WX_COMPILER_DIR ||
-  '/Applications/wechatwebdevtools.app/Contents/Resources/package.nw/node_modules/wcc-exec'
+const resources = '/Applications/wechatwebdevtools.app/Contents/Resources'
+const dir = process.env.WX_COMPILER_DIR || ['app.asar.unpacked', 'package.nw']
+  .map(folder => path.join(resources, folder, 'node_modules/wcc-exec'))
+  .find(folder => fs.existsSync(path.join(folder, 'wcc')) && fs.existsSync(path.join(folder, 'wcsc'))) || ''
 
 function compile(name, args) {
   const file = path.join(dir, process.platform === 'win32' ? name + '.exe' : name)
@@ -53,6 +55,9 @@ for (const route of app.pages) {
     assert.ok(tree.children.length, '空白页面 ' + route)
     let ads = 0
     let visibleAds = 0
+    let eventCards = 0
+    let sawPodium = false
+    let sawPersonalPath = false
     let genericFound = false
     const controls = []
     const agreements = []
@@ -71,13 +76,22 @@ for (const route of app.pages) {
       }
       if (node.tag === 'wx-button' && attrs['data-game'] === 'GENERIC') genericFound = true
       const classes = String(attrs.class || '').split(/\s+/)
+      if (node.tag === 'wx-button') {
+        const art = classes.some(name => ['variant-pick', 'pool-game', 'ball-key'].includes(name))
+        const disabledUndo = classes.includes('wide-undo') && attrs.disabled
+        assert.equal(attrs.hoverClass, disabledUndo ? 'none' : art ? 'image-pressed' : 'tap-pressed',
+          route + ' 按压态不能引入微信默认底色 ' + attrs.class)
+      }
+      if (classes.includes('event')) eventCards++
+      if (classes.includes('podium')) sawPodium = true
+      if (node.tag === 'wx-button' && attrs['data-tab'] === 'tree' && label(node).includes('完整晋级图')) sawPersonalPath = true
       if (classes.includes('wide-undo')) {
         wideUndo++
         assert.equal(attrs.bindtap, 'undo')
         assert.equal(!!attrs.disabled, !page.data.canUndo, '横屏撤销状态必须与可撤回记录一致')
       }
       inDisplay = inDisplay || classes.includes('peek')
-      inButton = inButton || classes.includes('touch-area')
+      inButton = inButton || node.tag === 'wx-button' || classes.includes('touch-area')
       if (classes.includes('touch-area')) {
         buttons++
         assert.equal(inDisplay, false, '看球按钮不应覆盖球号')
@@ -94,10 +108,26 @@ for (const route of app.pages) {
       } else if (node.tag === 'wx-image' && classes.includes('poster-preview')) {
         assert.equal(route, 'page/tournament/index')
         assert.equal(attrs.src, page.data.posterPath)
+        if (page.data.posterKind === 'preview') {
+          assert.equal(attrs.bindtap, undefined)
+          assert.ok(!attrs.showMenuByLongpress)
+        } else {
+          assert.equal(attrs.bindtap, 'viewPoster')
+          assert.ok(Object.hasOwn(attrs, 'showMenuByLongpress'))
+        }
       } else if (node.tag === 'wx-image') asset(attrs.src)
       if (node.tag === 'wx-ad-custom') {
         ads++
         if (!hidden) visibleAds++
+        assert.equal(inButton, false, '广告不嵌入可点击按钮')
+        if (route === 'page/events/index') {
+          assert.equal(eventCards, 3)
+          assert.equal(page.data.section, 'hall')
+        }
+        if (route === 'page/tournament/index') {
+          assert.ok(sawPodium)
+          if (page.data.c.me && page.data.c.self.state === 'IN') assert.ok(sawPersonalPath)
+        }
         if (route === 'page/home/index') assert.ok(genericFound, '首页广告必须在通用记分入口之后')
         assert.match(attrs.unitId, /^adunit-[0-9a-f]{16}$/)
         assert.equal(attrs.unitId, page.data.adUnit, route + ' 广告位与当前页面不一致')

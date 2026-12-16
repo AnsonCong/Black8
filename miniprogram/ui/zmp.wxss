@@ -36,6 +36,8 @@
 .scan-mark::after { border-top:0; border-radius:0 0 8rpx 8rpx; }
 .scan-mark view { width:76%; height:4rpx; background:currentColor; border-radius:4rpx; }
 .z-card { display:block; background:var(--panel); border-radius:34rpx; margin-bottom:20rpx; padding:28rpx; box-shadow:0 6rpx 24rpx rgba(30,60,42,.04); }
+.cup-ad-anchor { height:1px; margin-bottom:-1px; pointer-events:none; }
+.cup-ad-anchor + .ad-slot { margin:32rpx 0; }
 .z-label { font-size:32rpx; font-weight:650; margin:30rpx 0 18rpx; }
 .z-title { font-size:44rpx; line-height:1.3; font-weight:720; letter-spacing:-1rpx; }
 .z-sub,.z-help { font-size:25rpx; color:var(--dim); line-height:1.55; font-weight:400; }

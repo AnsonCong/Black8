@@ -24,6 +24,7 @@ Page({
   toggleTheme: theme.toggleTheme,
   onLoad() { this.setData(device.header()) },
   onShow() {
+    require('../../lib/cup-ads').leave()
     theme.refresh(this)
     const draft = local.current()
     const stamp = this._stamp = (this._stamp || 0) + 1

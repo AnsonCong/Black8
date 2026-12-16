@@ -1,6 +1,6 @@
 <view class="z-top" style="padding-top:{{statusHeight}}px;height:{{barHeight}}px">
-  <button wx:if="{{backButton}}" class="z-back" bindtap="back" aria-label="返回"><image class="icon" src="/assets/icons/back.png"/></button>
-  <button wx:else class="z-back" bindtap="toggleTheme" aria-label="切换日夜">
+  <button hover-class="tap-pressed" wx:if="{{backButton}}" class="z-back" bindtap="back" aria-label="返回"><image class="icon" src="/assets/icons/back.png"/></button>
+  <button hover-class="tap-pressed" wx:else class="z-back" bindtap="toggleTheme" aria-label="切换日夜">
     <image class="icon" src="{{night ? '/assets/icons/sun.png' : '/assets/icons/moon.png'}}"/>
   </button>
   <text>{{navTitle}}</text>

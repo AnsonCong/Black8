@@ -3,7 +3,7 @@
   <include src="../../ui/header.wxml" />
   <view class="heading">
     <text class="title">三人分球</text>
-    <button wx:if="{{dealt}}" class="capsule" bindtap="resetBalls"><image class="icon" src="/assets/icons/end.png" />结束</button>
+    <button hover-class="tap-pressed" wx:if="{{dealt}}" class="capsule" bindtap="resetBalls"><image class="icon" src="/assets/icons/end.png" />结束</button>
     <text wx:else class="muted">1 至 15 号球</text>
   </view>
   <view class="table deal-intro" wx:if="{{!dealt}}">
@@ -32,7 +32,7 @@
   <view class="card roster" wx:if="{{!dealt}}">
     <view class="roster-row" wx:for="{{names}}" wx:key="index">
       <image class="avatar" src="/assets/balls/{{index + 1}}.png" />
-      <button class="edit-player" bindtap="editName" data-index="{{index}}">
+      <button hover-class="tap-pressed" class="edit-player" bindtap="editName" data-index="{{index}}">
         <text class="truncate">{{item}}</text><image class="icon" src="/assets/icons/edit.png" />
       </button>
     </view>
@@ -40,7 +40,7 @@
   <view class="card hand-list" wx:else>
     <view class="hand" wx:for="{{names}}" wx:key="index">
       <view class="hand-owner">
-        <button class="edit-player" bindtap="editName" data-index="{{index}}">
+        <button hover-class="tap-pressed" class="edit-player" bindtap="editName" data-index="{{index}}">
           <text class="truncate">{{item}}</text><image class="pencil" src="/assets/icons/edit.png" />
         </button>
         <text class="seen {{seen[index] ? 'viewed' : ''}}">{{seen[index] ? '已查看' : '未查看'}}</text>
@@ -53,7 +53,7 @@
       </view>
     </view>
   </view>
-  <button class="{{dealt ? 'secondary' : 'primary'}}" bindtap="distributeBalls">
+  <button hover-class="tap-pressed" class="{{dealt ? 'secondary' : 'primary'}}" bindtap="distributeBalls">
     <image class="icon" src="{{dealt ? '/assets/icons/shuffle.png' : '/assets/icons/shuffle-w.png'}}" />{{dealt ? '重新分球' : '随机分球'}}
   </button>
   <view class="hint deal-tip">{{dealt ? '球号仅保存在本机，结束后清除。' : '分好后，轮流按住自己的按钮，在上方看球。'}}</view>
@@ -61,7 +61,7 @@
 </view>
 <view wx:if="{{panel}}" class="scrim" bindtap="closePanel" catchtouchmove="preventMove"></view>
 <view wx:if="{{panel}}" class="sheet">
-  <button class="close" bindtap="closePanel" aria-label="关闭"><image src="/assets/icons/close.png" class="icon" /></button>
+  <button hover-class="tap-pressed" class="close" bindtap="closePanel" aria-label="关闭"><image src="/assets/icons/close.png" class="icon" /></button>
   <include src="../../ui/name.wxml" />
 </view>
 </view>

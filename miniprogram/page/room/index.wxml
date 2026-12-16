@@ -4,7 +4,7 @@
   <include src="../../ui/top.wxml" />
   <view wx:if="{{unresolved}}" class="reconnect">
     <text class="z-fill">上一笔还没收到回执</text>
-    <button class="z-text" bindtap="recover" disabled="{{busy}}">核实这笔 ›</button>
+    <button hover-class="tap-pressed" class="z-text" bindtap="recover" disabled="{{busy}}">核实这笔 ›</button>
   </view>
   <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" scroll-into-view="{{scrollTarget}}" bindscroll="scrolled" enhanced="{{true}}" show-scrollbar="{{false}}">
     <view class="r-inside">
@@ -14,7 +14,7 @@
           <view class="z-title">收到同桌邀请</view>
           <view class="z-sub">房主核对昵称和申请尾号后，你就能入座。</view>
         </view>
-        <button wx:else class="z-hero join-hero join-scan" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">
+        <button hover-class="tap-pressed" wx:else class="z-hero join-hero join-scan" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">
           <view class="scan-mark"><view></view></view>
           <view class="z-fill"><view class="z-title">扫码加入</view><view class="z-sub">扫描房主出示的房间码</view></view>
           <view class="join-arrow">›</view>
@@ -25,22 +25,22 @@
             <input class="room-code" type="number" maxlength="6" value="{{code}}" bindinput="enterCode" placeholder="6 位房间号" confirm-type="done" bindconfirm="join" />
             <view class="z-help">房间号由房主提供，申请通过后即可入座。</view>
           </block>
-          <button class="z-main" disabled="{{busy || unresolved || accountBusy || (!scene && code.length !== 6)}}" loading="{{busy}}" bindtap="join">申请入座</button>
+          <button hover-class="tap-pressed" class="z-main" disabled="{{busy || unresolved || accountBusy || (!scene && code.length !== 6)}}" loading="{{busy}}" bindtap="join">申请入座</button>
           <view class="z-row join-alternatives" wx:if="{{scene}}">
-            <button class="z-text" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">重新扫码</button>
-            <button class="z-text" bindtap="changeCode" disabled="{{busy || unresolved || accountBusy}}">改用房间号</button>
+            <button hover-class="tap-pressed" class="z-text" bindtap="scanInvite" disabled="{{busy || unresolved || accountBusy}}">重新扫码</button>
+            <button hover-class="tap-pressed" class="z-text" bindtap="changeCode" disabled="{{busy || unresolved || accountBusy}}">改用房间号</button>
           </view>
         </view>
       </block>
       <view wx:elif="{{screen === 'request'}}" class="z-card center-copy">
         <view class="z-title">申请尾号 {{requestTail}}</view>
         <view class="z-help">{{requestHint}}</view>
-        <button class="z-alt" bindtap="cancelRequest">取消申请</button>
+        <button hover-class="tap-pressed" class="z-alt" bindtap="cancelRequest">取消申请</button>
       </view>
       <view wx:elif="{{screen === 'loading' || screen === 'recover' || screen === 'closed'}}" class="z-card center-copy">
         <view class="z-help">{{screen === 'closed' ? closeMessage : screen === 'loading' ? '正在核对房间和登录身份…' : '核实请求时会沿用原请求号，不会重复记分。'}}</view>
-        <button wx:if="{{screen === 'loading' && !accountPanel}}" class="z-main" bindtap="connect">重新连接</button>
-        <button class="z-text" bindtap="home">返回首页</button>
+        <button hover-class="tap-pressed" wx:if="{{screen === 'loading' && !accountPanel}}" class="z-main" bindtap="connect">重新连接</button>
+        <button hover-class="tap-pressed" class="z-text" bindtap="home">返回首页</button>
       </view>
       <block wx:elif="{{screen === 'lobby' || screen === 'manage'}}"><include src="../../ui/room-lobby.wxml" /></block>
       <block wx:elif="{{screen === 'table'}}"><include src="../../ui/room-table.wxml"/></block>
@@ -52,25 +52,25 @@
       <block wx:elif="{{screen === 'preview' || screen === 'receipt'}}">
         <view class="between tools">
           <text class="z-sub">{{table.name}} · 第 {{screen === 'receipt' ? receipt.handNo : room.handNo}} 局</text>
-          <button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
+          <button hover-class="tap-pressed" wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
         </view>
         <template is="detail" data="{{record:screen === 'preview' ? preview : receipt, night:night}}" />
       </block>
       <block wx:elif="{{screen === 'log'}}">
-        <view class="between tools"><text class="z-sub">{{table.name}}</text><button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button></view>
+        <view class="between tools"><text class="z-sub">{{table.name}}</text><button hover-class="tap-pressed" wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button></view>
         <view class="z-card" wx:if="{{!historyItems.length}}">还没有记分记录</view>
         <view class="z-card eventlist" wx:else>
-          <button wx:for="{{historyItems}}" wx:key="seq" class="event" bindtap="receipt" data-seq="{{item.seq}}">
+          <button hover-class="tap-pressed" wx:for="{{historyItems}}" wx:key="seq" class="event" bindtap="receipt" data-seq="{{item.seq}}">
             <text class="z-chip">#{{item.seq}}</text>
             <view class="z-fill"><view>{{item.summary}}</view><view class="z-sub">{{item.sub}}</view></view>
             <text class="{{item.negative ? 'z-negative' : 'z-positive'}}">{{item.amount}}</text><text wx:if="{{item.detail.deltas}}">›</text>
           </button>
         </view>
-        <button class="z-text" wx:if="{{more}}" bindtap="moreItems" loading="{{busy}}">更早的记录</button>
+        <button hover-class="tap-pressed" class="z-text" wx:if="{{more}}" bindtap="moreItems" loading="{{busy}}">更早的记录</button>
       </block>
       <block wx:elif="{{screen === 'review' || screen === 'report'}}">
         <view class="between tools"><text class="z-sub">{{table.name}} · {{room.handCount}} 局</text>
-          <button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
+          <button hover-class="tap-pressed" wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">本桌规则 ›</button>
         </view>
         <view class="z-hero center-copy">
           <view class="star">{{screen === 'review' ? '≡' : '✦'}}</view>
@@ -93,7 +93,7 @@
         </view>
         <view wx:if="{{room.game === 'SNOOKER'}}" class="z-help">最高单杆 · 1 号 {{room.board.best[0]}} 分，2 号 {{room.board.best[1]}} 分</view>
         <view class="r-inline" wx:if="{{screen === 'review' && table.host && !room.local}}">可直接生成战报，未确认成员会如实标注。</view>
-        <button class="z-text" bindtap="log">查看全部明细 ›</button>
+        <button hover-class="tap-pressed" class="z-text" bindtap="log">查看全部明细 ›</button>
       </block>
       <!-- 保留同一桌已加载的广告，进入记分表单或查看明细时仅收起外层。 -->
       <view wx:if="{{room && room.state === 'PLAYING' && room.game !== 'DRAW'}}" id="ad-placeholder">

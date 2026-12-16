@@ -7,24 +7,24 @@
     <include src="../../ui/felt.wxml" />
     <view class="table-top">
       <view class="live"><view class="live-dot"></view>{{status || '第 ' + frame + ' 局'}}</view>
-      <button class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
+      <button hover-class="tap-pressed" class="table-rule" bindtap="openSettings">{{rule}}<image class="tiny" src="/assets/icons/drop-w.png" /></button>
       <include src="../../ui/clock.wxml" />
     </view>
     <view class="duel">
       <view wx:for="{{players}}" wx:key="index" class="side player-{{item.index}}">
-        <button class="player-name" bindtap="editName" data-index="{{item.index}}">
+        <button hover-class="tap-pressed" class="player-name" bindtap="editName" data-index="{{item.index}}">
           <image class="avatar" src="/assets/balls/{{item.ball}}.png" />
           <text class="truncate">{{item.name}}</text>
           <image class="pencil" src="/assets/icons/edit-w.png" />
         </button>
-        <button class="giant digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} {{item.score}} 局，点击加一局">{{item.score}}</button>
+        <button hover-class="tap-pressed" class="giant digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} {{item.score}} 局，点击加一局">{{item.score}}</button>
         <view class="progress">
           <view wx:for="{{progress}}" wx:for-item="pip" wx:key="*this" class="pip {{pip < item.score ? 'win' : ''}}"></view>
           <text wx:if="{{!progress.length}}" class="target-note">{{config.target ? '还差 ' + (config.target - item.score) + ' 局' : '自由记分'}}</text>
         </view>
         <view class="score-controls">
-          <button class="subtract" data-index="{{item.index}}" data-delta="-1" bindtap="score" disabled="{{!item.score}}" aria-label="{{item.name}} 减一局"><image class="icon" src="/assets/icons/minus-w.png" /></button>
-          <button class="add" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} 加一局">+1</button>
+          <button hover-class="tap-pressed" class="subtract" data-index="{{item.index}}" data-delta="-1" bindtap="score" disabled="{{!item.score}}" aria-label="{{item.name}} 减一局"><image class="icon" src="/assets/icons/minus-w.png" /></button>
+          <button hover-class="tap-pressed" class="add" data-index="{{item.index}}" data-delta="1" bindtap="score" aria-label="{{item.name}} 加一局">+1</button>
         </view>
       </view>
       <view class="colon"><view></view><view></view></view>
@@ -36,7 +36,7 @@
     <image src="/assets/opener.png" mode="aspectFit" class="draw-image" />
     <view class="banner-copy">
       <view class="banner-title truncate">{{drawn ? names[turn] + ' 开球' : '谁先开球？'}}</view>
-      <button class="draw-button" bindtap="drawFirst"><image class="icon" src="/assets/icons/shuffle-w.png" />{{drawn ? '重新抽签' : '随机抽签'}}</button>
+      <button hover-class="tap-pressed" class="draw-button" bindtap="drawFirst"><image class="icon" src="/assets/icons/shuffle-w.png" />{{drawn ? '重新抽签' : '随机抽签'}}</button>
     </view>
   </view>
   <view wx:else class="card rack-card">
@@ -46,8 +46,8 @@
         <image class="avatar" src="/assets/balls/{{turn + 1}}.png"/><text class="truncate">{{names[turn]}} 开球</text>
         <text wx:if="{{rackList.length > 8}}" class="muted">{{breakRule}}</text>
       </view>
-      <button wx:if="{{!over}}" class="detail-link" bindtap="openLog">本场明细<image class="tiny" src="/assets/icons/next.png" /></button>
-      <button wx:else class="detail-link" bindtap="finish">查看结果<image class="tiny" src="/assets/icons/next.png" /></button>
+      <button hover-class="tap-pressed" wx:if="{{!over}}" class="detail-link" bindtap="openLog">本场明细<image class="tiny" src="/assets/icons/next.png" /></button>
+      <button hover-class="tap-pressed" wx:else class="detail-link" bindtap="finish">查看结果<image class="tiny" src="/assets/icons/next.png" /></button>
     </view>
     <view class="between rack-summary">
       <view class="racks">
@@ -61,17 +61,17 @@
 
 <view class="wide" wx:else style="padding-left:{{statusHeight + barHeight}}px">
   <view class="wide-top">
-    <button bindtap="toggleWide"><image class="icon" src="/assets/icons/expand-w.png" />竖屏</button>
+    <button hover-class="tap-pressed" bindtap="toggleWide"><image class="icon" src="/assets/icons/expand-w.png" />竖屏</button>
     <view>{{rule}} · {{status || '第 ' + frame + ' 局'}}</view>
-    <button class="wide-undo" bindtap="undo" disabled="{{!canUndo}}" hover-class="{{canUndo ? 'button-hover' : 'none'}}"><image class="icon" src="/assets/icons/undo-w.png" />撤销</button>
+    <button class="wide-undo" bindtap="undo" disabled="{{!canUndo}}" hover-class="{{canUndo ? 'tap-pressed' : 'none'}}"><image class="icon" src="/assets/icons/undo-w.png" />撤销</button>
   </view>
   <view class="wide-sides">
     <view wx:for="{{players}}" wx:key="index" class="wide-side player-{{item.index}}">
       <view class="wide-name"><image class="avatar" src="/assets/balls/{{item.ball}}.png" />{{item.name}}</view>
-      <button class="wide-number digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score">{{item.score}}</button>
+      <button hover-class="tap-pressed" class="wide-number digits-{{item.length}}" data-index="{{item.index}}" data-delta="1" bindtap="score">{{item.score}}</button>
       <view class="score-controls">
-        <button class="subtract" disabled="{{!item.score}}" data-index="{{item.index}}" data-delta="-1" bindtap="score">−</button>
-        <button class="add" data-index="{{item.index}}" data-delta="1" bindtap="score">+1</button>
+        <button hover-class="tap-pressed" class="subtract" disabled="{{!item.score}}" data-index="{{item.index}}" data-delta="-1" bindtap="score">−</button>
+        <button hover-class="tap-pressed" class="add" data-index="{{item.index}}" data-delta="1" bindtap="score">+1</button>
       </view>
     </view>
   </view>

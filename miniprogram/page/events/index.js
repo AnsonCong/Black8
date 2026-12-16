@@ -4,6 +4,8 @@ const device = require('../../lib/device')
 const theme = require('../../lib/theme')
 const share = require('../../lib/share')
 const cups = require('../../lib/cup-store')
+const ads = require('../../lib/ads')
+const cupAds = require('../../lib/cup-ads')
 const rules = require('../../lib/tournament')
 const store = require('../../lib/store')
 
@@ -16,11 +18,12 @@ const safeItem = item => {
     count: c.count, cap: c.cap, status: c.status || '', gold: c.gold, nextLine: c.nextLine, opponent: c.opponent }
 }
 Page({
-  data: { ...account.data, navTitle: '赛事中心', section: 'hall', mineTab: 0, panel: '',
+  data: { ...account.data, ...ads.data(), navTitle: '赛事中心', section: 'hall', mineTab: 0, panel: '',
     categories: ['我参加的', '我主办的', '草稿'], phases: ['全部', '报名中', '进行中', '已结束'],
     sports: ['全部项目', '中式八球', '斯诺克'], phase: 0, sport: 0, city: '', code: '', loading: false, signedIn: false,
     hall: [], mine: [], drafts: [], queue: [], pendingCount: 0, next: null, more: false, mineMore: false, mineError: '', error: '' },
   ...account.actions,
+  ...cupAds.events,
   toggleTheme: theme.toggleTheme,
   onLoad() {
     this._list = []
@@ -31,12 +34,14 @@ Page({
   onShow() {
     theme.refresh(this)
     this._visible = true
+    cupAds.enter(this)
     const section = cups.section()
     if (section) this.setData({ section: section.name, mineTab: section.role })
     this.refresh()
   },
   onHide() {
     this._visible = false
+    cupAds.pause(this)
     this._counter++
     this._mineVersion++
     clearTimeout(this._timer)
@@ -44,7 +49,7 @@ Page({
     this._ticket = null
     this.setData({ mine: [], queue: [], next: null, pendingCount: 0, mineLoading: false, loading: false })
   },
-  onUnload() { this._unloaded = true; this.onHide() },
+  onUnload() { this._unloaded = true; this.onHide(); cupAds.leave() },
   onPullDownRefresh() { this.refresh().finally(() => wx.stopPullDownRefresh()) },
   refresh() {
     const jobs = [this.loadMine()]
@@ -52,6 +57,7 @@ Page({
     return Promise.all(jobs)
   },
   async loadHall(append = false) {
+    cupAds.pause(this)
     const version = ++this._counter
     const { city, sport, phase, hall } = this.data
     const offset = append ? this._offset : 0
@@ -62,10 +68,14 @@ Page({
       if (version !== this._counter) return
       this._offset = offset + page.length
       const items = new Map((append ? hall : []).concat(page.map(safeItem)).map(c => [c.id, c]))
-      this.setData({ hall: Array.from(items.values()), more: page.length === 20 })
+      const rows = Array.from(items.values())
+      if (hall[2] && (!rows[2] || rows[2].id !== hall[2].id)) cupAds.reset(this)
+      this.setData({ hall: rows, more: page.length === 20 })
     } catch (err) {
       if (version === this._counter) this.setData({ error: err.message })
-    } finally { if (version === this._counter) this.setData({ loading: false }) }
+    } finally {
+      if (version === this._counter) this.setData({ loading: false }, () => cupAds.observe(this, 'cupHall'))
+    }
   },
   renderMine() {
     const tab = this.data.mineTab
@@ -74,9 +84,11 @@ Page({
     const queue = this._list.filter(c => c.pending).sort((a, b) => a.confirmUntil - b.confirmUntil)
     const next = this._list.find(c => c.next)
     this.setData({ queue, next: next ? safeItem(next) : null, mine: rows.map(safeItem),
-      drafts: tab === 2 ? cups.drafts().map(({ id, config }) => ({ id, title: config.title, day: config.day, city: config.city })) : [] })
+      drafts: tab === 2 ? cups.drafts().map(({ id, config }) => ({ id, title: config.title, day: config.day, city: config.city })) : [] },
+      () => cupAds.observe(this, 'cupHall'))
   },
   async loadMine(append = false) {
+    cupAds.pause(this)
     const version = ++this._mineVersion
     clearTimeout(this._timer)
     this.setData({ signedIn: api.ready(), mineError: '' })
@@ -118,17 +130,20 @@ Page({
   signIn() { this.requirePlayer(() => this.loadMine()) },
   enter(e) {
     const section = e.currentTarget.dataset.section
+    if (section !== this.data.section) cupAds.reset(this)
     this.setData({ section, mineTab: 0 })
     if (section === 'hall') this.loadHall()
     else this.renderMine()
   },
   role(e) { this.setData({ mineTab: Number(e.currentTarget.dataset.index) }); this.renderMine() },
   filter(e) {
+    cupAds.reset(this)
     const { field, index } = e.currentTarget.dataset
     this.setData({ [field]: Number(index == null ? e.detail.value : index), hall: [], more: false })
     this.loadHall()
   },
   setCity(e) {
+    cupAds.reset(this)
     const city = rules.cityName(e.currentTarget.dataset.city != null ? e.currentTarget.dataset.city :
       Array.isArray(e.detail && e.detail.value) ? e.detail.value : this.data.query)
     store.write('cup.city', city)
@@ -136,6 +151,7 @@ Page({
     this.loadHall()
   },
   reset() {
+    cupAds.reset(this)
     store.write('cup.city', '')
     this.setData({ phase: 0, sport: 0, city: '', query: '', panel: '', hall: [], more: false })
     this.loadHall()
@@ -144,12 +160,13 @@ Page({
   moreMine() { if (!this.data.mineLoading) this.loadMine(true) },
   open(e) { cups.open(e.currentTarget.dataset) },
   sheet(e) {
+    cupAds.pause(this)
     this.setData({ panel: e.currentTarget.dataset.panel || '', code: '', query: this.data.city })
     if (this.data.panel === 'city') api.discover('GET', '/discover/cities').then(cities => {
       if (this._visible && this.data.panel === 'city') this.setData({ cities })
     }).catch(() => {})
   },
-  close() { this.setData({ panel: '' }) },
+  close() { this.setData({ panel: '' }, () => cupAds.observe(this, 'cupHall')) },
   input(e) { this.setData({ [e.currentTarget.dataset.field]: e.detail.value }) },
   byNumber() {
     if (!/^\d{6}$/.test(this.data.code)) return device.tip('请输入六位赛事号')

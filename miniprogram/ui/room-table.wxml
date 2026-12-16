@@ -2,8 +2,8 @@
   <text class="z-chip {{connection === '重连中' ? 'warn' : ''}}">{{room.local ? '本机' : connection}}</text>
   <view class="table-name truncate">{{table.name}}</view>
   <view class="z-row">
-    <button wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">规则 ›</button>
-    <button wx:if="{{!room.local}}" class="z-back menu" bindtap="manage" aria-label="管理房间">•••</button>
+    <button hover-class="tap-pressed" wx:if="{{table.cards}}" class="rule-link" bindtap="openRules">规则 ›</button>
+    <button hover-class="tap-pressed" wx:if="{{!room.local}}" class="z-back menu" bindtap="manage" aria-label="管理房间">•••</button>
   </view>
 </view>
 <block wx:if="{{room.game === 'DRAW'}}">
@@ -16,7 +16,7 @@
       </view></block>
       <block wx:else><text wx:for="{{[1,2,3,4,5]}}" wx:key="*this" class="face-down">?</text></block>
     </view>
-    <button class="hold" disabled="{{!room.handNo}}" bindtouchstart="showBalls" catchtouchmove="hideBalls" bindtouchend="hideBalls" bindtouchcancel="hideBalls">{{revealing ? '正在取球号' : '按住查看我的球号'}}</button>
+    <button hover-class="tap-pressed" class="hold" disabled="{{!room.handNo}}" bindtouchstart="showBalls" catchtouchmove="hideBalls" bindtouchend="hideBalls" bindtouchcancel="hideBalls">{{revealing ? '正在取球号' : '按住查看我的球号'}}</button>
   </view>
   <view class="z-help">松手、滑动或切后台立即隐藏。只能查看本人球号，重新分球后上一轮失效。</view>
   <view class="z-card member-list">
@@ -31,7 +31,7 @@
 <block wx:else>
   <view wx:if="{{table.desk}}" class="desk-felt z-hero">
     <view class="desk-core"><text>✦</text><view>第 {{room.handNo}} 局</view><text>合计 {{table.total}}</text></view>
-    <button wx:for="{{table.players}}" wx:key="seat" bindtap="chooseSeat" data-seat="{{item.seat}}"
+    <button hover-class="tap-pressed" wx:for="{{table.players}}" wx:key="seat" bindtap="chooseSeat" data-seat="{{item.seat}}"
       class="desk-seat {{item.location}} {{item.me ? 'my-seat' : ''}} {{item.retired ? 'retired' : ''}}">
       <view class="seat-name">
         <view wx:if="{{seatAvatars[item.seat]}}" class="seat-face">
@@ -48,7 +48,7 @@
       <view class="z-sub" wx:if="{{room.game === 'EIGHT'}}">{{room.options.target ? '抢 ' + room.options.target + ' 胜' : '自由局'}} · {{table.locked ? '共 ' + room.handCount + ' 局 · 达到目标' : '第 ' + (room.handCount + 1) + ' 局 · ' + room.board.breaker + ' 号开球'}}</view>
       <view class="z-sub" wx:else>余红 {{room.board.reds}} · 台面 {{table.tableValue}} 分 · 目标 {{table.goal}}</view>
       <view class="z-row">
-        <button wx:for="{{table.duel}}" wx:key="seat" class="side {{room.board.turn === item.seat || (!table.locked && room.board.breaker === item.seat) ? 'at-table' : ''}}" data-seat="{{item.seat}}" bindtap="chooseSeat" disabled="{{table.locked}}">
+        <button hover-class="tap-pressed" wx:for="{{table.duel}}" wx:key="seat" class="side {{room.board.turn === item.seat || (!table.locked && room.board.breaker === item.seat) ? 'at-table' : ''}}" data-seat="{{item.seat}}" bindtap="chooseSeat" disabled="{{table.locked}}">
           <view class="table-member">
             <image wx:if="{{seatAvatars[item.seat]}}" class="table-thumb" mode="aspectFill" src="{{seatAvatars[item.seat]}}"/>
             <view class="truncate">{{item.nickname}}{{item.me ? ' · 我' : ''}}</view>
@@ -61,36 +61,36 @@
     </view>
     <block wx:if="{{room.game === 'SNOOKER' && !table.locked}}">
       <view wx:if="{{!room.board.turn}}" class="z-row pick-turn">
-        <button wx:for="{{table.duel}}" wx:key="seat" bindtap="strike" data-action="start" data-value="{{item.seat}}" class="z-alt">{{item.seat}} 号{{room.board.respot ? '争黑' : '开球'}}</button>
+        <button hover-class="tap-pressed" wx:for="{{table.duel}}" wx:key="seat" bindtap="strike" data-action="start" data-value="{{item.seat}}" class="z-alt">{{item.seat}} 号{{room.board.respot ? '争黑' : '开球'}}</button>
       </view>
       <block wx:else>
         <view class="between"><view class="z-label">{{room.board.turn}} 号击球 · 单杆 {{room.board.run}}</view>
-          <button class="z-alt compact" data-action="switch" bindtap="strike">换人</button></view>
+          <button hover-class="tap-pressed" class="z-alt compact" data-action="switch" bindtap="strike">换人</button></view>
         <view class="z-row strike-row">
-          <button wx:for="{{table.suits}}" wx:key="value" class="suit ball-{{item.value}}" data-action="pot" data-value="{{item.value}}" disabled="{{item.disabled}}" bindtap="strike">{{item.name}}</button>
+          <button hover-class="tap-pressed" wx:for="{{table.suits}}" wx:key="value" class="suit ball-{{item.value}}" data-action="pot" data-value="{{item.value}}" disabled="{{item.disabled}}" bindtap="strike">{{item.name}}</button>
         </view>
         <view class="z-row support">
-          <button wx:if="{{room.board.extraRed}}" class="z-text" bindtap="strike" data-action="extraRed">同杆多进一红</button>
+          <button hover-class="tap-pressed" wx:if="{{room.board.extraRed}}" class="z-text" bindtap="strike" data-action="extraRed">同杆多进一红</button>
           <block wx:if="{{room.board.afterFoul}}">
-            <button class="z-text" bindtap="strike" data-action="free">自由球</button>
-            <button class="z-text" bindtap="strike" data-action="replay">原位重打</button>
+            <button hover-class="tap-pressed" class="z-text" bindtap="strike" data-action="free">自由球</button>
+            <button hover-class="tap-pressed" class="z-text" bindtap="strike" data-action="replay">原位重打</button>
           </block>
         </view>
         <view class="z-row">
           <text class="z-sub">犯规</text>
-          <button wx:for="{{table.fouls}}" wx:key="*this" class="choice-card" bindtap="strike" data-action="foul" data-value="{{item}}">{{item}} 分</button>
+          <button hover-class="tap-pressed" wx:for="{{table.fouls}}" wx:key="*this" class="choice-card" bindtap="strike" data-action="foul" data-value="{{item}}">{{item}} 分</button>
         </view>
         <view class="z-row" wx:if="{{room.board.on < 3}}">
           <text class="z-sub">余红校正</text>
-          <button class="z-text" bindtap="strike" data-action="reds" data-value="-1">−1 红</button>
-          <button class="z-text" bindtap="strike" data-action="reds" data-value="1">＋1 红</button>
+          <button hover-class="tap-pressed" class="z-text" bindtap="strike" data-action="reds" data-value="-1">−1 红</button>
+          <button hover-class="tap-pressed" class="z-text" bindtap="strike" data-action="reds" data-value="1">＋1 红</button>
         </view>
       </block>
     </block>
   </block>
   <block wx:else>
     <view class="cells cols2">
-      <button wx:for="{{table.players}}" wx:key="seat" class="choice-card player-card {{room.game === 'NINE' && item.seat === selected ? 'chosen' : ''}}" data-seat="{{item.seat}}" bindtap="chooseSeat">
+      <button hover-class="tap-pressed" wx:for="{{table.players}}" wx:key="seat" class="choice-card player-card {{room.game === 'NINE' && item.seat === selected ? 'chosen' : ''}}" data-seat="{{item.seat}}" bindtap="chooseSeat">
         <view class="table-member">
           <image wx:if="{{seatAvatars[item.seat]}}" class="table-thumb" mode="aspectFill" src="{{seatAvatars[item.seat]}}"/>
           <view class="truncate">{{item.seat}} · {{item.nickname}}{{item.me ? ' · 我' : ''}}</view>
@@ -100,18 +100,18 @@
     </view>
     <block wx:if="{{room.game === 'NINE'}}">
       <view class="z-label">{{selected}} 号 · {{room.options.linked ? '多人联动' : '独立加减'}}</view>
-      <view class="z-row quickpoints"><button wx:for="{{points}}" wx:key="*this" class="choice-card" data-n="{{item}}" bindtap="points">{{item > 0 ? '+' : ''}}{{item}}</button></view>
+      <view class="z-row quickpoints"><button hover-class="tap-pressed" wx:for="{{points}}" wx:key="*this" class="choice-card" data-n="{{item}}" bindtap="points">{{item > 0 ? '+' : ''}}{{item}}</button></view>
       <view class="z-row"><input type="text" maxlength="4" class="z-input nine-value" bindinput="setPoints" value="{{customPoints}}" placeholder="输入正负分数" />
-        <button class="z-main" bindtap="points" disabled="{{busy}}">记分</button>
+        <button hover-class="tap-pressed" class="z-main" bindtap="points" disabled="{{busy}}">记分</button>
       </view>
     </block>
   </block>
   <view wx:if="{{table.cards}}" class="desk-tip z-sub">{{!table.desk ? '第 ' + room.handNo + ' 局 · ' : ''}}{{table.tip}}</view>
   <view class="between log-head">
     <view class="z-strong">最近明细</view>
-    <button class="z-text" bindtap="log">查看全部 ›</button>
+    <button hover-class="tap-pressed" class="z-text" bindtap="log">查看全部 ›</button>
   </view>
-  <button class="z-card event" wx:if="{{table.recent}}" bindtap="receipt" data-seq="{{table.recent.seq}}">
+  <button hover-class="tap-pressed" class="z-card event" wx:if="{{table.recent}}" bindtap="receipt" data-seq="{{table.recent.seq}}">
     <text class="z-chip">{{table.recent.badge}}</text>
     <view class="z-fill"><view class="truncate">{{table.recent.summary}}</view><view class="z-sub">{{table.recent.sub}}</view></view>
     <text class="z-strong {{table.recent.negative ? 'z-negative' : 'z-positive'}}">{{table.recent.amount}}</text> ›

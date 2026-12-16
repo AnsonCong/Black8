@@ -5,16 +5,16 @@
   </view>
   <block wx:if="{{canSwitchRule}}">
     <view class="z-row" wx:if="{{rule.types.length > 1}}">
-      <button wx:for="{{rule.types}}" wx:key="id" class="choice-card {{item.id === rule.variant ? 'chosen' : ''}}" data-variant="{{item.id}}" bindtap="openRules">{{item.name}}</button>
+      <button hover-class="tap-pressed" wx:for="{{rule.types}}" wx:key="id" class="choice-card {{item.id === rule.variant ? 'chosen' : ''}}" data-variant="{{item.id}}" bindtap="openRules">{{item.name}}</button>
     </view>
     <view wx:if="{{!canSetRule}}" class="cells cols4">
-      <button wx:for="{{variants}}" wx:key="key" class="choice-card {{index === rule.group ? 'chosen' : ''}}" data-variant="{{item.key}}" bindtap="openRules">{{index === 0 ? '上海' : index === 1 ? '四川' : index === 2 ? '国标' : '自定义'}}</button>
+      <button hover-class="tap-pressed" wx:for="{{variants}}" wx:key="key" class="choice-card {{index === rule.group ? 'chosen' : ''}}" data-variant="{{item.key}}" bindtap="openRules">{{index === 0 ? '上海' : index === 1 ? '四川' : index === 2 ? '国标' : '自定义'}}</button>
     </view>
   </block>
   <view class="r-tabs sticky-tabs">
-    <button class="{{ruleTab === 0 ? 'active' : ''}}" data-index="0" bindtap="setRuleTab">怎么算</button>
-    <button class="{{ruleTab === 1 ? 'active' : ''}}" data-index="1" bindtap="setRuleTab">{{rule.variant === 'manual' ? '记分说明' : rule.variant === 'mcr' ? '番种表 · 81' : '番种表'}}</button>
-    <button class="{{ruleTab === 2 ? 'active' : ''}}" data-index="2" bindtap="setRuleTab">算一手</button>
+    <button hover-class="tap-pressed" class="{{ruleTab === 0 ? 'active' : ''}}" data-index="0" bindtap="setRuleTab">怎么算</button>
+    <button hover-class="tap-pressed" class="{{ruleTab === 1 ? 'active' : ''}}" data-index="1" bindtap="setRuleTab">{{rule.variant === 'manual' ? '记分说明' : rule.variant === 'mcr' ? '番种表 · 81' : '番种表'}}</button>
+    <button hover-class="tap-pressed" class="{{ruleTab === 2 ? 'active' : ''}}" data-index="2" bindtap="setRuleTab">算一手</button>
   </view>
   <block wx:if="{{ruleTab === 0}}">
     <view class="z-hero formula-card">
@@ -28,21 +28,21 @@
     </view>
     <view class="r-inline">
       <view class="z-strong">本桌采用的范围</view><view>{{rule.limit}}</view>
-      <button wx:if="{{rule.url}}" class="z-text copy-source" bindtap="copyRef">{{rule.ref}} · 复制来源链接</button>
+      <button hover-class="tap-pressed" wx:if="{{rule.url}}" class="z-text copy-source" bindtap="copyRef">{{rule.ref}} · 复制来源链接</button>
     </view>
   </block>
   <view class="r-inline" wx:if="{{ruleTab === 2}}">✦ 例题　{{rule.example}}</view>
 </block>
 <block wx:if="{{screen === 'catalog' || ruleTab === 1}}">
-  <view wx:if="{{screen === 'catalog'}}" class="between tools"><text class="z-chip">{{form.payer ? '点和' : '自摸'}}</text><button class="rule-link" bindtap="openRules">本桌规则 ›</button></view>
+  <view wx:if="{{screen === 'catalog'}}" class="between tools"><text class="z-chip">{{form.payer ? '点和' : '自摸'}}</text><button hover-class="tap-pressed" class="rule-link" bindtap="openRules">本桌规则 ›</button></view>
   <input class="z-input query-input" placeholder="查名称、分值或条件" value="{{query}}" bindinput="filterCatalog" />
   <view class="tier-list" wx:if="{{screen === 'catalog' || rule.variant === 'mcr'}}">
-    <button wx:for="{{tiers}}" wx:key="*this" class="choice-card {{tier === item ? 'chosen' : ''}}" data-tier="{{item}}" bindtap="filterCatalog">{{item ? item + '番' : '全部'}}</button>
+    <button hover-class="tap-pressed" wx:for="{{tiers}}" wx:key="*this" class="choice-card {{tier === item ? 'chosen' : ''}}" data-tier="{{item}}" bindtap="filterCatalog">{{item ? item + '番' : '全部'}}</button>
   </view>
   <view class="z-help">共 {{catalog.length}} 项{{screen === 'catalog' ? ' · 点选添加，再点取消' : ''}}</view>
   <view class="z-card steps">
     <block wx:for="{{catalog}}" wx:key="name">
-      <button wx:if="{{screen === 'catalog'}}" class="rule-row lookup" disabled="{{item.disabled}}" data-cmd="flag" data-value="{{item.name}}" bindtap="changeEntry">
+      <button hover-class="tap-pressed" wx:if="{{screen === 'catalog'}}" class="rule-row lookup" disabled="{{item.disabled}}" data-cmd="flag" data-value="{{item.name}}" bindtap="changeEntry">
         <view class="z-fill"><view class="z-strong">{{item.name}}</view><view class="z-sub">{{item.text}}</view></view>
         <text class="z-tag">{{item.value}}</text><text class="circle {{item.selected ? 'ticked' : ''}}">{{item.selected ? '✓' : ''}}</text>
       </button>

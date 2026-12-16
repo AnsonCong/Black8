@@ -8,14 +8,14 @@
     </block>
     <view>比赛项目</view>
     <view class="c-switch">
-      <button class="{{form.game === 'EIGHT' ? 'on' : ''}}" data-field="game" data-value="EIGHT" bindtap="edit"><image src="/assets/balls/8.png"/>中式八球</button>
-      <button class="{{form.game === 'SNOOKER' ? 'on' : ''}}" data-field="game" data-value="SNOOKER" bindtap="edit"><image src="/assets/balls/3.png"/>斯诺克</button>
+      <button hover-class="tap-pressed" class="{{form.game === 'EIGHT' ? 'on' : ''}}" data-field="game" data-value="EIGHT" bindtap="edit"><image src="/assets/balls/8.png"/>中式八球</button>
+      <button hover-class="tap-pressed" class="{{form.game === 'SNOOKER' ? 'on' : ''}}" data-field="game" data-value="SNOOKER" bindtap="edit"><image src="/assets/balls/3.png"/>斯诺克</button>
     </view>
     <block wx:if="{{!quick}}">
       <view>报名方式</view>
       <view class="c-switch">
-        <button class="{{!form.published ? 'on' : ''}}" data-field="published" data-value="{{false}}" bindtap="edit">仅限邀请</button>
-        <button class="{{form.published ? 'on' : ''}}" data-field="published" data-value="{{true}}" bindtap="edit">大厅公开报名</button>
+        <button hover-class="tap-pressed" class="{{!form.published ? 'on' : ''}}" data-field="published" data-value="{{false}}" bindtap="edit">仅限邀请</button>
+        <button hover-class="tap-pressed" class="{{form.published ? 'on' : ''}}" data-field="published" data-value="{{true}}" bindtap="edit">大厅公开报名</button>
       </view>
       <view class="c-grid">
         <view>赛事日期<picker mode="date" start="{{today}}" value="{{form.day}}" data-field="day" bindchange="edit"><view class="z-input">{{form.day}}</view></picker></view>
@@ -45,21 +45,21 @@
     </view>
     <block wx:if="{{form.game === 'EIGHT'}}">
       <view>开球顺序</view>
-      <view class="c-switch"><button wx:for="{{breaks}}" wx:key="key" class="{{form.breaker === item.key ? 'on' : ''}}" bindtap="edit" data-field="breaker" data-value="{{item.key}}">{{item.label}}</button></view>
+      <view class="c-switch"><button hover-class="tap-pressed" wx:for="{{breaks}}" wx:key="key" class="{{form.breaker === item.key ? 'on' : ''}}" bindtap="edit" data-field="breaker" data-value="{{item.key}}">{{item.label}}</button></view>
     </block>
     <block wx:else>
       <view>每局红球数</view>
-      <view class="c-switch"><button wx:for="{{reds}}" wx:key="*this" class="{{form.reds === item ? 'on' : ''}}" bindtap="edit" data-field="reds" data-value="{{item}}">{{item}} 颗</button></view>
+      <view class="c-switch"><button hover-class="tap-pressed" wx:for="{{reds}}" wx:key="*this" class="{{form.reds === item ? 'on' : ''}}" bindtap="edit" data-field="reds" data-value="{{item}}">{{item}} 颗</button></view>
     </block>
     <view class="z-sub">抽签后可为每场填写球桌、开赛时间和限时，留空也能比赛。</view>
   </view>
   <view class="z-card c-form">
-    <button class="between fill" bindtap="extra">{{quick ? '奖项与规则' : '赛前时间、奖项与规则'}}<text class="z-tag">{{extra ? '收起' : '选填 ﹀'}}</text></button>
+    <button hover-class="tap-pressed" class="between fill" bindtap="extra">{{quick ? '奖项与规则' : '赛前时间、奖项与规则'}}<text class="z-tag">{{extra ? '收起' : '选填 ﹀'}}</text></button>
     <block wx:if="{{extra}}">
       <block wx:if="{{!quick}}">
         <view class="z-help">以下时间均按北京时间填写</view>
         <view wx:for="{{dates}}" wx:key="key" class="c-milestone">
-          <view class="between">{{item.text}}<button wx:if="{{form[item.key]}}" class="z-text" data-field="{{item.key}}" data-part="clear" bindtap="setMilestone">清除</button></view>
+          <view class="between">{{item.text}}<button hover-class="tap-pressed" wx:if="{{form[item.key]}}" class="z-text" data-field="{{item.key}}" data-part="clear" bindtap="setMilestone">清除</button></view>
           <view class="c-grid">
             <picker mode="date" start="{{today}}" value="{{milestones[item.key].day || form.day}}" bindchange="setMilestone" data-field="{{item.key}}" data-part="day"><view class="z-input">{{milestones[item.key].day || '选择日期'}}</view></picker>
             <picker mode="time" value="{{milestones[item.key].at || form.time}}" bindchange="setMilestone" data-field="{{item.key}}" data-part="at"><view class="z-input">{{milestones[item.key].at || '设定时间 ›'}}</view></picker>
@@ -72,10 +72,10 @@
     </block>
   </view>
   <view wx:if="{{error}}" class="z-error">{{error}}</view>
-  <button wx:if="{{quick}}" class="z-main fill" bindtap="previewEvent">抽签并预览对阵</button>
+  <button hover-class="tap-pressed" wx:if="{{quick}}" class="z-main fill" bindtap="previewEvent">抽签并预览对阵</button>
   <view wx:else class="z-row">
-    <button class="z-alt" bindtap="saveDraft">保存草稿</button>
-    <button class="z-main" bindtap="previewEvent">预览赛事 ›</button>
+    <button hover-class="tap-pressed" class="z-alt" bindtap="saveDraft">保存草稿</button>
+    <button hover-class="tap-pressed" class="z-main" bindtap="previewEvent">预览赛事 ›</button>
   </view>
   <view class="z-help center">{{quick ? '仅在本机保存，无需登录' : '草稿只存在本机，不保存电话或授权选择'}}</view>
 </block>
