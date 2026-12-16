@@ -8,6 +8,10 @@
   --ink:#eff8f2; --dim:#acc5b8; --green:#88e5bd; --soft:#254638; --paper:#101b19;
   --panel:#1b2c28; --line:#355144; --red:#ffab91;
 }
+.z-close[disabled],.z-light[disabled],.z-card[disabled] { --disabled-bg:var(--panel); }
+.z-text[disabled],.profile-reset[disabled] { --disabled-ink:var(--green); }
+.z-hero[disabled] { --disabled-ink:#fff; }
+.z-hero .z-text[disabled] { --disabled-ink:#fff4cc; }
 .z-top { box-sizing:content-box; display:flex; align-items:center; justify-content:center; position:relative;
   font-size:33rpx; font-weight:680; margin-bottom:20rpx; }
 .z-back, .z-close { width:70rpx; height:70rpx; color:var(--ink); border-radius:50%; border:1rpx solid var(--line); background:var(--panel); font-size:42rpx; }
@@ -25,7 +29,7 @@
 .z-light { background:var(--panel); border:2rpx solid var(--line); }
 .z-danger { color:var(--red); }
 .z-text { color:var(--green); font-size:26rpx; min-height:68rpx; padding:10rpx 8rpx; }
-.z-main[disabled],.z-alt[disabled] { background:var(--soft); color:var(--dim); opacity:.68; }
+.z-main[disabled],.z-alt[disabled] { --disabled-bg:var(--soft); --disabled-ink:var(--dim); opacity:.68; }
 .z-row { display:flex; align-items:center; gap:14rpx; }
 .z-row > button { flex:1; }
 .scan-mark { width:36rpx; height:36rpx; display:flex; flex:none; flex-direction:column; align-items:center; justify-content:space-between; }
@@ -59,6 +63,9 @@
 .notice-foot { color:var(--dim); font-size:25rpx; margin:6rpx 0 10rpx; }
 .notice-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18rpx; }
 .notice-actions button { font-size:29rpx; min-height:92rpx; padding:12rpx 8rpx; }
+.notice-line button[disabled],.notice-foot button[disabled] { --disabled-ink:var(--green); opacity:.86; }
+.account-busy .z-close,.account-busy .z-light { opacity:.65; }
+.account-busy .z-main { --disabled-bg:var(--primary); --disabled-ink:#fff; opacity:.94; }
 .z-error { color:var(--red); font-size:26rpx; padding:12rpx 0 22rpx; }
 .z-avatar { border-radius:50%; width:72rpx; height:72rpx; background:#c8eadb; color:#006545; display:flex; align-items:center; justify-content:center; flex:none; font-weight:680; }
 .z-avatar-2,.z-avatar-6 { background:#ffe2a4; color:#845a18; }

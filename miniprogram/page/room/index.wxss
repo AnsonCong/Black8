@@ -19,15 +19,15 @@
 }
 .card-actions { max-width:740px; margin:auto; }
 .card-tools,.card-buttons { display:flex; align-items:center; }
-.card-tools { height:92rpx; min-height:44px; }
-.card-tools button,.finish-label { gap:10rpx; color:#405e54; font-size:27rpx; font-weight:500; white-space:nowrap; }
+.card-tools { height:92rpx; min-height:44px; color:#405e54; }
+.card-tools button,.finish-label { gap:10rpx; font-size:27rpx; font-weight:500; white-space:nowrap; }
 .card-tools button { flex:1; height:100%; position:relative; }
 .card-tools button + button::before {
   content:""; position:absolute; left:0; width:1px; height:24rpx; background:var(--line);
 }
 .card-tools image,.hand-log image { width:33rpx; height:33rpx; }
 .card-tool image,.hand-log image { opacity:.79; }
-.night .card-tools button { color:#c4dacf; }
+.night .card-tools { color:#c4dacf; }
 .night .card-tool image,.night .hand-log image { filter:brightness(0) invert(1); }
 .finish-label {
   display:flex; align-items:center; padding:12rpx 19rpx; border-radius:32rpx; font-weight:580;
@@ -49,7 +49,9 @@
   background:linear-gradient(125deg,#007959,#006348); box-shadow:inset 0 -5rpx rgba(0,54,39,.25);
 }
 .card-buttons .record-kong,.card-buttons .hand-log { background:var(--soft); color:var(--green); }
-.card-buttons .next-hand[disabled] { background:var(--paper); color:var(--dim); opacity:.72; box-shadow:none; }
+.card-buttons .record-hand[disabled] { --disabled-bg:var(--primary); --disabled-ink:white; }
+.card-buttons .record-kong[disabled] { --disabled-bg:var(--soft); --disabled-ink:var(--green); }
+.card-buttons .next-hand[disabled] { background-image:none; --disabled-bg:var(--paper); --disabled-ink:var(--dim); opacity:.72; box-shadow:none; }
 .card-buttons .tap-pressed { transform:translateY(2rpx); opacity:.9; box-shadow:inset 0 -2rpx rgba(0,54,39,.15); }
 .score-plus {
   width:32rpx; height:38rpx; margin:0 2rpx 4rpx 0; border-radius:7rpx; transform:rotate(-10deg);
@@ -81,7 +83,7 @@
 }
 .choice-card.chosen { border-color:var(--green); color:var(--green); background:var(--soft); box-shadow:inset 0 0 0 1rpx var(--green); }
 .choice-card.filled { background:var(--primary); border-color:var(--primary); color:white; }
-.choice-card[disabled] { background:var(--panel); color:var(--dim); }
+.choice-card[disabled] { --disabled-bg:var(--panel); --disabled-ink:var(--dim); }
 .choice-card.chosen .z-sub { color:var(--green); }
 .variant-card { border-radius:36rpx; margin-bottom:20rpx; border:3rpx solid var(--panel); background:var(--panel); padding:0 23rpx; box-shadow:0 7rpx 28rpx #13352007; }
 .variant-card.selected { border-color:var(--green); background:var(--soft); }
@@ -106,7 +108,7 @@
 /* 微信按钮的 ::after 采用绝对定位，需限制在按钮内，避免遮住旁边的规则入口。 */
 .tools .menu { position:relative; height:66rpx; width:66rpx; min-width:66rpx; font-size:22rpx; }
 .reconnect { display:flex; align-items:center; padding:0 30rpx; background:var(--warm); color:#18402a; font-size:25rpx; }
-.reconnect .z-text { color:#18402a; }
+.reconnect .z-text { color:inherit; --disabled-ink:#18402a; }
 .join-hero { margin:14rpx 0 28rpx; padding:50rpx 35rpx; }
 .join-hero .z-sub { margin-top:16rpx; }
 .join-scan { width:100%; gap:32rpx; text-align:left; }
@@ -179,7 +181,7 @@
 .duel .z-row { margin-top:28rpx; }
 .duel .side { background:#ffffff12; border-radius:26rpx; flex-direction:column; padding:32rpx 14rpx; color:white; border:2rpx solid transparent; }
 .side .truncate { max-width:100%; }
-.duel .side[disabled] { opacity:.86; }
+.duel .side[disabled] { --disabled-bg:#ffffff12; --disabled-ink:white; opacity:.86; }
 .duel .at-table { border-color:#ffdf8b; }
 .duel-score { font-size:84rpx; color:#fff1b7; font-weight:710; margin:16rpx 0; }
 .side text { font-size:24rpx; }
@@ -190,7 +192,7 @@
 .ball-1 { background:#b73932; } .ball-2 { background:#f7d475; color:#443306; }
 .ball-3 { background:#0f814a; } .ball-4 { background:#89462b; }
 .ball-5 { background:#1960ac; } .ball-6 { background:#f192ba; color:#4a1029; } .ball-7 { background:#152a25; }
-.suit[disabled] { opacity:.43; color:var(--dim); background:var(--soft); }
+.suit[disabled] { opacity:.43; --disabled-ink:var(--dim); --disabled-bg:var(--soft); }
 .support { min-height:24rpx; }
 .z-alt.compact { min-height:65rpx; }
 .deal .z-title { color:#ffdf8b; }
@@ -198,7 +200,7 @@
 .secret-balls image,.face-down { width:98rpx; height:98rpx; margin:0 auto 12rpx; }
 .face-down { border-radius:50%; border:2rpx solid #ffffff55; background:#ffffff17; line-height:98rpx; font-size:44rpx; }
 .hold { width:100%; min-height:110rpx; font-size:34rpx; background:#ffdf8b; border-radius:24rpx; font-weight:680; color:#10372b; }
-.hold[disabled] { background:#ffffff30; color:white; }
+.hold[disabled] { --disabled-bg:#ffffff30; --disabled-ink:white; }
 .methods { margin-top:0; }
 .shooters { margin-top:14rpx; }
 .circle { height:38rpx; width:38rpx; border-radius:50%; display:flex; justify-content:center; align-items:center; flex:none; border:2rpx solid var(--line); font-size:25rpx; }
@@ -210,7 +212,7 @@
 .counter-card { margin-top:30rpx; padding:4rpx 22rpx; }
 .counter .z-sub { margin-top:5rpx; font-size:23rpx; }
 .stepper { min-width:66rpx; height:66rpx; border-radius:20rpx; background:var(--soft); color:var(--green); font-size:34rpx; }
-.stepper[disabled] { background:var(--soft); color:var(--dim); }
+.stepper[disabled] { --disabled-bg:var(--soft); --disabled-ink:var(--dim); }
 .change-input { width:170rpx; height:72rpx; border:1rpx solid var(--line); border-radius:18rpx; padding:6rpx 12rpx; text-align:right; color:var(--ink); }
 .rule-header { margin:10rpx 0 24rpx; }
 .rule-header .vtitle { margin-bottom:5rpx; font-size:38rpx; }

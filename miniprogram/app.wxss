@@ -25,7 +25,12 @@ button {
   color: inherit;
 }
 button::after { border: 0; }
-button[disabled] { opacity: .42; color: inherit; background-color: transparent; }
+/* hover-class 不控制微信的禁用灰底。文字按钮只降低亮度，实色按钮按用途指定禁用色。 */
+button[disabled] {
+  opacity: .42;
+  background-color: var(--disabled-bg, transparent) !important;
+  color: var(--disabled-ink, inherit) !important;
+}
 /* 显式使用自定义按压类，避免系统灰底改写卡片、台呢和文字颜色。 */
 .tap-pressed { opacity: .82; transform: scale(.98); }
 .pool-game image, .ball-key image, .variant-art { transition: transform 90ms ease-out; }
@@ -77,7 +82,7 @@ switch { transform: scale(.83); transform-origin: right center; }
   width: 100%; font-size: 31rpx; font-weight: 650; height: 96rpx; border-radius: 24rpx;
 }
 .primary { background: #006f50; color: #fff; }
-.primary[disabled] { background: #b0bcb5; color: #fff; }
+.primary[disabled] { --disabled-bg: #b0bcb5; --disabled-ink: #fff; }
 .secondary { background: #eaf0eb; color: #18382f; margin-top: 18rpx; }
 .ad-slot { width: 100%; margin-top: 44rpx; }
 .score-ad-area { width:100%; max-width:320px; margin:0 auto; }
@@ -179,10 +184,8 @@ switch { transform: scale(.83); transform-origin: right center; }
   .screen, .sheet { max-width: 94vw; }
 }
 
-/* 微信内置 button 的禁用态会强制白底，深色球台上需要保留原背景和文字。 */
-button.tool[disabled], button.choice[disabled], button.ball-key[disabled], button.capsule[disabled] {
-  background-color: transparent !important; color: inherit !important;
-}
+/* 记分设置、斯诺克红球数和战报分摊人数 */
+.adjustment button[disabled], .people-btn[disabled] { --disabled-bg: #edf3ee; }
 button.choice.chosen[disabled] { background: white !important; color: #006843 !important; }
 
 /* 球房夜间模式 */
@@ -201,6 +204,7 @@ button.choice.chosen[disabled] { background: white !important; color: #006843 !i
 .night .choice.chosen, .night button.choice.chosen[disabled] { background: #324f44 !important; color: #adf0ca !important; }
 .night input { color: #eefef5; }
 .night .primary { background: #00845f; }
+.night .primary[disabled] { --disabled-bg: #00845f; }
 .night .secondary { background: #29443a; color: #e8faf1; }
 .night .result-title { color: #8ce5bf; }
 .night .pref-list, .night .log-row, .night .finish-row { border-color: #33463c; }

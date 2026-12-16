@@ -26,6 +26,7 @@
 .won-1 { background:#a9dcfd; }
 .actions { margin:18rpx 0; }
 .actions button { color:var(--green); }
+.actions button[disabled] { --disabled-bg:var(--panel); --disabled-ink:var(--green); }
 .actions button.end { background:#ffdf8b; color:#553d10; }
 .queue .z-fill { margin-right:16rpx; }
 .queue .mini-ball { width:43rpx; height:43rpx; }

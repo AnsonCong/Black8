@@ -1,5 +1,5 @@
 <view wx:if="{{accountPanel}}" class="z-overlay" catchtouchmove="blockScroll">
-  <view class="z-sheet">
+  <view class="z-sheet {{accountBusy ? 'account-busy' : ''}}">
     <view class="between z-sheet-title">
       <text>{{accountPanel === 'notice' ? '登录前请阅读' : '你的昵称'}}</text>
       <button hover-class="tap-pressed" class="z-close" bindtap="closeAccount" disabled="{{accountBusy}}" aria-label="关闭">×</button>
@@ -27,7 +27,7 @@
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>
       <view class="notice-actions">
         <button hover-class="tap-pressed" class="z-light" bindtap="closeAccount" disabled="{{accountBusy}}">不同意，暂不登录</button>
-        <button hover-class="tap-pressed" class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy || !termsAccepted || !privacyAccepted}}" bindtap="allowLogin">微信登录</button>
+        <button hover-class="tap-pressed" class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy || !termsAccepted || !privacyAccepted}}" bindtap="allowLogin">{{accountBusy ? '登录中' : '微信登录'}}</button>
       </view>
     </block>
     <form wx:else bindsubmit="submitNickname">
@@ -46,7 +46,7 @@
       <view class="z-help">可以使用微信昵称，也可以自己填写。保存后，昵称和所选头像对当前同桌可见。战报只保留当时的昵称。</view>
       <input name="nickname" type="nickname" maxlength="32" value="{{profileName}}" placeholder="点此选择或输入昵称" class="z-input" bindnicknamereview="nicknameReview" confirm-type="done" />
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>
-      <button hover-class="tap-pressed" class="z-main" form-type="submit" disabled="{{accountBusy}}" loading="{{accountBusy}}">{{avatarChange ? '保存资料' : '保存昵称'}}</button>
+      <button hover-class="tap-pressed" class="z-main" form-type="submit" disabled="{{accountBusy}}" loading="{{accountBusy}}">{{accountBusy ? '保存中' : avatarChange ? '保存资料' : '保存昵称'}}</button>
     </form>
   </view>
 </view>

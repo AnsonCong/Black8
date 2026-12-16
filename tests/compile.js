@@ -31,6 +31,11 @@ compile('wcsc', ['-pc', String(sheets.length), ...sheets])
 // 直接调用 bindtap 无法发现透明边框挡住相邻按钮的情况。
 assert.doesNotMatch(fs.readFileSync(path.join(root, 'page/room/index.wxss'), 'utf8'),
   /\.tools\s+\.menu\s*\{[^}]*position\s*:\s*static\b/, '房间菜单的绝对定位边框会挡住规则入口')
+// hover-class 只影响按压，不能覆盖微信给 disabled 按钮单独添加的灰底。
+const sharedStyle = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8')
+const disabledRule = sharedStyle.match(/button\[disabled\]\s*\{([^}]+)\}/)?.[1] || ''
+assert.match(disabledRule, /background-color:\s*var\(--disabled-bg,\s*transparent\)\s*!important/)
+assert.match(disabledRule, /color:\s*var\(--disabled-ink,\s*inherit\)\s*!important/)
 const errors = []
 const warn = (...args) => errors.push(args.join(' '))
 const context = { window: {}, console: { warn, log: warn, error: warn } }
@@ -61,6 +66,8 @@ for (const route of app.pages) {
     let genericFound = false
     const controls = []
     const agreements = []
+    const noticeLinks = []
+    let accountBusyStyle = false
     const revealed = []
     let masked = 0
     let buttons = 0
@@ -76,6 +83,10 @@ for (const route of app.pages) {
       }
       if (node.tag === 'wx-button' && attrs['data-game'] === 'GENERIC') genericFound = true
       const classes = String(attrs.class || '').split(/\s+/)
+      if (classes.includes('account-busy')) accountBusyStyle = true
+      if (classes.includes('notice-line') || classes.includes('notice-foot')) {
+        noticeLinks.push(...node.children.filter(n => n.tag === 'wx-button'))
+      }
       if (node.tag === 'wx-button') {
         const art = classes.some(name => ['variant-pick', 'pool-game', 'ball-key'].includes(name))
         const disabledUndo = classes.includes('wide-undo') && attrs.disabled
@@ -150,6 +161,10 @@ for (const route of app.pages) {
     if (route === 'page/result/index' && page.data.info) {
       assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'report'))
     }
+    if (page.data.accountPanel) {
+      assert.equal(accountBusyStyle, page.data.accountBusy)
+      assert.ok(!controls.some(n => n.attr.bindtap === 'signIn' && n.attr.loading), '弹窗背后的登录入口不应同时转圈')
+    }
     if (page.data.accountPanel === 'notice') {
       for (const binding of ['openPrivacy', 'openTerms', 'dataCenter', 'allowLogin', 'closeAccount']) {
         assert.ok(controls.some(n => n.attr.bindtap === binding), binding)
@@ -159,7 +174,12 @@ for (const route of app.pages) {
       ])
       const login = controls.find(n => n.attr.bindtap === 'allowLogin')
       const reject = controls.find(n => n.attr.bindtap === 'closeAccount' && label(n).includes('不同意'))
-      assert.equal(label(login), '微信登录')
+      assert.deepEqual(noticeLinks.map(n => n.attr.bindtap), ['openTerms', 'openPrivacy', 'dataCenter'])
+      for (const node of [...noticeLinks.map(n => n.attr), ...agreements]) {
+        assert.equal(!!node.disabled, page.data.accountBusy, '仅登录请求期间锁定协议控件')
+      }
+      assert.equal(label(login), page.data.accountBusy ? '登录中' : '微信登录')
+      assert.equal(!!login.attr.loading, page.data.accountBusy)
       assert.equal(!!login.attr.disabled, page.data.accountBusy || !page.data.termsAccepted || !page.data.privacyAccepted)
       assert.ok(reject)
       assert.equal(!!reject.attr.disabled, page.data.accountBusy)
@@ -225,9 +245,17 @@ for (const route of app.pages) {
         chooseAgreements(page, ...values)
         check(adCount, 0)
       }
-      page.setData({ accountBusy: true, termsAccepted: true, privacyAccepted: true })
-      check(adCount, 0)
-      page.setData({ accountBusy: false })
+      const originalNight = page.data.night
+      for (const night of [false, true]) {
+        page.setData({ night, accountPanel: 'notice', accountBusy: true, termsAccepted: true, privacyAccepted: true })
+        check(adCount, 0)
+        page.setData({ accountBusy: false, accountError: '登录失败，请重试' })
+        check(adCount, 0)
+        page.setData({ accountPanel: 'name', accountBusy: true, accountError: '' })
+        const save = check(adCount, 0).find(n => n.attr.formType === 'submit')
+        assert.ok(save.attr.disabled && save.attr.loading && label(save) === '保存中')
+      }
+      page.setData({ night: originalNight, accountPanel: 'notice', accountBusy: false })
       page.closeAccount()
     }
     if (['page/tournament/index', 'page/events/index', 'page/history/index', 'page/insights/index'].includes(route)) {

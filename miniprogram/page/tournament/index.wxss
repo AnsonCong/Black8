@@ -56,7 +56,7 @@
 .tree-title { margin:8rpx 0 22rpx; font-size:30rpx; font-weight:680; }
 .tree-row { position:relative; display:flex; align-items:center; }
 .tree-card { width:270rpx; padding:14rpx 20rpx; display:block; background:var(--panel); border-radius:22rpx; text-align:left; }
-.tree-card[disabled] { background:var(--soft); color:var(--dim); }
+.tree-card[disabled] { --disabled-bg:var(--soft); --disabled-ink:var(--dim); }
 .tree-no { font-size:21rpx; color:var(--dim); margin-bottom:10rpx; }
 .tree-card .between { font-size:26rpx; line-height:41rpx; }
 .tree-win { color:var(--green); font-weight:700; }
@@ -71,8 +71,12 @@
 .poster-sheet .z-sheet-title { margin-bottom:12rpx; min-height:56rpx; }
 .poster-styles { margin:16rpx 0 0; }
 .poster-styles button { min-height:76rpx; }
+.poster-styles button[disabled] { --disabled-ink:var(--dim); }
 .poster-styles .gilded { color:#ffe19b; background:#103e32; }
 .night .poster-styles .gilded { background:#061f1a; }
+.poster-styles .on[disabled] { --disabled-bg:var(--panel); --disabled-ink:var(--green); }
+.poster-styles .gilded[disabled] { --disabled-bg:#103e32; --disabled-ink:#ffe19b; }
+.night .poster-styles .gilded[disabled] { --disabled-bg:#061f1a; }
 .poster-frame { display:flex; align-items:center; justify-content:center; width:100%; height:50vh; margin:12rpx 0 18rpx; }
 .poster-compact { height:39vh; }
 .poster-preview { width:100%; height:100%; }

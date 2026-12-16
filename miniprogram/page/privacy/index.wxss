@@ -14,7 +14,7 @@
 .manage-action { width:100%; color:var(--ink); font-weight:650; text-align:left; line-height:1.4;
   padding-top:26rpx; margin-top:24rpx; gap:18rpx; border-top:2rpx solid var(--line); }
 .manage-action .z-sub { margin-top:6rpx; }
-.manage-action.danger { color:var(--red); }
+.manage-action.danger { color:var(--red); --disabled-ink:var(--red); }
 .management .z-alt { margin-bottom:24rpx; }
 .status { color:var(--green); font-size:26rpx; font-weight:600; }
 .status + .z-sub { margin-top:16rpx; }
