@@ -64,7 +64,7 @@
 .notice-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18rpx; }
 .notice-actions button { font-size:29rpx; min-height:92rpx; padding:12rpx 8rpx; }
 .notice-line button[disabled],.notice-foot button[disabled] { --disabled-ink:var(--green); opacity:.86; }
-.account-busy .z-close,.account-busy .z-light { opacity:.65; }
+.account-busy .z-close[disabled],.account-busy .z-light[disabled] { opacity:.65; }
 .account-busy .z-main { --disabled-bg:var(--primary); --disabled-ink:#fff; opacity:.94; }
 .z-error { color:var(--red); font-size:26rpx; padding:12rpx 0 22rpx; }
 .z-avatar { border-radius:50%; width:72rpx; height:72rpx; background:#c8eadb; color:#006545; display:flex; align-items:center; justify-content:center; flex:none; font-weight:680; }

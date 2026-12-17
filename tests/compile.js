@@ -182,16 +182,17 @@ for (const route of app.pages) {
         ['terms', page.data.termsAccepted], ['privacy', page.data.privacyAccepted]
       ])
       const login = controls.find(n => n.attr.bindtap === 'allowLogin')
-      const reject = controls.find(n => n.attr.bindtap === 'closeAccount' && label(n).includes('不同意'))
+      const connecting = page.data.accountConnecting
+      const reject = controls.find(n => n.attr.bindtap === 'closeAccount' && label(n).includes(connecting ? '取消连接' : '不同意'))
       assert.deepEqual(noticeLinks.map(n => n.attr.bindtap), ['openTerms', 'openPrivacy', 'dataCenter'])
       for (const node of [...noticeLinks.map(n => n.attr), ...agreements]) {
         assert.equal(!!node.disabled, page.data.accountBusy, '仅登录请求期间锁定协议控件')
       }
-      assert.equal(label(login), page.data.accountBusy ? '登录中' : '微信登录')
+      assert.equal(label(login), connecting ? '连接中' : page.data.accountBusy ? '登录中' : '微信登录')
       assert.equal(!!login.attr.loading, page.data.accountBusy)
       assert.equal(!!login.attr.disabled, page.data.accountBusy || !page.data.termsAccepted || !page.data.privacyAccepted)
       assert.ok(reject)
-      assert.equal(!!reject.attr.disabled, page.data.accountBusy)
+      assert.equal(!!reject.attr.disabled, page.data.accountBusy && !connecting)
       assert.doesNotMatch(label(tree), /同意并使用微信登录/)
     }
     if (route === 'page/home/index' || page.data.screen === 'join') {
@@ -258,7 +259,9 @@ for (const route of app.pages) {
       for (const night of [false, true]) {
         page.setData({ night, accountPanel: 'notice', accountBusy: true, termsAccepted: true, privacyAccepted: true })
         check(adCount, 0)
-        page.setData({ accountBusy: false, accountError: '登录失败，请重试' })
+        page.setData({ accountConnecting: true })
+        check(adCount, 0)
+        page.setData({ accountBusy: false, accountConnecting: false, accountError: '登录失败，请重试' })
         check(adCount, 0)
         page.setData({ accountPanel: 'name', accountBusy: true, accountError: '' })
         const save = check(adCount, 0).find(n => n.attr.formType === 'submit')
@@ -266,6 +269,17 @@ for (const route of app.pages) {
       }
       page.setData({ night: originalNight, accountPanel: 'notice', accountBusy: false })
       page.closeAccount()
+      if (route === 'page/me/index') {
+        for (const night of [false, true]) {
+          page.setData({ night, restoring: true })
+          const busy = check().find(n => n.attr.bindtap === 'signIn')
+          assert.ok(busy.attr.loading && busy.attr.disabled && label(busy) === '正在恢复登录')
+          page.setData({ restoring: false, message: '联机服务暂未就绪（H503）' })
+          const retry = check().find(n => n.attr.bindtap === 'signIn')
+          assert.ok(!retry.attr.loading && !retry.attr.disabled && label(retry) === '重新连接')
+        }
+        page.setData({ night: originalNight, message: '' })
+      }
     }
     if (['page/tournament/index', 'page/events/index', 'page/history/index', 'page/insights/index'].includes(route)) {
       require('./cup-templates')(page, route, check)

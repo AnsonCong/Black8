@@ -3,6 +3,7 @@
 .z-avatar { width:102rpx; height:102rpx; background:#ffdf8b; color:#263e31; font-size:46rpx; margin-right:12rpx; }
 .z-row > .profile-head { flex:none; width:114rpx; height:102rpx; padding:0; }
 .profile { width:100%; margin-top:44rpx; border-radius:26rpx; min-height:84rpx; background:#ffffff18; color:#fff; font-size:30rpx; font-weight:650; }
+.profile[disabled] { --disabled-bg:#ffffff18; --disabled-ink:#fff; opacity:.9; }
 .z-group { padding:32rpx; }
 .z-group .z-sub { margin-top:10rpx; }
 .z-group > .z-sub { margin-top:0; }

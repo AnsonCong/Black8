@@ -145,9 +145,9 @@ test('单独预热失败时不弹窗、不自动重试，用户登录后再检�
   }
 })
 
-test('冷启动超时只对健康检查补试一次，过期响应不能覆盖服务版本', async t => {
+test('健康检查超时补查，过期响应不能覆盖服务版本', async t => {
   const { api, calls } = client(t)
-  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
   const original = wx.cloud.callContainer
   const probes = []
   wx.cloud.callContainer = o => {
@@ -168,10 +168,159 @@ test('冷启动超时只对健康检查补试一次，过期响应不能覆盖�
   probes[0].success({ statusCode: 200, data: { status: 'UP' } })
   assert.equal(api.supportsErasure(), true)
   assert.deepEqual(calls, ['init', 'wx.login', 'POST /v1/sessions/wechat'])
-  const failed = client(t)
-  failed.device.health = { statusCode: 503 }
-  await assert.rejects(failed.api.login(true), { code: 'UNAVAILABLE' })
-  assert.deepEqual(failed.calls, ['init', 'GET /health', 'GET /health'])
+})
+
+test('立即登录时网关连续拒绝，服务启动后同一轮登录自动完成，微信码只提交一次', async t => {
+  const { api, calls, device } = client(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  device.health = { statusCode: 503 }
+  const app = openApp()
+  const page = launch('page/me/index')
+  page.signIn()
+  chooseAgreements(page, 'terms', 'privacy')
+  const login = page.allowLogin()
+  await tick()
+  const shared = api.login(true)
+  assert.equal(page.data.accountConnecting, true)
+  assert.equal(page.data.accountBusy, true)
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  t.mock.timers.tick(999)
+  await tick()
+  assert.equal(calls.length, 2)
+  for (const [ms, reply] of [[1, { statusCode: 500 }], [2000, { statusCode: 200, data: { code: 'SERVICE_NOT_READY' } }],
+    [4000, { statusCode: 502 }]]) {
+    device.health = reply
+    t.mock.timers.tick(ms)
+    await tick()
+    assert.equal(calls.includes('wx.login'), false)
+    assert.equal(page.data.accountError, '')
+  }
+  device.health = { statusCode: 200, data: JSON.stringify(privacyReady.data) }
+  t.mock.timers.tick(5000)
+  await Promise.all([login, shared])
+  assert.deepEqual(calls, ['init', ...Array(5).fill('GET /health'), 'wx.login', 'POST /v1/sessions/wechat', 'GET /v1/me'])
+  assert.equal(api.supportsErasure(), true)
+  assert.equal(page.data.me.nickname, '青竹')
+  assert.equal(page.data.accountConnecting, false)
+  assert.equal(page.data.accountPanel, '')
+  app.onHide()
+  page.onUnload()
+})
+
+test('服务一直未就绪时检查有次数和时间上限，不转发响应内容或重试到后台', async t => {
+  const { api, calls, device } = client(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  device.health = { statusCode: 200, data: { status: 'DOWN' } }
+  const login = assert.rejects(api.login(true), err => {
+    assert.equal(err.code, 'UNAVAILABLE')
+    assert.match(err.message, /H503/)
+    assert.doesNotMatch(err.message, /private/)
+    return true
+  })
+  await tick()
+  device.health = { statusCode: 503, data: { message: 'private' } }
+  for (const ms of [1000, 2000, 4000, 5000, 7000, 9000]) {
+    t.mock.timers.tick(ms)
+    await tick()
+  }
+  await login
+  t.mock.timers.tick(86400000)
+  await tick()
+  assert.deepEqual(calls, ['init', ...Array(7).fill('GET /health')])
+  assert.equal(api.identity(), null)
+  assert.equal(device.disk.size, 0)
+})
+
+test('启动信号和慢响应共用等待预算，最后一次检查不能拖过 32 秒', async t => {
+  const { api, calls } = client(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  const requests = []
+  wx.cloud.callContainer = o => {
+    requests.push(o)
+    if (requests.length === 1) o.fail({ errMsg: 'callContainer:fail SERVICE_NOT_READY' })
+  }
+  const result = assert.rejects(api.login(true), { code: 'NETWORK' })
+  await tick()
+  t.mock.timers.tick(1000)
+  await tick()
+  assert.equal(requests[1].timeout, 15000)
+  t.mock.timers.tick(16000)
+  await tick()
+  assert.equal(requests[2].timeout, 15000)
+  t.mock.timers.tick(15000)
+  await result
+  requests[2].success(privacyReady)
+  await tick()
+  assert.equal(requests.length, 3)
+  assert.deepEqual(calls, ['init'])
+  assert.equal(api.identity(), null)
+  assert.equal(api.supportsErasure(), false)
+})
+
+test('我的在自动恢复期间不会重复登录，暂时失败后重新连接沿用之前的同意', async t => {
+  const first = client(t)
+  first.device.health = privacyReady
+  await first.api.login(true)
+  const { api, device, calls } = client(t, {}, first.device.disk)
+  let prompts = 0
+  wx.requirePrivacyAuthorize = o => { prompts++; o.success({}) }
+  let release
+  device.health = new Promise(resolve => { release = resolve })
+  openApp()
+  const page = launch('page/me/index')
+  assert.equal(page.data.restoring, true)
+  page.signIn()
+  await tick()
+  release({ statusCode: 403, data: { message: 'private' } })
+  await tick()
+  assert.equal(page.data.restoring, false)
+  assert.equal(page.data.accountPanel, '')
+  assert.equal(api.ready(), true)
+  assert.match(page.data.message, /H403/)
+  assert.doesNotMatch(page.data.message, /private/)
+  assert.deepEqual(calls, ['init', 'GET /health'])
+  device.health = privacyReady
+  await page.signIn()
+  assert.equal(prompts, 0)
+  assert.equal(page.data.accountPanel, '')
+  assert.equal(page.data.message, '')
+  assert.equal(page.data.me.nickname, '青竹')
+  assert.equal(page.data.restoring, false)
+  assert.deepEqual(calls.slice(2), ['GET /health', 'wx.login', 'POST /v1/sessions/wechat', 'GET /v1/me'])
+  page.onUnload()
+})
+
+test('连接期间可取消、切后台和退出，晚到的就绪通知不能发起微信登录', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 })
+  for (const action of ['cancel', 'hide', 'logout', 'pending']) {
+    const { api, device, calls } = client(t)
+    let finish
+    device.health = action === 'pending' ? new Promise(resolve => { finish = resolve }) : { statusCode: 503 }
+    const app = openApp()
+    const page = launch('page/me/index')
+    page.signIn()
+    chooseAgreements(page, 'terms', 'privacy')
+    const login = page.allowLogin()
+    await tick()
+    assert.equal(page.data.accountConnecting, true)
+    if (action === 'hide') app.onHide()
+    else if (action === 'logout') await api.logout()
+    else page.closeAccount()
+    await login
+    if (finish) finish(privacyReady)
+    t.mock.timers.tick(40000)
+    await tick()
+    assert.deepEqual(calls, ['init', 'GET /health'], action)
+    assert.equal(page.data.accountBusy, false)
+    assert.equal(page.data.accountConnecting, false)
+    if (action === 'pending' || action === 'cancel') {
+      assert.equal(page.data.accountPanel, '')
+      assert.equal(page.data.accountError, '')
+      assert.equal(page.data.termsAccepted, false)
+    }
+    assert.equal(api.ready(), false)
+    page.onUnload()
+  }
 })
 
 test('预热返回前退出，旧结果不能恢复账号或影响新一轮登录', async t => {
@@ -603,7 +752,7 @@ test('首次联机先同意，云端 404 或返回示例页面时不获取登录
   assert.deepEqual(calls, [])
   chooseAgreements(page, 'terms', 'privacy')
   for (const reply of [{ statusCode: 404, data: { error: 'Not Found' } },
-    { statusCode: 200, data: '<html>demo</html>' }, { statusCode: 200, data: { status: 'DOWN' } }]) {
+    { statusCode: 200, data: '<html>demo</html>' }, { statusCode: 403, data: { message: 'private' } }]) {
     device.health = reply
     await page.allowLogin()
     assert.match(page.data.accountError, /本机记分/)

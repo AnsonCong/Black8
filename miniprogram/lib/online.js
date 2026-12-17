@@ -7,18 +7,26 @@ const target = config.local ? 'local.' + config.localActor : config.env + '.' + 
 const consentKey = 'zmp.v3.agreements.' + privacy.agreementVersion + '.' + privacy.noticeVersion + '.' + target
 const pendingKey = 'zmp.v3.pending.'
 const warmWindow = 5 * 60 * 1000
+// Cold gateways can reject several requests immediately. Space out only foreground
+// login probes and stay within the old two-request (2 x 16 s) waiting budget.
+const healthBudget = 32000
+const retryGaps = [1000, 2000, 4000, 5000, 7000, 9000]
 let session
 let refreshing
 let cloudReady = false
 let serviceVersion = ''
 let healthTask
+let stopChecking
 let healthyUntil = 0
 let nextWarmupAt = 0
 let generation = 0
 let checkPrivacy = true
+let inBackground = false
 
 function onBackground() {
+  inBackground = true
   checkPrivacy = true
+  if (stopChecking) stopChecking(issue('已暂停连接，返回后请重试'))
   nextWarmupAt = Date.now() + warmWindow
 }
 
@@ -93,16 +101,30 @@ async function withLoginCode(submit) {
   }
 }
 
-function request(method, path, data, token, key) {
+function jsonBody(data) {
+  if (typeof data === 'string' && /^\s*[\[{]/.test(data)) {
+    try { return JSON.parse(data) } catch (e) { /* Never treat a template page as a service. */ }
+  }
+  return data
+}
+
+function request(method, path, { data, token, key, wait = 16000 } = {}) {
   init()
   const header = { 'content-type': 'application/json' }
   if (token) header.Authorization = 'Bearer ' + token
   if (key) header['Idempotency-Key'] = key
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(issue('暂未收到回执，请核对网络')), 16000)
+    const timeout = setTimeout(() => reject(issue('暂未收到回执，请核对网络')), wait)
     const success = res => {
       clearTimeout(timeout)
-      const { statusCode, data: body } = res
+      const statusCode = Number(res && res.statusCode)
+      const body = jsonBody(res && res.data)
+      if (path === '/health') {
+        if (statusCode >= 200 && statusCode < 300 && body && body.status === 'UP') return resolve(body)
+        const err = healthError(statusCode, body)
+        if (Number.isInteger(statusCode)) err.status = statusCode
+        return reject(err)
+      }
       if (statusCode >= 200 && statusCode < 300) return resolve(body)
       const authError = body && body.code === 'WECHAT_CODE' ? 'WECHAT_CODE' : 'AUTH'
       const err = issue((body && body.message) || '服务暂时不可用',
@@ -110,9 +132,15 @@ function request(method, path, data, token, key) {
       err.status = statusCode
       reject(err)
     }
-    const fail = () => { clearTimeout(timeout); reject(issue('连接失败，请检查网络后重试')) }
+    const fail = err => {
+      clearTimeout(timeout)
+      if (path === '/health' && err && /\bSERVICE_NOT_READY\b/.test(err.errMsg || '')) {
+        return reject(unavailable('STARTING', true))
+      }
+      reject(issue('连接失败，请检查网络后重试'))
+    }
     const params = { method, header, success, fail }
-    if (path === '/health') params.timeout = 15000
+    if (path === '/health') params.timeout = Math.min(15000, wait)
     if (data !== undefined) params.data = data
     try {
       if (local()) {
@@ -123,30 +151,39 @@ function request(method, path, data, token, key) {
         // Some SDKs also return a promise when callbacks are supplied. Only consume a real response.
         if (task && typeof task.then === 'function') task.then(res => { if (res) success(res) }, fail)
       }
-    } catch (e) { fail() }
+    } catch (e) { fail(e) }
   })
 }
 
 function raw(method, path, data, token, key) {
-  return request(method, '/v1' + path, data, token, key)
+  return request(method, '/v1' + path, { data, token, key })
 }
 
-// The cloud gateway may supply platform headers. /health ignores them and only checks the DB.
-// Login joins the same request, but only login can retry a transient failure.
-function probe() {
+// Only a fixed label or HTTP status can appear in the message, never a gateway payload.
+function unavailable(reason, retryable = false) {
+  const err = issue('联机服务暂未就绪（' + reason + '），请稍后重试或先用本机记分', 'UNAVAILABLE')
+  err.retryable = retryable
+  return err
+}
+
+function healthError(status, body) {
+  const retry = [408, 500, 502, 503, 504].includes(status)
+  if (status >= 400 && status < 500 && status !== 408) return unavailable('H' + status)
+  if (body === 'SERVICE_NOT_READY' || (body && (body.code === 'SERVICE_NOT_READY' || body.error === 'SERVICE_NOT_READY'))) {
+    return unavailable('STARTING', true)
+  }
+  if (body && body.status === 'DOWN') return unavailable('DOWN', true)
+  if (Number.isInteger(status) && status >= 400 && status <= 599) return unavailable('H' + status, retry)
+  return unavailable('FORMAT')
+}
+
+function probe(wait = 16000) {
   if (healthTask) return healthTask
   const gen = generation
-  const unavailable = () => issue('联机服务暂未就绪，请稍后重试或先用本机记分', 'UNAVAILABLE')
-  const task = request('GET', '/health').then(health => {
+  const task = request('GET', '/health', { wait: Math.min(16000, wait) }).then(health => {
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
-    if (!health || health.status !== 'UP') throw unavailable()
     serviceVersion = health.privacyVersion || '1'
     healthyUntil = Date.now() + warmWindow
-  }, err => {
-    if (!err.status) throw err
-    const error = unavailable()
-    error.status = err.status
-    throw error
   }).finally(() => {
     if (healthTask === task) healthTask = null
   })
@@ -156,23 +193,46 @@ function probe() {
 
 async function warmup() {
   // No heartbeat: only the first foreground entry and returns from a long absence.
+  inBackground = false
   if (config.local || !enabled() || Date.now() < nextWarmupAt) return
   nextWarmupAt = Date.now() + warmWindow
   try { await probe() } catch (err) { /* Offline use stays silent. A later login can check again. */ }
 }
 
-async function checkCloudService(gen) {
+// A passive warmup never enters this loop. Concurrent sign-ins share one login.
+async function checkCloudService(gen, onChecking) {
   if (local() || (Date.now() < healthyUntil && !healthTask)) return
+  const deadline = Date.now() + healthBudget
+  let timer, stop, networkRetried = false
+  const stopped = new Promise((resolve, reject) => { stop = reject })
+  stopChecking = stop
   try {
-    await probe()
-  } catch (err) {
-    const transient = err.code === 'NETWORK' || [502, 503, 504].includes(err.status)
-    if (!transient || gen !== generation || checkPrivacy) throw err
-    await probe()
+    if (onChecking) onChecking(() => stop(issue('已取消连接', 'CANCELLED')))
+    for (let i = 0; ; i++) {
+      const start = Date.now()
+      if (start >= deadline) throw unavailable('TIMEOUT')
+      try {
+        await Promise.race([probe(deadline - start), stopped])
+        return
+      } catch (err) {
+        // A generic network failure gets just one retry. Only known startup
+        // conditions warrant waiting through the full backoff sequence.
+        const retry = err.retryable || (!networkRetried && err.code === 'NETWORK')
+        if (!retry || i >= retryGaps.length || gen !== generation || checkPrivacy) throw err
+        if (err.code === 'NETWORK') networkRetried = true
+        const delay = Math.max(0, start + retryGaps[i] - Date.now())
+        if (Date.now() + delay + 1000 > deadline) throw err
+        if (delay) await Promise.race([new Promise(resolve => { timer = setTimeout(resolve, delay) }), stopped])
+      }
+    }
+  } finally {
+    clearTimeout(timer)
+    if (stopChecking === stop) stopChecking = null
+    if (onChecking) onChecking(null)
   }
 }
 
-async function login(allow = false) {
+async function login(allow = false, onChecking) {
   const active = activeIdentity()
   if (active) return active
   if (refreshing) return refreshing
@@ -182,11 +242,13 @@ async function login(allow = false) {
   const load = (async () => {
     if (!local()) await privacy.authorize(allow)
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    if (inBackground) throw issue('已暂停连接，返回后请重试')
     checkPrivacy = false
     if (session && session.expiresAt > Date.now() + 20000) return identity()
     init()
-    await checkCloudService(gen)
+    await checkCloudService(gen, onChecking)
     if (gen !== generation) throw issue('已退出登录', 'ACCOUNT')
+    if (checkPrivacy) throw issue('已暂停连接，返回后请重试')
     // A previous deployment only accepts the v1 request. Never downgrade a v2
     // automatic resume to an endpoint that would create a missing account.
     const legacy = !supportsErasure()
@@ -251,6 +313,7 @@ function removeKey(key) {
 }
 function forget() {
   generation++
+  if (stopChecking) stopChecking(issue('已退出登录', 'ACCOUNT'))
   session = null
   refreshing = null
   healthTask = null

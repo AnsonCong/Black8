@@ -5,7 +5,8 @@ const privacy = require('./privacy')
 
 const editor = { profileName: '', profileMark: '友', profileAvatar: '', avatarChange: '', canChooseAvatar: false }
 const unchecked = { termsAccepted: false, privacyAccepted: false }
-const data = { ...editor, ...unchecked, accountPanel: '', accountBusy: false, accountError: '', reportDays: privacy.reportDays }
+const data = { ...editor, ...unchecked, accountPanel: '', accountBusy: false, accountConnecting: false,
+  accountError: '', reportDays: privacy.reportDays }
 
 const actions = {
   dataCenter() { if (!this.data.accountBusy) privacy.dataCenter() },
@@ -70,7 +71,11 @@ const actions = {
     if (this._unloaded || accountBusy || accountPanel !== 'notice' || !termsAccepted || !privacyAccepted) return
     this.setData({ accountBusy: true, accountError: '' })
     try {
-      const who = await api.login(true)
+      const who = await api.login(true, cancel => {
+        if (this._unloaded) { if (cancel) cancel(); return }
+        this._cancelCheck = cancel
+        this.setData({ accountConnecting: !!cancel })
+      })
       if (this._unloaded) return
       if (this._sessionOnly) return this.finishAccount(who)
       const me = await api.profile()
@@ -78,6 +83,7 @@ const actions = {
       if (!me.nickname) this.openProfile(me)
       else this.finishAccount(me)
     } catch (err) {
+      if (err.code === 'CANCELLED') return
       if (!this._unloaded) this.setData({ ...(err.code === 'CONSENT' ? unchecked : {}), accountError: err.message })
     } finally { if (!this._unloaded) this.setData({ accountBusy: false }) }
   },
@@ -118,13 +124,17 @@ const actions = {
   },
 
   closeAccount() {
-    if (this.data.accountBusy) return
+    if (this.data.accountBusy) {
+      if (!this._cancelCheck) return
+      this._cancelCheck()
+      this._cancelCheck = null
+    }
     const declined = this.data.accountPanel === 'notice'
     this._accountNext = null
     this._sessionOnly = false
     this._editingScope = null
     this._savedPhoto = ''
-    this.setData({ ...editor, ...unchecked, accountPanel: '', accountError: '' })
+    this.setData({ ...editor, ...unchecked, accountPanel: '', accountConnecting: false, accountError: '' })
     if (declined && this.onLoginDismissed) this.onLoginDismissed()
   },
   blockScroll() {}

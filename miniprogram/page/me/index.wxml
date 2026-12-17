@@ -13,7 +13,7 @@
       </view>
     </view>
     <button hover-class="tap-pressed" wx:if="{{me}}" class="profile" bindtap="edit">修改昵称和头像</button>
-    <button hover-class="tap-pressed" wx:else class="profile" bindtap="signIn" loading="{{accountBusy && !accountPanel}}">微信登录</button>
+    <button hover-class="tap-pressed" wx:else class="profile" bindtap="signIn" disabled="{{restoring || accountBusy}}" loading="{{(restoring || accountBusy) && !accountPanel}}">{{restoring ? '正在恢复登录' : message ? '重新连接' : '微信登录'}}</button>
   </view>
   <view wx:if="{{message}}" class="z-error">{{message}}</view>
   <button hover-class="tap-pressed" wx:if="{{me.current}}" class="z-group" bindtap="room"><text class="z-fill">回到我的房间</text>›</button>

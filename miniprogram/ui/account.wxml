@@ -2,7 +2,7 @@
   <view class="z-sheet {{accountBusy ? 'account-busy' : ''}}">
     <view class="between z-sheet-title">
       <text>{{accountPanel === 'notice' ? '登录前请阅读' : '你的昵称'}}</text>
-      <button hover-class="tap-pressed" class="z-close" bindtap="closeAccount" disabled="{{accountBusy}}" aria-label="关闭">×</button>
+      <button hover-class="tap-pressed" class="z-close" bindtap="closeAccount" disabled="{{accountBusy && !accountConnecting}}" aria-label="关闭">×</button>
     </view>
     <block wx:if="{{accountPanel === 'notice'}}">
       <view class="notice-copy">
@@ -21,13 +21,13 @@
         </view>
       </checkbox-group>
       <view class="between notice-foot">
-        <text>不同意也能使用本机记分</text>
+        <text>{{accountConnecting ? '服务连接中，连上后自动登录' : '不同意也能使用本机记分'}}</text>
         <button hover-class="tap-pressed" bindtap="dataCenter" disabled="{{accountBusy}}">隐私与数据 ›</button>
       </view>
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>
       <view class="notice-actions">
-        <button hover-class="tap-pressed" class="z-light" bindtap="closeAccount" disabled="{{accountBusy}}">不同意，暂不登录</button>
-        <button hover-class="tap-pressed" class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy || !termsAccepted || !privacyAccepted}}" bindtap="allowLogin">{{accountBusy ? '登录中' : '微信登录'}}</button>
+        <button hover-class="tap-pressed" class="z-light" bindtap="closeAccount" disabled="{{accountBusy && !accountConnecting}}">{{accountConnecting ? '取消连接' : '不同意，暂不登录'}}</button>
+        <button hover-class="tap-pressed" class="z-main" loading="{{accountBusy}}" disabled="{{accountBusy || !termsAccepted || !privacyAccepted}}" bindtap="allowLogin">{{accountConnecting ? '连接中' : accountBusy ? '登录中' : '微信登录'}}</button>
       </view>
     </block>
     <form wx:else bindsubmit="submitNickname">
