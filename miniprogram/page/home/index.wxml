@@ -28,15 +28,15 @@
     <text class="z-label">牌桌记分</text>
     <button hover-class="tap-pressed" class="fan-tool" bindtap="calculator"><view class="calc-icon"><view/><view/><view/><view/></view>麻将随手算 ›</button>
   </view>
-  <button hover-class="tap-pressed" wx:if="{{localName}}" class="z-group continue" bindtap="room" data-view="resume">
-    <text class="z-chip">本机</text><text class="z-fill">继续{{localName}}</text><text>›</text>
+  <button hover-class="tap-pressed" wx:if="{{localName}}" class="z-group continue" bindtap="room" data-view="resume" data-game="GENERIC">
+    <text class="z-chip">本机</text><text class="z-fill">继续{{localName}}记分</text><text>›</text>
   </button>
   <view class="z-row cards">
-    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="MAHJONG">
-      <image src="/assets/mahjong/qiao.png" mode="aspectFit"/><view>麻将</view><text class="z-sub">选牌型，自动算番</text>
+    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="MAHJONG" data-online="1">
+      <image src="/assets/mahjong/qiao.png" mode="aspectFit"/><view>麻将</view><text class="z-sub">4 人联机 · 可选算番</text>
     </button>
-    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="POKER">
-      <image src="/assets/mahjong/poker.png" mode="aspectFit"/><view>扑克</view><text class="z-sub">2 至 8 人记分</text>
+    <button hover-class="tap-pressed" class="z-card" bindtap="room" data-game="POKER" data-online="1">
+      <image src="/assets/mahjong/poker.png" mode="aspectFit"/><view>扑克</view><text class="z-sub">2–8 人联机 · 各自记分</text>
     </button>
   </view>
   <button hover-class="tap-pressed" class="z-group" bindtap="room" data-game="GENERIC">

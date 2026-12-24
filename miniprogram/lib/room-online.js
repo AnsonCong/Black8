@@ -5,6 +5,7 @@ const avatars = require('./avatars')
 const local = require('./local-room')
 const invite = require('./invite')
 const share = require('./share')
+const { newRoomSetup, rememberSetup } = require('./room-setup')
 
 function reason(err) {
   const text = err && err.message || '暂时无法连接'
@@ -35,7 +36,9 @@ const actions = {
         const request = await api.write('/join-requests', key)
         this.waitForSeat(request.requestId)
       } else {
-        const reply = await api.write('/rooms', this.data.setup)
+        const config = newRoomSetup(this.data.setup)
+        const reply = await api.write('/rooms', config)
+        rememberSetup(config)
         this.watch(reply.roomId)
       }
     } catch (err) {
@@ -48,7 +51,9 @@ const actions = {
     if (this.data.busy) return
     this.setData({ busy: true })
     try {
+      const pending = api.pending()
       const reply = await api.write(null, null, true)
+      if (reply.roomId && pending && pending.path === '/rooms') rememberSetup(pending.data)
       this.setData({ unresolved: false, screen: 'recover', navTitle: '核实上一笔' })
       if (reply.requestId) this.waitForSeat(reply.requestId)
       else if (reply.roomId) this.watch(reply.roomId)

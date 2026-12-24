@@ -146,7 +146,7 @@ test('九球最近三笔显示每次实际变化，换人和撤回保持与完�
 test('同一桌进入战报切换广告位，记分时关过的广告不会在出报时重新出现', async () => {
   for (const closed of [false, true]) {
     mockDevice()
-    const page = launch('page/room/index', { game: 'POKER' })
+    const page = launch('page/room/index', { game: 'GENERIC' })
     page.create()
     assert.equal(page.data.adUnit, ads.data('poker').adUnit)
     assert.equal(page.data.adInterval, 120)
@@ -193,7 +193,7 @@ test('首页广告无填充时收起，允许后续加载成功，用户关闭�
 test('本机首笔记分、明细返回和切后台不卸载广告，手动关闭后本桌不再出现', async () => {
   mockDevice()
   const sizes = measureSpace()
-  const page = launch('page/room/index', { game: 'POKER' })
+  const page = launch('page/room/index', { game: 'GENERIC' })
   page.create()
   sizes.shift()(155)
   assert.equal(page.data.adAllowed, true)

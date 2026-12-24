@@ -27,11 +27,12 @@ function createDevice(view = 'join') {
   const files = new Map()
   const storage = new Map()
   const tips = []
-  const test = { tips, calls: [], drop: false, writes: 0, notices: 0, healthChecks: 0 }
+  const test = { tips, calls: [], drop: false, writes: 0, roomCreates: 0, notices: 0, healthChecks: 0 }
   const name = 'player' + index
   const local = index % 2 === 0
   async function request(o) {
     const url = o.url || address + o.path
+    if (url === address + '/v1/rooms' && o.method === 'POST') test.roomCreates++
     if (!o.url) {
       assert.equal(o.config.env, 'sim')
       assert.equal(o.header['X-WX-SERVICE'], 'score')
@@ -171,7 +172,10 @@ async function cardRooms() {
   for (let i = 0; i < 4; i++) createDevice(i ? 'join' : 'setup')
   const [a, b, c, d] = devices
   const host = a.page
+  a.disk.set('zmp.v3.room.settings.MAHJONG', { variant: 'manual', style: 'HOST', capacity: 4 })
   host.chooseVariant(tap({ id: 'manual' }))
+  host.adjust(tap({ cmd: 'style', value: 'HOST' }))
+  assert.equal(host.data.setup.style, 'SELF')
   host.create()
   await until(() => host.data.accountPanel === 'notice', '首次说明')
   assert.equal(a.api.identity(), null)
@@ -182,6 +186,8 @@ async function cardRooms() {
   assert.equal(host.data.accountPanel, 'name')
   await host.submitNickname({ detail: { value: { nickname: '青竹' } } })
   await until(() => host.data.screen === 'lobby', '房主创建')
+  assert.equal(host.data.room.style, 'SELF')
+  assert.equal(a.disk.get('zmp.v3.room.settings.MAHJONG').style, 'SELF')
   const previous = host.data.room.invite
   await host.showCode()
   assert.equal(host.data.qr.kind, 'room')
@@ -353,12 +359,67 @@ async function cardRooms() {
     assert.equal(host.data.room.events[0].type, 'HU')
     assert.deepEqual(host.data.room.events[0].detail.deltas, delta)
     assert.equal(host.data.room.events[0].detail.fan, sample.result.fan)
+    if (id === 'battle') {
+      assert.equal(host.data.table.players[2].retired, true)
+      assert.equal(await host.send({ type: 'REVERSE', targetSeq: host.data.room.seq }), true)
+      assert.equal(host.data.table.players[2].retired, false)
+      assert.equal(host.data.room.hands.kongs.length, 1)
+      assert.deepEqual(host.data.room.seats.map(s => s.score), [-2, -2, 6, -2])
+      assert.equal(await host.send({ type: 'NEXT' }), true)
+      assert.deepEqual(host.data.room.hands, { won: [], kongs: [] })
+    }
     await host.action(tap({ type: 'REVIEW' }))
     await host.action(tap({ type: 'FINISH' }))
     assert.equal(host.data.screen, 'report')
   }
   console.log('PASS 六种麻将从原生表单到 Java 复算及冻结战报，逐座分数和番数一致')
   for (const game of ['POKER', 'GENERIC']) await directScoring(game, a, b, c, d)
+  // a 已主持 9 桌。本组用其他房主，保持每个测试账号都在每小时 10 桌以内。
+  assert.equal(a.disk.get('zmp.v3.mahjong.last'), 'mcr')
+  for (const [client, game] of [[d, 'MAHJONG'], [b, 'POKER']]) {
+    const before = client.roomCreates
+    client.open('home').room(tap({ game }))
+    const [route, query] = client.route.split('?')
+    assert.equal(route, '/page/room/index')
+    const page = client.open('room', Object.fromEntries(new URLSearchParams(query)))
+    assert.equal(page.data.quickSetup, true)
+    assert.equal(page.data.online, true)
+    assert.equal(page.data.setup.variant, 'manual')
+    await Promise.all([page.create(), page.create()])
+    await until(() => page.data.screen === 'lobby' && !page.data.busy, labels[game] + '从首页建房')
+    assert.equal(client.roomCreates, before + 1)
+    assert.equal(page.data.room.game, game)
+    assert.equal(page.data.room.capacity, 4)
+    assert.equal(page.data.room.style, 'SELF')
+    assert.equal(page.data.room.variant, 'manual')
+    assert.match(page.data.room.invite.code, /^\d{6}$/)
+    assert.ok(!client.disk.has('zmp.v3.local.active'))
+    assert.equal(await page.send({ type: 'CANCEL' }), true)
+    const edit = client.open('room', { game })
+    if (game === 'POKER') {
+      edit.adjust(tap({ cmd: 'capacity', value: 8 }))
+      edit.adjust(tap({ cmd: 'style', value: 'HOST' }))
+    } else {
+      edit.chooseVariant(tap({ id: 'battle' }))
+      edit.adjust(tap({ cmd: 'expand' }))
+      assert.equal(edit.data.choicesOpen, true)
+      edit.adjust(tap({ cmd: 'options', field: 'base', value: 5 }))
+    }
+    await edit.create()
+    await until(() => edit.data.screen === 'lobby' && !edit.data.busy, '调整后直接建房')
+    assert.equal(edit.data.room.style, 'SELF')
+    assert.equal(edit.data.room.capacity, game === 'POKER' ? 8 : 4)
+    const expected = clone(edit.data.setup)
+    assert.equal(await edit.send({ type: 'CANCEL' }), true)
+    const repeated = client.open('room', { game })
+    if (game === 'MAHJONG') {
+      assert.equal(repeated.data.setup.variant, 'manual')
+      repeated.chooseVariant(tap({ id: 'battle' }))
+    }
+    assert.deepEqual(repeated.data.setup, expected)
+    assert.equal(repeated.data.online, true)
+  }
+  console.log('PASS 已登录用户从首页点麻将或扑克再点创建房间即可邀请，连点只建一桌')
   const original = await a.api.call('GET', '/rooms/' + id)
   await c.api.erase('HISTORY', c.api.identity().accountScope)
   assert.equal((await c.api.call('GET', '/history')).length, 0)
@@ -379,13 +440,12 @@ async function cardRooms() {
 async function directScoring(game, a, b, c, d) {
   const label = labels[game]
   async function start(owner, guests, style = 'SELF') {
-    const host = owner.page
-    host.again()
-    host.changeGame(tap({ game }))
-    host.adjust(tap({ cmd: 'style', value: style }))
+    const host = owner.open('room', { view: 'setup', game, online: '1' })
+    if (game === 'GENERIC') host.adjust(tap({ cmd: 'style', value: style }))
     host.create()
     await until(() => host.data.screen === 'lobby' && !host.data.busy, label + '开桌')
     assert.equal(host.data.room.game, game)
+    assert.equal(host.data.room.style, style)
     for (const { page } of guests) {
       page.again()
       page.onLoad({ view: 'join' })
@@ -395,7 +455,7 @@ async function directScoring(game, a, b, c, d) {
       await host.action(tap({ type: 'APPROVE', ticket: host.data.room.applications[0].requestId }))
       await until(() => page.data.screen === 'lobby', label + '入座')
     }
-    for (let i = guests.length; i < 3; i++) assert.equal(await host.send({ type: 'ADD_PROXY' }), true)
+    for (let i = guests.length + 1; i < host.data.room.capacity; i++) assert.equal(await host.send({ type: 'ADD_PROXY' }), true)
     assert.equal(await host.send({ type: 'START' }), true)
     const group = [owner, ...guests]
     await until(() => group.every(p => p.page.data.screen === 'table' && p.page.data.connection === '已同步'), label + '同步')
@@ -438,6 +498,21 @@ async function directScoring(game, a, b, c, d) {
   await finish(mixed)
   console.log('PASS ' + label + '账号和代记位混桌，房主只可代记未登录座位，代记位可给房主记分')
 
+  if (game === 'POKER') {
+    c.disk.set('zmp.v3.room.settings.POKER', { variant: 'manual', capacity: 2, style: 'HOST' })
+    const pair = await start(c, [d])
+    assert.equal(c.page.data.room.capacity, 2)
+    assert.equal(c.disk.get('zmp.v3.room.settings.POKER').style, 'SELF')
+    d.page.openEntry(tap({}))
+    assert.equal(d.page.data.form.seat, 1)
+    d.page.changeEntry(tap({ cmd: 'points', value: 10 }))
+    await d.page.submitEntry()
+    await until(() => pair.every(p => p.page.data.room.seats[0].score === 10), '双人扑克给分同步')
+    for (const { page } of pair) assert.deepEqual(page.data.room.seats.map(p => p.score), [10, -10])
+    await finish(pair)
+    console.log('PASS 双人扑克沿用旧人数，自动选中对方，旧统一记分偏好不影响各自记分')
+    return
+  }
   const unified = await start(c, [d], 'HOST')
   assert.equal(d.page.data.table.canEnter, false)
   d.page.chooseSeat(tap({ seat: 1 }))

@@ -11,7 +11,7 @@ const actions = {
       if (screen === 'catalog') this._catalogBackup = { query: this.data.query, tier: this.data.tier }
     }
     const o = room ? room.options : setup.variant === variant ? setup.options : defaults()
-    const rule = view.rules(variant, o)
+    const rule = view.rules(variant, o, room)
     this.setData({
       rule, screen: 'rules', ruleTab: 0, navTitle: '本桌规则', query: '', tier: 0, catalog: rule.list,
       canSwitchRule: !room, canSetRule: !room && !this._standaloneRules,
@@ -55,7 +55,8 @@ const actions = {
   explain(e) {
     const { line } = e.currentTarget.dataset
     const { room, setup, screen, rule } = this.data
-    const current = screen === 'rules' ? rule : view.rules(room ? room.variant : setup.variant, room ? room.options : setup.options)
+    const source = room || setup
+    const current = screen === 'rules' ? rule : view.rules(source.variant, source.options, room)
     const name = line.split(/ × | \+|按本桌|已由|每家/)[0].replace('自摸加底', '自摸')
     const item = name && current.list.find(x => x.name === name)
     const note = item ? item.value + '。' + item.text : current.pay

@@ -84,6 +84,27 @@ module.exports = function exercise(page, check) {
     page.setData({ room: null, screen: 'setup' })
     page.updateSetup(config, true)
     check()
+    if (variants.isOnlineCardGame(game)) {
+      page.setData({ quickSetup: true })
+      for (const night of [true, false]) {
+        page.setData({ night })
+        check()
+        if (game === 'POKER') {
+          for (const value of page.data.counts) {
+            page.adjust(tap({ cmd: 'capacity', value }))
+            assert.equal(page.data.setup.capacity, value)
+            check()
+          }
+        } else if (key === 'battle') {
+          page.adjust(tap({ cmd: 'expand' }))
+          assert.ok(check().some(n => n.attr['data-field'] === 'base'))
+          page.adjust(tap({ cmd: 'expand' }))
+        }
+      }
+      page.setData({ accountBusy: true })
+      check()
+      page.setData({ accountBusy: false, quickSetup: false })
+    }
     const seats = Array.from({ length: config.capacity }, (_, i) => ({ seat: i + 1, nickname: '用户' + (i + 1), score: 0 }))
     const sample = game === 'MAHJONG' && key !== 'manual' ? mj.example(key, config.options) : null
     const room = {
@@ -245,22 +266,28 @@ module.exports = function exercise(page, check) {
     check(1)
     page.adClose()
     check()
+    if (variants.isOnlineCardGame(game)) {
+      page.accept({ ...room, local: true, state: 'ARCHIVED' }, true)
+      const archived = check()
+      assert.ok(archived.some(n => n.attr.bindtap === 'again' && n.children.join('').includes('联机')))
+      assert.ok(!archived.some(n => n.attr.bindtap === 'action' || n.attr.bindtap === 'openEntry'))
+    }
   }
-  // 本机牌桌和联机房间共用记分模板，关闭后切换前后台也不再请求。
-  for (const game of ['MAHJONG', 'POKER', 'GENERIC']) {
-    page.updateSetup(variants.setup(game, 'manual', false), false)
-    page.create()
-    page.setData({ adAllowed: true })
-    check(1)
-    page.onHide()
-    check(1, 0)
-    page.onShow()
-    check(1)
-    page.adClose()
-    page.onHide()
-    page.onShow()
-    check()
-    page.send({ type: 'CANCEL' })
-    check()
-  }
+  // 通用本机牌桌和联机房间共用记分模板，关闭后切换前后台也不再请求。
+  page.setData({ room: null, screen: 'setup' })
+  page.updateSetup(variants.setup('GENERIC', 'manual', false), false)
+  check()
+  page.create()
+  page.setData({ adAllowed: true })
+  check(1)
+  page.onHide()
+  check(1, 0)
+  page.onShow()
+  check(1)
+  page.adClose()
+  page.onHide()
+  page.onShow()
+  check()
+  page.send({ type: 'CANCEL' })
+  check()
 }

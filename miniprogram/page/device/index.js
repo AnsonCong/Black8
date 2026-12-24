@@ -52,12 +52,17 @@ Page({
   },
   showLocal() {
     const reports = local.history().map(item => ({ ...item, date: variants.date(item.closedAt) }))
+    const old = local.archived()
+    if (old) reports.unshift({
+      roomId: old.roomId, title: variants.title(old) + ' · 未结束',
+      date: variants.date(old.createdAt), text: '旧版存档，可查看比分和明细'
+    })
     this.setData({ reports, draft: !!local.current() })
   },
   rotation() { wx.navigateTo({ url: '/page/rotation/index?view=history' }) },
   openReport(e) {
     const id = e.currentTarget.dataset.id
-    const view = id ? 'report&id=' + encodeURIComponent(id) : 'resume'
+    const view = id ? 'report&id=' + encodeURIComponent(id) : 'resume&game=GENERIC'
     wx.navigateTo({ url: '/page/room/index?view=' + view + '&online=0' })
   },
   removeReport(e) {

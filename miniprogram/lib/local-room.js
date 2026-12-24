@@ -1,5 +1,4 @@
-const mj = require('./mahjong')
-const { title } = require('./variants')
+const { title, isOnlineCardGame, supportsLocalRoom } = require('./variants')
 const prefix = 'zmp.v3.local.'
 const perRoomLimit = 200
 const historyLimit = 50
@@ -14,13 +13,34 @@ function write(key, value) {
   }
 }
 function history() { return read('history') || [] }
-function report(id) { return history().some(m => m.roomId === id) ? read('report.' + id) : null }
-function current() {
-  const draft = read('active')
+function draftAt(key) {
+  const draft = read(key)
   return draft && !history().some(item => item.roomId === draft.roomId) ? draft : null
+}
+function current() {
+  const draft = draftAt('active')
+  return draft && supportsLocalRoom(draft.game) ? draft : null
+}
+
+// 旧版未结束的牌桌只供回看，不作为已完赛战报，也不占用通用记分的续局入口。
+function archived() {
+  const active = draftAt('active')
+  const draft = active && isOnlineCardGame(active.game) ? active : draftAt('archive')
+  return draft && isOnlineCardGame(draft.game) ? { ...draft, state: 'ARCHIVED', local: true } : null
+}
+function report(id) {
+  if (history().some(m => m.roomId === id)) return read('report.' + id)
+  const old = archived()
+  return old && old.roomId === id ? old : null
 }
 
 function remove(id) {
+  const old = archived()
+  if (old && old.roomId === id) {
+    write('archive', '')
+    if ((read('active') || {}).roomId === id) write('active', '')
+    return
+  }
   write('history', history().filter(item => item.roomId !== id))
   write('report.' + id, '')
 }
@@ -43,12 +63,17 @@ function save(room) {
 }
 
 function create(config, names) {
-  if (current()) throw new Error('请先结束未完成的本机对局')
+  if (!supportsLocalRoom(config.game)) throw new Error('该玩法仅支持联机记分')
+  const old = draftAt('active')
+  if (old) {
+    if (!isOnlineCardGame(old.game)) throw new Error('请先结束未完成的本机对局')
+    write('archive', old)
+  }
   const now = Date.now()
   return save({
     ...config, roomId: 'local-' + now, state: 'PLAYING', handNo: 1, handCount: 0,
     hostSeat: 1, mySeat: 1, local: true, hasScore: false, hasCurrent: false,
-    seq: 1, revision: 1, epoch: 1, events: [], hands: mj.empty(), createdAt: now,
+    seq: 1, revision: 1, epoch: 1, events: [], createdAt: now,
     seats: Array.from({ length: config.capacity }, (_, index) => ({
       seat: index + 1, nickname: names[index] || '玩家 ' + (index + 1), score: 0, confirmed: false, proxy: false
     }))
@@ -56,6 +81,7 @@ function create(config, names) {
 }
 
 function command(previous, input) {
+  if (!supportsLocalRoom(previous.game)) throw new Error('旧版本机对局仅供查看')
   const room = current()
   if (!room || previous.roomId !== room.roomId || previous.seq !== room.seq) throw new Error('牌桌已更新，请重新进入')
   const type = input.type
@@ -75,7 +101,6 @@ function command(previous, input) {
     if (!room.hasCurrent) throw new Error('本局还没有有效分数')
     room.handNo++
     room.epoch++
-    room.hands = mj.empty()
     room.hasCurrent = false
     return save(room)
   }
@@ -88,15 +113,13 @@ function command(previous, input) {
     latest.reversed = true
     detail = { deltas: latest.detail.deltas.map(n => -n) }
     summary = '撤回第 ' + latest.seq + ' 笔'
-    if (latest.type === 'HU') room.hands.won.pop()
-    if (latest.type === 'KONG') room.hands.kongs.pop()
     room.epoch++
   } else if (type === 'VECTOR') {
     const d = input.changes
     if (!Array.isArray(d) || d.length !== room.capacity || d.some(n => !Number.isInteger(n) || Math.abs(n) > 9999) ||
       d.every(n => !n) || d.reduce((a, b) => a + b, 0)) throw new Error('各家变化应为整数且合计为零')
     detail = { deltas: d }
-    summary = room.variant === 'manual' ? '本机记分' : '手动补记'
+    summary = '本机记分'
   } else if (type === 'PAIR') {
     const d = room.seats.map(() => 0)
     const { seat, from, points } = input
@@ -106,12 +129,6 @@ function command(previous, input) {
     d[from - 1] = -points
     detail = { deltas: d, seat, from }
     summary = from + ' 号 → ' + seat + ' 号 ' + points + ' 分'
-  } else if (type === 'HU' || type === 'KONG') {
-    detail = mj.calculate(room, input)
-    if (detail.error) throw new Error(detail.error)
-    summary = detail.title
-    if (type === 'HU') room.hands.won.push(input.seat)
-    else room.hands.kongs.push({ seat: input.seat, kind: input.kong })
   } else throw new Error('这一步当前不可用')
 
   room.events.unshift({ seq: room.seq, handNo: room.handNo, actor: 1, type, summary, detail, createdAt: Date.now() })
@@ -126,4 +143,4 @@ function command(previous, input) {
   room.handCount = room.handNo - (room.hasCurrent ? 0 : 1)
   return save(room)
 }
-module.exports = { current, create, command, history, report, remove }
+module.exports = { current, archived, create, command, history, report, remove }

@@ -75,8 +75,8 @@
     <view class="empty" wx:if="{{!cups.length}}">还没有本机快赛</view>
   </block>
   <block wx:else>
-    <button hover-class="tap-pressed" wx:if="{{draft}}" class="z-alt" bindtap="openReport">继续本机牌桌</button>
-    <view class="z-help">本机保留最近 50 场麻将、扑克与通用记分战报。</view>
+    <button hover-class="tap-pressed" wx:if="{{draft}}" class="z-alt" bindtap="openReport">继续通用记分</button>
+    <view class="z-help">本机保留最近 50 场通用记分和旧版牌桌战报。</view>
     <view wx:for="{{reports}}" wx:key="roomId" class="z-card">
       <button hover-class="tap-pressed" class="report-item" data-id="{{item.roomId}}" bindtap="openReport">
         <view class="z-fill"><view class="z-strong">{{item.title}}</view><view class="z-help">{{item.text}}</view></view>

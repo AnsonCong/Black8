@@ -383,7 +383,7 @@ test('未登录时赛事页、直达链接、草稿和快赛都停留在登录�
     assert.deepEqual(device.events.at(-1), ['switchTab', '/page/home/index'])
     page.onUnload()
   }
-  const offline = launch('page/room/index', { game: 'POKER' })
+  const offline = launch('page/room/index', { game: 'GENERIC' })
   offline.create()
   assert.equal(offline.data.room.local, true)
   offline.onUnload()
@@ -486,6 +486,7 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
     ['me', {}, page => page.signIn()],
     ['history', {}, page => page.signIn()],
     ['insights', {}, page => page.signIn()],
+    ['room', { game: 'MAHJONG', online: '0' }, page => page.create()],
     ['room', { online: '1', game: 'POKER' }, page => page.create()],
     ['room', { view: 'join' }, page => {
       page.enterCode({ detail: { value: '123456' } })
@@ -536,7 +537,7 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
   assert.deepEqual(calls, [])
   assert.equal(api.ready(), false)
   assert.equal(api.identity(), null)
-  const local = launch('page/room/index', { game: 'POKER' })
+  const local = launch('page/room/index', { game: 'GENERIC' })
   local.create()
   assert.equal(local.data.room.local, true)
   assert.equal(local.data.screen, 'table')
@@ -544,6 +545,47 @@ test('我的、联机战绩、建房及入座都要求用户亲自选中两项�
   assert.deepEqual(calls, [])
   assert.equal([...device.disk.keys()].some(k => k.startsWith('zmp.v3.agreements.')), false)
   local.onUnload()
+})
+
+test('联机建房断网不转本机，核实原房间后才记住开桌参数', async t => {
+  const { api, device } = client(t)
+  device.health = privacyReady
+  await api.login(true)
+  const call = wx.cloud.callContainer
+  for (const game of ['MAHJONG', 'POKER']) {
+    const page = launch('page/room/index', { game, online: '0' })
+    const savedKey = 'zmp.v3.room.settings.' + game
+    if (game === 'MAHJONG') page.selectVariant('qiao')
+    else page.adjust(tap({ cmd: 'capacity', value: 5 }))
+    const ids = []
+    let watching = ''
+    page.watch = id => { watching = id }
+    wx.cloud.callContainer = o => {
+      if (o.path !== '/v1/rooms') return call(o)
+      assert.deepEqual(o.data, page.data.setup)
+      assert.equal(o.data.style, 'SELF')
+      assert.equal(o.data.capacity, game === 'POKER' ? 5 : 4)
+      ids.push(o.header['Idempotency-Key'])
+      if (ids.length === 1) return o.fail({})
+      return o.success({ statusCode: 200, data: { roomId: 'created' } })
+    }
+    await page.create()
+    await tick()
+    assert.equal(page.data.unresolved, true)
+    assert.equal(page.data.room, null)
+    assert.equal(device.disk.has('zmp.v3.local.active'), false)
+    assert.equal(device.disk.has(savedKey), false)
+    await page.create()
+    assert.equal(ids.length, 1)
+    await page.recover()
+    assert.equal(watching, 'created')
+    assert.equal(ids.length, 2)
+    assert.equal(ids[0], ids[1])
+    assert.equal(api.pending(), null)
+    const { variant, style, capacity, options } = page.data.setup
+    assert.deepEqual(device.disk.get(savedKey), { variant, style, capacity, options })
+    page.onUnload()
+  }
 })
 
 test('旧版已同意标记不会触发新版静默登录，主动选择后可恢复账号和原本机记录', async t => {

@@ -1,4 +1,7 @@
-<button hover-class="tap-pressed" wx:if="{{screen === 'setup'}}" class="z-main" bindtap="create" disabled="{{busy || unresolved}}" loading="{{busy}}">{{online ? '创建并邀请朋友' : '开始本机记分'}} →</button>
+<block wx:if="{{screen === 'setup'}}">
+  <view wx:if="{{quickSetup}}" class="quick-tip {{setup.game === 'MAHJONG' ? 'mahjong-tip' : ''}}">创建后，朋友可扫码或输入房间号加入</view>
+  <button hover-class="tap-pressed" class="z-main {{setup.game === 'MAHJONG' || setup.game === 'POKER' ? 'quick-create' : ''}}" bindtap="create" disabled="{{busy || accountBusy || unresolved}}" loading="{{busy || (accountBusy && !accountPanel)}}">{{online ? '创建房间' : '开始本机记分'}} →</button>
+</block>
 <block wx:elif="{{screen === 'lobby'}}">
   <view wx:if="{{table.host}}" class="z-row">
     <button hover-class="tap-pressed" class="z-light" bindtap="action" data-type="CANCEL">取消房间</button>
@@ -97,5 +100,5 @@
   <button hover-class="tap-pressed" wx:if="{{table.host}}" class="z-main grow" bindtap="action" data-type="FINISH" disabled="{{busy}}" loading="{{busy}}">{{table.remaining && !room.local ? '直接生成战报' : '生成战报'}}</button>
   <button hover-class="tap-pressed" wx:else class="z-main grow" bindtap="action" data-type="CONFIRM" disabled="{{busy || table.players[room.mySeat-1].confirmed}}">{{table.players[room.mySeat-1].confirmed ? '已确认，等待房主' : '确认我的比分'}}</button>
 </view>
-<view wx:elif="{{screen === 'report'}}" class="z-row"><button hover-class="tap-pressed" class="z-light" bindtap="home">回首页</button><button hover-class="tap-pressed" class="z-main grow" bindtap="again">同规则再来一桌</button></view>
+<view wx:elif="{{screen === 'report'}}" class="z-row"><button hover-class="tap-pressed" class="z-light" bindtap="home">回首页</button><button hover-class="tap-pressed" class="z-main grow" bindtap="again">{{replayOnline ? '联机再来一桌' : '同规则再来一桌'}}</button></view>
 <button hover-class="tap-pressed" wx:else class="z-main" bindtap="back">返回</button>

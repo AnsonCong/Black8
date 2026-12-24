@@ -9,7 +9,7 @@
       <text wx:else class="z-avatar">友</text>
       <view class="z-fill">
         <view class="z-title truncate">{{me ? me.nickname || '填写昵称' : '本机记分'}}</view>
-        <view class="z-sub">{{me ? '当前同桌可见' : '无需登录，随时开桌'}}</view>
+        <view class="z-sub">{{me ? '当前同桌可见' : '桌球和通用记分无需登录'}}</view>
       </view>
     </view>
     <button hover-class="tap-pressed" wx:if="{{me}}" class="profile" bindtap="edit">修改昵称和头像</button>

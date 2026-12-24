@@ -198,8 +198,62 @@ for (const route of app.pages) {
     if (route === 'page/home/index' || page.data.screen === 'join') {
       assert.equal(controls.filter(n => n.attr.bindtap === 'scanInvite').length, 1, '扫码入口必须可见')
     }
+    if (route === 'page/home/index') {
+      for (const game of ['MAHJONG', 'POKER']) {
+        const entry = controls.filter(n => n.attr['data-game'] === game)
+        assert.equal(entry.length, 1)
+        assert.equal(entry[0].attr.bindtap, 'room')
+        assert.equal(entry[0].attr['data-online'], '1')
+        assert.match(label(entry[0]), /联机/)
+      }
+    }
     if (route === 'page/room/index') {
       const { screen, table, room, accountBusy, code, busy, unresolved, connection, scene } = page.data
+      if (screen === 'setup') {
+        const { setup, quickSetup, online } = page.data
+        const create = controls.find(n => n.attr.bindtap === 'create')
+        assert.equal(!!create.attr.disabled, !!(busy || accountBusy || unresolved))
+        assert.equal(controls.filter(n => n.attr['data-cmd'] === 'channel').length, setup.game === 'GENERIC' ? 2 : 0)
+        assert.equal(controls.filter(n => n.attr['data-cmd'] === 'style').length, setup.game === 'GENERIC' ? 2 : 0)
+        if (setup.game === 'MAHJONG' || setup.game === 'POKER') {
+          assert.equal(online, true)
+          assert.equal(setup.style, 'SELF')
+          assert.ok(!controls.some(n => /本机记分|多人同步/.test(label(n))))
+          assert.doesNotMatch(label(tree), /玩家称呼|调整麻将玩法|调整人数|收起设置|房主统一记分|记分方式/)
+          assert.ok(!controls.some(n => n.attr['data-cmd'] === 'settings'))
+          assert.match(label(create), /创建房间/)
+          if (quickSetup) assert.ok(!controls.some(n => n.attr.bindtap === 'changeGame'))
+          if (setup.game === 'MAHJONG') {
+            assert.ok(!controls.some(n => n.attr['data-cmd'] === 'capacity'))
+            const tiles = controls.filter(n => n.attr.class?.includes('variant-pick'))
+            assert.equal(tiles.length, 4)
+            for (const [i, name] of ['上海麻将', '四川麻将', '国际标准麻将', '自定义记分'].entries()) {
+              const selected = page.data.options.group === i
+              assert.ok(label(tiles[i]).includes(name))
+              assert.equal(tiles[i].attr.class.includes('selected'), selected)
+              assert.equal(tiles[i].attr.bindtap, 'chooseVariant')
+              assert.equal(tiles[i].attr['data-id'], selected ? setup.variant : page.data.variants[i].key)
+            }
+            assert.match(label(tiles[3]), /各自记分/)
+            const subtypes = controls.filter(n => n.attr.bindtap === 'chooseVariant' && !tiles.includes(n))
+            const choices = page.data.options.choices
+            assert.deepEqual(subtypes.map(n => n.attr['data-id']), choices.length > 1 ? choices.map(c => c.id) : [])
+            assert.equal(controls.filter(n => n.attr.bindtap === 'openRules').length, 1)
+            assert.equal(controls.some(n => n.attr['data-cmd'] === 'expand'), setup.variant === 'battle')
+          } else {
+            assert.match(label(tree), /各自记分/)
+            assert.ok(label(tree).includes(setup.capacity + ' 人联机'))
+            const counts = controls.filter(n => n.attr['data-cmd'] === 'capacity')
+            assert.deepEqual(counts.map(n => n.attr['data-value']), [2, 3, 4, 5, 6, 7, 8])
+            for (const option of counts) {
+              const value = option.attr['data-value']
+              assert.equal(option.attr.bindtap, 'adjust')
+              assert.equal(option.attr.class.includes('chosen'), value === setup.capacity)
+              assert.equal(option.attr.ariaLabel, value + ' 人' + (value === setup.capacity ? '，已选中' : ''))
+            }
+          }
+        }
+      }
       if (screen === 'lobby' && table.host && table.inviteValid) {
         assert.ok(controls.some(n => n.attr.openType === 'share' && n.attr['data-kind'] === 'invite'))
       }
@@ -381,7 +435,7 @@ for (const route of app.pages) {
         for (const handler of ['rotation', 'calculator']) {
           assert.ok(check(1).some(n => n.attr.bindtap === handler))
         }
-        page.setData({ active: 'sample', localName: '麻将' })
+        page.setData({ active: 'sample', localName: '通用' })
         check(1)
         page.adError({ detail: { errCode: 1004 } })
         check(1, 0)

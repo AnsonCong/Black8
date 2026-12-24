@@ -21,7 +21,7 @@
         </view>
       </checkbox-group>
       <view class="between notice-foot">
-        <text>{{accountConnecting ? '服务连接中，连上后自动登录' : '不同意也能使用本机记分'}}</text>
+        <text>{{accountConnecting ? '服务连接中，连上后自动登录' : '不登录也能用桌球和通用记分'}}</text>
         <button hover-class="tap-pressed" bindtap="dataCenter" disabled="{{accountBusy}}">隐私与数据 ›</button>
       </view>
       <view wx:if="{{accountError}}" class="z-error">{{accountError}}</view>

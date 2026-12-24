@@ -7,8 +7,10 @@
     <button hover-class="tap-pressed" class="z-text" bindtap="recover" disabled="{{busy}}">核实这笔 ›</button>
   </view>
   <scroll-view class="r-scroll" scroll-y="{{true}}" scroll-top="{{scrollTop}}" scroll-into-view="{{scrollTarget}}" bindscroll="scrolled" enhanced="{{true}}" show-scrollbar="{{false}}">
-    <view class="r-inside">
-      <block wx:if="{{screen === 'setup'}}"><include src="../../ui/room-setup.wxml"/></block>
+    <view class="r-inside {{screen === 'setup' && (setup.game === 'MAHJONG' || setup.game === 'POKER') ? 'card-setup' : ''}}">
+      <block wx:if="{{screen === 'setup'}}">
+        <include src="../../ui/room-setup.wxml"/>
+      </block>
       <block wx:elif="{{screen === 'join'}}">
         <view wx:if="{{scene}}" class="z-hero join-hero">
           <view class="z-title">收到同桌邀请</view>
@@ -74,8 +76,9 @@
         </view>
         <view class="z-hero center-copy">
           <view class="star">{{screen === 'review' ? '≡' : '✦'}}</view>
-          <view class="z-title">{{screen === 'review' ? '请核对最终比分' : '本场战报'}}</view>
-          <view class="z-sub" wx:if="{{room.local}}">本机记分 · {{table.date}}</view>
+          <view class="z-title">{{screen === 'review' ? '请核对最终比分' : room.state === 'ARCHIVED' ? '未结束的对局' : '本场战报'}}</view>
+          <view class="z-sub" wx:if="{{room.state === 'ARCHIVED'}}">仅供本机查看 · {{table.date}}</view>
+          <view class="z-sub" wx:elif="{{room.local}}">本机记分 · {{table.date}}</view>
           <view class="z-sub" wx:elif="{{table.remaining}}">{{screen === 'review' ? '待确认' : '未确认'}} {{table.remaining}} 人</view>
           <view class="z-sub" wx:else>全部成员已确认</view>
         </view>

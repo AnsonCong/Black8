@@ -5,7 +5,7 @@
 <view class="z-card privacy-info terms-info">
   <view class="info-part">
     <view class="z-strong">一、你可以选择的服务</view>
-    <view class="z-sub">本工具提供桌球、麻将、扑克及通用记分，供同桌记录和核对比赛结果。本机记分无需登录。你可以拒绝联机登录并继续使用本机功能。</view>
+    <view class="z-sub">本工具供同桌记录和核对比赛结果。麻将和扑克记分需要登录并使用联机房间。桌球和通用记分可选择本机或联机。本机记分无需登录，也可以单独使用麻将随手算。</view>
     <view class="z-sub">本机记录保存在当前设备。清除本机数据或更换设备后，本机记录无法从联机服务恢复。</view>
   </view>
   <view class="info-part">

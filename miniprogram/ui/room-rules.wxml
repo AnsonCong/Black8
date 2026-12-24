@@ -1,6 +1,6 @@
 <block wx:if="{{screen === 'rules'}}">
   <view class="z-row rule-header">
-    <image src="/assets/mahjong/{{variants[rule.group].key}}.png" class="variant-art" mode="aspectFit"/>
+    <image src="/assets/mahjong/{{rule.sample.asset}}.png" class="variant-art" mode="aspectFit"/>
     <view class="z-fill"><view class="vtitle">{{rule.full}}</view><text class="z-sub">{{rule.short}}</text></view>
   </view>
   <block wx:if="{{canSwitchRule}}">

@@ -11,7 +11,7 @@ function setupInfo(input) {
       (o.cap ? ' · ' + o.cap + ' 番封顶' : ' · 不封顶') + (o.closed ? ' · 门清加番' : '')
   }
   const adjustable = ['NINE', 'POKER', 'GENERIC'].includes(input.game)
-  return { cards, short, adjustable, group: meta[input.variant].group,
+  return { cards, short, adjustable, name: title(input), group: meta[input.variant].group,
     choices: groups[meta[input.variant].group].ids.map(id => ({ id, name: meta[id].name })) }
 }
 
@@ -106,7 +106,7 @@ function table(room) {
     goal: snooker[on] || '', fouls: [4, 5, 6, 7].filter(v => v >= on),
     canEnter: !locked && (host || (room.style === 'SELF' && !mySeat.retired)),
     canKong: room.variant === 'river' || room.variant === 'battle',
-    name: title(room), inviteValid: !!invite && Date.now() < invite.expiresAt,
+    inviteValid: !!invite && Date.now() < invite.expiresAt,
     total: room.seats.reduce((sum, s) => sum + s.score, 0),
     canUndo: !!last && (host || !info.cards || (last.actor === room.mySeat && Date.now() - last.createdAt < 30000)),
     canNext: host && info.cards && room.hasCurrent,
@@ -138,13 +138,52 @@ function receipt(room, t, item) {
   }
 }
 
-function rules(variant, options) {
-  const m = meta[variant]
+// 扑克房和自定义麻将共用 manual，扑克示例按本桌人数生成，不展示真实昵称。
+function pokerRules(capacity) {
+  const names = ['青竹', '阿橙', '小满', '阿澈', '南风', '小夏', '木子', '小海']
+  const players = names.slice(0, capacity).map((nickname, i) => ({ nickname, seat: i + 1 }))
+  const deltas = players.map((_, i) => i === 0 ? -8 : i === 1 ? 8 : 0)
+  const sample = detail({ title: '青竹 → 阿橙', total: 8, deltas, lines: ['青竹 −8 分，阿橙 +8 分'] }, players)
+  const pay = '给分人减分，收分人加同样的分数。'
+  return {
+    variant: 'manual', full: '扑克记分', short: capacity + ' 人联机 · 各自记分', pay,
+    tag: '各自记分', formula: '我减分，对方加分', line: '每笔只改两个人的分数，全桌合计不变。',
+    steps: [
+      { label: '选收分人', text: capacity === 2 ? '点「记一笔」会自动选中对方。' : '点收分人的座位。' },
+      { label: '填分数', text: '选择或输入分数，检查给分方向，点「记录」即可。' },
+      { label: '看明细', text: '同桌都能看到更新后的比分。点最近一笔可以查看详情。' }
+    ],
+    limit: '每人从自己这里给分。房主可以帮代记位给分，不能扣其他已登录玩家的分。',
+    list: [
+      { name: '各自记分', value: '本人扣分', text: pay },
+      { name: '代记位', value: '房主代记', text: '房主给分时可以选自己或代记位。' },
+      { name: '撤回', value: '最近一笔', text: '房主可撤回本局最近一笔，记分人也可在 30 秒内撤回自己刚记的一笔。' },
+      { name: '结束对局', value: '房主操作', text: '核对比分时，房主可直接生成战报。' }
+    ],
+    example: '青竹给阿橙记 8 分。', sample: { ...sample, asset: 'poker' }
+  }
+}
+
+function rules(variant, options, activeRoom) {
+  if (activeRoom && activeRoom.game === 'POKER' && activeRoom.style === 'SELF') return pokerRules(activeRoom.capacity)
+  const m = { ...meta[variant] }
   const opt = variant === 'battle' ? { ...require('./variants').defaults(), ...options } : {}
   const { room, result } = mj.example(variant, opt)
-  const list = guide[variant].map(([name, value, text]) => ({ name, value, text }))
+  let entries = guide[variant]
   let steps = how[variant]
   let formula = m.formula
+  // 共享规则库还包含旧房间的统一记分说明。新麻将桌只展示本桌能用的操作。
+  if (variant === 'manual' && (!activeRoom || (activeRoom.game === 'MAHJONG' && activeRoom.style === 'SELF'))) {
+    m.elig = '每个人用自己的手机给分。房主还可以帮代记位给分，不能扣其他已登录玩家的分。'
+    m.pay = '给分人减分，收分人加同样的分数，另两家不变。'
+    steps = [['怎么记一笔', '点收分人的座位，填好分数，点「查看明细」核对后确认记分。']]
+    entries = [
+      ['各自记分', '本人扣分', '选收分人和分数，自己减分、对方加分'],
+      ['房主代记', '仅限代记位', '房主可以从自己或代记位给分'],
+      ...entries.filter(([name]) => ['撤回', '结算'].includes(name))
+    ]
+  }
+  const list = entries.map(([name, value, text]) => ({ name, value, text }))
   if (variant === 'battle') {
     if (opt.draw === 'fan') Object.assign(list.find(item => item.name === '自摸'),
       { value: '1 番', text: '本桌先加番再封顶，不另加底' })

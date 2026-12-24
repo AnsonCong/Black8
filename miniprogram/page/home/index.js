@@ -50,8 +50,9 @@ Page({
     wx.navigateTo({ url: id === 'draw' ? '/page/ballDivide/index' : game.MODES[id].path })
   },
   room(e) {
-    const { view = 'setup', game = 'MAHJONG', online = 0 } = e.currentTarget.dataset
-    wx.navigateTo({ url: '/page/room/index?view=' + view + '&game=' + game + '&online=' + online })
+    const { view = 'setup', game, online = 0 } = e.currentTarget.dataset
+    const target = game ? '&game=' + game : ''
+    wx.navigateTo({ url: '/page/room/index?view=' + view + target + '&online=' + (variants.isOnlineCardGame(game) ? 1 : online) })
   },
   onShareAppMessage() { return share.card() },
   onShareTimeline() { return share.timeline() }

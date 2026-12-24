@@ -8,6 +8,11 @@ const cardGames = ['MAHJONG', 'POKER', 'GENERIC']
 const poolGames = ['EIGHT', 'NINE', 'SNOOKER', 'DRAW']
 const symbols = { EIGHT: '8', NINE: '9', SNOOKER: '红', DRAW: '分' }
 const defaults = () => ({ base: 1, cap: 3, draw: 'base', closed: false })
+function isOnlineCardGame(game) { return game === 'MAHJONG' || game === 'POKER' }
+
+// 桌球单机有独立页面，房间页面只允许通用记分在本机开桌。
+function supportsLocalRoom(game) { return game === 'GENERIC' }
+
 function title(room) {
   return room.game === 'MAHJONG' ? (meta[room.variant] || meta.manual).full : labels[room.game]
 }
@@ -24,7 +29,7 @@ function setup(game, variant, online) {
   if (game === 'SNOOKER') options = { reds: 15 }
   if (game === 'NINE') options = { linked: false }
   if (variant === 'battle') options = defaults()
-  const style = pool ? (game === 'DRAW' ? 'HOST' : 'OPEN') : (!online && variant === 'manual' ? 'HOST' : 'SELF')
+  const style = pool ? (game === 'DRAW' ? 'HOST' : 'OPEN') : (supportsLocalRoom(game) && !online ? 'HOST' : 'SELF')
   return { game, variant, capacity, options, style }
 }
 
@@ -35,4 +40,4 @@ function date(time) {
   return [t.getFullYear(), pad(t.getMonth() + 1), pad(t.getDate())].join('-') + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes())
 }
 
-module.exports = { labels, cardGames, poolGames, symbols, title, setup, defaults, score, date }
+module.exports = { labels, cardGames, poolGames, symbols, title, setup, defaults, score, date, isOnlineCardGame, supportsLocalRoom }

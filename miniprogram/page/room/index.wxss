@@ -72,6 +72,8 @@
 .r-tabs button { flex:1; color:var(--dim); font-weight:570; min-height:68rpx; border-radius:20rpx; font-size:27rpx; }
 .r-tabs .active { background:var(--panel); color:var(--green); box-shadow:0 2rpx 8rpx #002b1d0d; }
 .channel { margin:21rpx 0; }
+.quick-tip { color:var(--dim); font-size:28rpx; text-align:center; margin:0 0 18rpx; }
+.room-footer .quick-create { min-height:108rpx; font-size:36rpx; }
 .cells { display:grid; gap:14rpx; margin:12rpx 0 0; }
 .cols1 {grid-template-columns:minmax(0,1fr)}
 .cols2 {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -85,20 +87,80 @@
 .choice-card.filled { background:var(--primary); border-color:var(--primary); color:white; }
 .choice-card[disabled] { --disabled-bg:var(--panel); --disabled-ink:var(--dim); }
 .choice-card.chosen .z-sub { color:var(--green); }
-.variant-card { border-radius:36rpx; margin-bottom:20rpx; border:3rpx solid var(--panel); background:var(--panel); padding:0 23rpx; box-shadow:0 7rpx 28rpx #13352007; }
-.variant-card.selected { border-color:var(--green); background:var(--soft); }
-.variant-pick { flex:1; min-width:0; justify-content:flex-start; text-align:left; gap:20rpx; min-height:143rpx; padding:20rpx 0; }
+.mahjong-grid { gap:20rpx; margin:26rpx 0; }
+/* 以网格列宽撑出正方形，旧版 WebView 也不依赖 aspect-ratio。 */
+.variant-square { position:relative; height:0; padding-top:100%; }
+.variant-pick {
+  position:absolute; top:0; left:0; width:100%; height:100%; flex-direction:column; padding:0 8rpx;
+  border-radius:34rpx; background:var(--panel); box-shadow:0 6rpx 22rpx #123b2910;
+}
+.variant-pick.selected {
+  color:#fff; background:radial-gradient(ellipse at 80% 0,#16775b,transparent 70%),linear-gradient(138deg,#005944,#003c32);
+  box-shadow:0 8rpx 24rpx #003c3226;
+}
+.variant-pick.selected::before { content:""; position:absolute; inset:10rpx; border:2rpx solid #ffffff40; border-radius:25rpx; }
+.variant-check {
+  position:absolute; right:22rpx; top:22rpx; width:42rpx; height:42rpx; border-radius:50%; background:var(--warm);
+  color:#004536; font-size:29rpx; line-height:42rpx; font-weight:700;
+}
 .vtitle { font-size:34rpx; font-weight:670; line-height:1.4; }
-.variant-pick .z-sub { font-size:23rpx; margin-top:5rpx; }
 .variant-art { width:116rpx; height:105rpx; flex:none; }
+.variant-pick .variant-art { width:148rpx; height:128rpx; margin-bottom:15rpx; }
+.variant-pick .vtitle { font-size:36rpx; }
+.variant-pick .z-sub { margin-top:6rpx; }
+.variant-pick.selected .z-sub { color:#d1ebdd; }
 .rule-link { display:flex; flex-shrink:0; color:var(--green); background:var(--panel); border:2rpx solid var(--line); min-height:62rpx; padding:10rpx 18rpx; border-radius:39rpx; font-size:25rpx; font-weight:620; }
-.variant-pick + .rule-link { margin-left:10rpx; }
 .switch-row .choice-card { min-height:73rpx; font-size:26rpx; }
-.short-line { gap:8rpx; min-height:78rpx; padding:8rpx 0; }
-.short-line .z-sub { font-size:23rpx; color:var(--green); }
-.short-line .z-text { min-height:50rpx; }
+.short-line { gap:12rpx; margin-top:18rpx; }
+.short-line .z-sub { font-size:27rpx; }
+.mahjong-setup .options-body { background:var(--panel); padding:24rpx; border-radius:28rpx; margin-top:16rpx; }
 .options-body .switch-row { margin:12rpx 0 18rpx; }
 .count-options { gap:9rpx; }
+.card-setup .choice-card,.card-setup .rule-link,.card-setup .short-line .z-text,.card-setup .r-tabs button {
+  min-width:44px; min-height:44px; font-size:29rpx;
+}
+.poker-summary { display:flex; align-items:center; position:relative; padding:38rpx; }
+.poker-summary::before { content:""; position:absolute; inset:12rpx; border:2rpx solid #ffffff38; border-radius:30rpx; pointer-events:none; }
+.poker-art { width:150rpx; height:128rpx; flex:none; }
+.poker-feature { margin-top:18rpx; padding:44rpx 38rpx; }
+.poker-feature .z-title { font-size:58rpx; }
+.poker-label { font-size:31rpx; font-weight:600; color:var(--warm); margin-bottom:8rpx; }
+.poker-help { margin-top:16rpx; color:#e0f3eb; font-size:28rpx; line-height:1.45; }
+.poker-heading { margin:38rpx 0 20rpx; }
+.poker-heading .z-title { font-size:38rpx; }
+.poker-heading .z-sub { font-size:28rpx; }
+/* 两排分别平分为三格和四格，七种人数都能整块点选。 */
+.poker-count { grid-template-columns:repeat(12,minmax(0,1fr)); gap:16rpx; }
+.poker-count .choice-card {
+  grid-column:span 3; min-height:126rpx; font-size:46rpx; font-weight:700;
+  border-radius:26rpx; box-shadow:0 5rpx 16rpx #13352008;
+}
+.poker-count .wide-count { grid-column:span 4; }
+.poker-count .chosen { background:var(--primary); color:white; border-color:var(--primary); box-shadow:none; }
+.count-unit { margin:8rpx 0 0 7rpx; font-size:28rpx; font-weight:560; }
+.count-check {
+  position:absolute; right:9rpx; top:9rpx; width:30rpx; height:30rpx; line-height:30rpx;
+  color:#004536; background:var(--warm); font-size:22rpx; border-radius:50%;
+}
+@media (min-height:720px) and (max-width:500px) {
+  .poker-feature { flex-direction:column-reverse; text-align:center; gap:14rpx; padding:42rpx 36rpx; }
+  .poker-feature .z-fill { flex:auto; width:100%; }
+  .poker-feature .poker-art { width:196rpx; height:164rpx; }
+  .poker-feature .poker-help { border-top:1px solid #ffffff38; padding-top:22rpx; margin-top:22rpx; font-size:30rpx; }
+}
+.variant-choices .choice-card { font-size:31rpx; }
+@media (max-height:780px) {
+  .mahjong-heading,.mahjong-tip { display:none; }
+  .mahjong-tabs { margin:0 0 16rpx; }
+  .mahjong-grid { gap:16rpx; margin:16rpx auto; max-width:calc(100vh - 294px); min-width:642rpx; }
+  .mahjong-setup .short-line { margin-top:10rpx; }
+}
+@media (min-height:781px) {
+  .variant-choices .choice-card { min-height:94rpx; }
+}
+@media (max-width:375px) {
+  .variant-choices .choice-card { font-size:16px; }
+}
 .name-field { background:var(--panel); border-radius:20rpx; padding:15rpx 20rpx; min-width:0; }
 .name-field input { height:56rpx; color:var(--ink); flex:1; }
 .tools { min-height:72rpx; margin:2rpx 0 20rpx; gap:10rpx; }
@@ -248,6 +310,12 @@
 .unconfirmed { background:var(--paper); color:var(--dim); }
 .star { font-size:55rpx; color:#ffe6ac; margin-bottom:8rpx; }
 @media(max-width:350px) {
+  .card-setup .choice-card,.card-setup .rule-link,.card-setup .short-line .z-text,.card-setup .r-tabs button { font-size:14px; }
+  .card-setup .vtitle { font-size:16px; }
+  .poker-count .choice-card { font-size:20px; }
+  .poker-help,.count-unit { font-size:13px; }
+  .card-setup .z-sub,.card-setup .z-help,.quick-tip { font-size:13px; }
+  .room-footer .quick-create { font-size:18px; }
   .card-table .room-footer { padding:0 22rpx calc(8px + env(safe-area-inset-bottom)); }
   .card-tools button,.finish-label { font-size:13px; gap:7rpx; }
   .card-hint { font-size:12px; }

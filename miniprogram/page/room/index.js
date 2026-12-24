@@ -16,22 +16,24 @@ const rulePage = require('../../lib/rules-page')
 
 const screens = {
   WAITING: ['lobby', '等待入座'], PLAYING: ['table', '记分'],
-  REVIEW: ['review', '核对比分'], FINISHED: ['report', '本场战报']
+  REVIEW: ['review', '核对比分'], FINISHED: ['report', '本场战报'], ARCHIVED: ['report', '本机比分']
 }
 
 Page({
   data: {
     ...account.data, ...ads.data(), adAllowed: false, adBackground: false, navTitle: '创建房间', backButton: true,
-    screen: 'setup', online: false, connection: '同步中', busy: false, unresolved: false, scrollTop: 0, scrollTarget: '',
+    screen: 'setup', online: true, connection: '同步中', busy: false, unresolved: false, scrollTop: 0, scrollTarget: '',
     gameList: variants.cardGames.map(id => ({ id, label: variants.labels[id] })),
     poolList: variants.poolGames.map(id => ({ id, label: variants.labels[id] })),
-    variants: rules.groups.map(g => ({ ...g, key: g.ids[0] })),
+    variants: rules.groups.map(({ name, sub, ids }) => ({
+      key: ids[0], name, sub: ids[0] === 'manual' ? '各自记分' : ids[0] === 'mcr' ? '国标 · 81 个番种' : sub
+    })),
     counts: [2, 3, 4, 5, 6, 7, 8], redOptions: [6, 10, 15], baseOptions: [1, 2, 5, 10],
     caps: [3, 4, 5, 0], targets: [3, 5, 7, 9, 0],
     breaks: [{ value: 'winner', label: '胜方开球' }, { value: 'loser', label: '负方开球' }, { value: 'alternate', label: '轮流开球' }],
     kongTypes: ['暗杠', '引杠', '加杠'], quick: [1, 2, 5, 8, 10, 20, 50, 100],
     points: [-5, -2, -1, 1, 2, 5], tiers: [0, 88, 64, 48, 32, 24, 16, 12, 8, 6, 4, 2, 1],
-    setup: {}, options: {}, choicesOpen: false, code: '', scene: '', room: null, table: null, seatAvatars: {},
+    setup: {}, options: {}, quickSetup: false, choicesOpen: false, code: '', scene: '', room: null, table: null, seatAvatars: {},
     form: null, rule: null, query: '', tier: 0, catalog: [], qr: null, balls: [], selected: 0, customPoints: ''
   },
   ...ads.events,
@@ -47,10 +49,10 @@ Page({
     this._privateKey = 0
     this._scrollTop = 0
     this._query = query
-    this.setData(device.header())
+    this.setData({ ...device.header(), quickSetup: variants.isOnlineCardGame(query.game) })
     const target = Object.keys(variants.labels).includes(query.game) ? query.game : 'MAHJONG'
     const online = query.online === '1' || query.view === 'join' || !!query.scene
-    const config = variants.setup(target, setup.storedVariant(), online)
+    const config = setup.initialSetup(target, online, query.view === 'rules' ? setup.storedVariant() : undefined)
     if (online && target === 'EIGHT' && /^[1-9]$|^1[0-9]$|^2[01]$/.test(query.target)) {
       config.options.target = Number(query.target)
       if (['winner', 'loser', 'alternate'].includes(query.breaker)) config.options.rule = query.breaker
@@ -74,7 +76,7 @@ Page({
     theme.refresh(this)
     if (this._started) {
       if (this._roomId || this._request) this.restoreOnline()
-      else if (this.data.room && this.data.room.local && this.data.room.state !== 'FINISHED') {
+      else if (this.data.room && this.data.room.local && ['PLAYING', 'REVIEW'].includes(this.data.room.state)) {
         const d = local.current()
         if (!d || this.data.room.roomId !== d.roomId) this.endView('这桌已结束或已换桌')
         else this.accept(d, false)
@@ -86,7 +88,7 @@ Page({
     if (view === 'current' && !this.data.scene) this.connect()
     if (view === 'resume') this.resumeLocal()
     if (view === 'report') {
-      if (this.data.online && /^[0-9a-f-]{36}$/.test(id)) {
+      if (this._query.online === '1' && /^[0-9a-f-]{36}$/.test(id)) {
         this.requirePlayer(async () => {
           try {
             const r = await api.call('GET', '/rooms/' + id)
@@ -132,9 +134,11 @@ Page({
     const { game, capacity, style, variant, options, seats, local } = this.data.room
     this.stopWatch()
     this._roomId = null
-    this._names = local ? seats.map(s => s.nickname) : []
-    this.setData({ screen: 'setup', navTitle: '创建房间', room: null, table: null, form: null, receipt: null })
-    this.updateSetup({ game, capacity, style, variant, options }, !local)
+    const useLocal = local && variants.supportsLocalRoom(game)
+    this._names = useLocal ? seats.map(s => s.nickname) : []
+    this.setData({ screen: 'setup', navTitle: '创建房间', room: null, table: null, form: null, receipt: null,
+      quickSetup: variants.isOnlineCardGame(game) })
+    this.updateSetup({ game, capacity, style, variant, options }, !useLocal)
     this.resetScroll()
   },
   back() {
@@ -190,7 +194,7 @@ Page({
     const invalidDraft = draft && !changed && (lostPayer || (old.seq !== r.seq &&
       (draft.type !== 'PAIR' || old.epoch !== r.epoch || old.handNo !== r.handNo)))
     const reset = force || changed || old.state !== r.state || invalidDraft || this.data.screen === 'recover'
-    const patch = { room: r, table: t, online: !r.local }
+    const patch = { room: r, table: t, online: !r.local, replayOnline: !!r.local && variants.isOnlineCardGame(r.game) }
     if (changed || r.state !== 'WAITING' || !t.host || !t.inviteValid || !old.invite || old.invite.scene !== r.invite.scene) {
       this.clearInviteCode()
       patch.qr = null

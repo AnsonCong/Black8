@@ -47,7 +47,7 @@ const actions = {
     if (!api.enabled()) {
       wx.showModal({
         title: '暂未开放联机',
-        content: '当前可以使用本机记分。联机服务配置完成后再来邀请朋友。',
+        content: '联机服务尚未配置。桌球和通用记分仍可在本机使用。',
         showCancel: false
       })
       return

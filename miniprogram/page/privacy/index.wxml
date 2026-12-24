@@ -6,7 +6,8 @@
   <block wx:else>
   <view class="z-hero privacy-intro">
     <view class="z-title">本机记分，无需登录</view>
-    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台和快赛各保留最近 20 场，牌桌保留最近 50 场。可在「我的 → 本机记录」删除。赛事草稿和城市筛选仅保存在此设备，不获取手机定位。麻将随手算不保存试算记录。</view>
+    <view class="z-sub">桌球和通用记分可在本机使用。麻将、扑克记分需要联机，当前设备会记住开桌设置。旧版本机对局仍可查看，不会上传。麻将随手算不保存试算记录。</view>
+    <view class="z-sub">桌球保留最近 {{poolLimit}} 场，轮台和快赛各保留最近 20 场，通用记分与旧版牌桌合计保留最近 50 场战报。可在「我的 → 本机记录」删除。赛事草稿和城市筛选仅保存在此设备，不获取手机定位。</view>
     <button hover-class="tap-pressed" class="policy" bindtap="openTerms">查看《用户服务协议》<text>›</text></button>
     <button hover-class="tap-pressed" class="policy" bindtap="openPrivacy">查看《用户隐私保护指引》<text>›</text></button>
   </view>

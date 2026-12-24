@@ -11,27 +11,314 @@ const { toggle } = require('../miniprogram/lib/hand-page')
 const desk = query => launch('page/room/index', query)
 const roomNames = ['东家', '小满', '阿橙', '阿澈']
 
-test('结束对局先看最终比分，回桌修改不丢分，生成战报后才归档', async () => {
-  for (const game of ['MAHJONG', 'POKER', 'GENERIC']) {
-    mockDevice()
-    const page = desk({ game })
-    page.updateSetup(variants.setup(game, 'manual', false), false)
-    page.create()
-    await page.send({ type: 'VECTOR', changes: [6, -2, -2, -2] })
-    await page.action(tap({ type: 'REVIEW' }))
-    assert.equal(page.data.screen, 'review')
-    assert.equal(local.current().state, 'REVIEW')
-    await page.action(tap({ type: 'RESUME' }))
-    assert.equal(page.data.screen, 'table')
-    assert.deepEqual(page.data.room.seats.map(s => s.score), [6, -2, -2, -2])
-    await page.send({ type: 'VECTOR', changes: [1, -1, 0, 0] })
-    await page.action(tap({ type: 'REVIEW' }))
-    await page.action(tap({ type: 'FINISH' }))
-    assert.equal(page.data.screen, 'report')
-    assert.deepEqual(page.data.room.seats.map(s => s.score), [7, -3, -2, -2])
-    assert.ok(!local.current())
+function cardRoom(game, variant = 'manual') {
+  return {
+    ...variants.setup(game, variant, true), roomId: 'test-' + game, state: 'PLAYING',
+    seq: 1, revision: 1, epoch: 1, handNo: 1, handCount: 0, mySeat: 1, hostSeat: 1,
+    seats: roomNames.map((nickname, i) => ({ seat: i + 1, nickname, score: 0 })),
+    events: [], hands: mj.empty(), createdAt: 1700000000000
+  }
+}
+
+test('麻将与扑克只开联机房，不接受旧链接或本机切换，拒绝登录不落本机牌桌', async () => {
+  for (const game of ['MAHJONG', 'POKER']) {
+    const { disk, events } = mockDevice()
+    const home = launch('page/home/index')
+    home.room(tap({ game }))
+    assert.equal(events.at(-1)[1], '/page/room/index?view=setup&game=' + game + '&online=1')
+    const page = desk({ game, online: '0' })
+    assert.equal(page.data.quickSetup, true)
+    assert.equal(page.data.online, true)
+    assert.equal(page.data.setup.style, 'SELF')
+    assert.deepEqual(page.data.localPlayers, [])
+    page.adjust(tap({ cmd: 'channel', value: 'local' }))
+    assert.equal(page.data.online, true)
+    await page.create()
+    assert.equal(page.data.accountPanel, 'notice')
+    assert.equal(page.data.termsAccepted || page.data.privacyAccepted, false)
+    page.closeAccount()
+    assert.equal(page.data.screen, 'setup')
+    assert.equal(page.data.room, null)
+    assert.throws(() => local.create(page.data.setup, roomNames), /仅支持联机/)
+    assert.ok(!disk.has('zmp.v3.local.active'))
+    page.onUnload()
+    home.onUnload()
+  }
+})
+
+test('从通用本机切换到麻将或扑克，不沿用本机称呼和统一记分', () => {
+  mockDevice()
+  const page = desk({ online: '1' })
+  assert.equal(page.data.quickSetup, false)
+  for (const game of ['MAHJONG', 'POKER']) {
+    page.changeGame(tap({ game: 'GENERIC' }))
+    page.adjust(tap({ cmd: 'channel', value: 'local' }))
+    page.localName({ ...tap({ index: 0 }), detail: { value: '本机昵称' } })
+    assert.equal(page.data.setup.style, 'HOST')
+    page.changeGame(tap({ game }))
+    assert.equal(page.data.setup.variant, 'manual')
+    assert.equal(page.data.setup.style, 'SELF')
+    assert.equal(page.data.online, true)
+    assert.deepEqual(page.data.localPlayers, [])
+    assert.doesNotMatch(JSON.stringify(page.data.setup), /本机昵称/)
+    page.adjust(tap({ cmd: 'style', value: 'HOST' }))
+    assert.equal(page.data.setup.style, 'SELF')
+  }
+  page.onUnload()
+})
+
+test('自定义麻将忽略旧版统一记分偏好和再开参数，旧房间仍按原方式显示', () => {
+  const { disk } = mockDevice()
+  const legacy = { ...cardRoom('MAHJONG'), style: 'HOST' }
+  disk.set('zmp.v3.mahjong.last', 'manual')
+  disk.set('zmp.v3.room.settings.MAHJONG', { variant: 'manual', style: 'HOST', capacity: 4 })
+  const page = desk({ game: 'MAHJONG' })
+  assert.deepEqual(page.data.setup, variants.setup('MAHJONG', 'manual', true))
+  page.adjust(tap({ cmd: 'style', value: 'HOST' }))
+  assert.equal(page.data.setup.style, 'SELF')
+  page.openRules()
+  assert.doesNotMatch(JSON.stringify(page.data.rule), /统一记分/)
+  assert.match(JSON.stringify(page.data.rule), /各自记分/)
+  page.back()
+  page.accept(legacy, true)
+  page.openRules()
+  assert.match(JSON.stringify(page.data.rule), /统一记分/)
+  page.back()
+  page.again()
+  assert.equal(legacy.style, 'HOST')
+  assert.equal(page.data.setup.style, 'SELF')
+  assert.equal(page.data.online, true)
+  page.onUnload()
+})
+
+test('麻将四宫格在原页切换，点已选项保留当前子玩法和四川选项', () => {
+  mockDevice()
+  const page = desk({ game: 'MAHJONG', online: '1' })
+  for (const id of ['qiao', 'qing', 'bai', 'battle', 'river', 'mcr', 'manual']) {
+    page.chooseVariant(tap({ id }))
+    assert.equal(page.data.screen, 'setup')
+    assert.equal(page.data.options.group, data.meta[id].group)
+    if (id === 'battle') {
+      page.adjust(tap({ cmd: 'expand' }))
+      page.adjust(tap({ cmd: 'options', field: 'base', value: 5 }))
+    }
+    page.chooseVariant(tap({ id }))
+    assert.equal(page.data.choicesOpen, id === 'battle')
+    if (id === 'battle') assert.equal(page.data.setup.options.base, 5)
+    page.openRules()
+    assert.equal(page.data.rule.variant, id)
+    page.back()
+    assert.equal(page.data.setup.variant, id)
+    assert.equal(page.data.screen, 'setup')
+    assert.equal(page.data.setup.style, 'SELF')
+  }
+  page.onUnload()
+})
+
+test('从首页和创建房间进入麻将总是选自定义，查看规则和同玩法再开保留原选择', () => {
+  const { disk } = mockDevice()
+  disk.set('zmp.v3.mahjong.last', 'qing')
+  disk.set('zmp.v3.room.settings.MAHJONG', { variant: 'qing', style: 'SELF', capacity: 4 })
+  for (const query of [{ game: 'MAHJONG', online: '1' }, { view: 'setup', online: '1' }]) {
+    const page = desk(query)
+    assert.equal(page.data.setup.variant, 'manual')
+    assert.equal(page.data.variants[page.data.options.group].key, 'manual')
+    page.selectVariant('qing')
+    page.openRules()
+    page.back()
+    assert.equal(page.data.setup.variant, 'qing')
+    if (!query.game) {
+      page.changeGame(tap({ game: 'POKER' }))
+      page.changeGame(tap({ game: 'MAHJONG' }))
+      assert.equal(page.data.setup.variant, 'manual')
+    }
+    page.accept({ ...cardRoom('MAHJONG', 'qing'), state: 'FINISHED' }, true)
+    page.again()
+    assert.equal(page.data.setup.variant, 'qing')
     page.onUnload()
   }
+  const rules = desk({ view: 'rules' })
+  assert.equal(rules.data.rule.variant, 'qing')
+  rules.onUnload()
+  assert.equal(disk.get('zmp.v3.mahjong.last'), 'qing')
+})
+
+test('扑克人数在开房页直接切换，只沿用旧人数，旧房间的统一记分不带到新桌', () => {
+  const { disk } = mockDevice()
+  disk.set('zmp.v3.room.settings.POKER', { variant: 'manual', capacity: 7, style: 'HOST' })
+  const page = desk({ game: 'POKER' })
+  assert.equal(page.data.setup.capacity, 7)
+  assert.equal(page.data.setup.style, 'SELF')
+  for (const value of [2, 3, 4, 5, 6, 7, 8]) {
+    page.adjust(tap({ cmd: 'capacity', value }))
+    assert.equal(page.data.screen, 'setup')
+    assert.equal(page.data.setup.capacity, value)
+    assert.equal(page.data.setup.style, 'SELF')
+    const rule = view.rules('manual', {}, page.data.setup)
+    assert.equal(rule.short, value + ' 人联机 · 各自记分')
+    assert.doesNotMatch(JSON.stringify(rule), /统一记分|四家|另两家|查看明细/)
+    assert.equal(rule.sample.paid.length, value)
+    assert.equal(rule.sample.paid.reduce((sum, player) => sum + player.n, 0), 0)
+  }
+  for (const value of [1, 3.5, 9, 'abc']) page.adjust(tap({ cmd: 'capacity', value }))
+  assert.equal(page.data.setup.capacity, 8)
+  page.setData({ busy: true })
+  page.adjust(tap({ cmd: 'capacity', value: 2 }))
+  assert.equal(page.data.setup.capacity, 8)
+  page.setData({ busy: false })
+  const legacy = { ...cardRoom('POKER'), style: 'HOST' }
+  page.accept(legacy, true)
+  page.openEntry(tap({}))
+  assert.equal(page.data.form.type, 'VECTOR')
+  page.back()
+  page.again()
+  assert.equal(legacy.style, 'HOST')
+  assert.deepEqual(page.data.setup, variants.setup('POKER', 'manual', true))
+  page.onUnload()
+})
+
+test('建房参数只读取允许的设置，取消登录不会改写偏好', async () => {
+  const { disk } = mockDevice()
+  const key = 'zmp.v3.room.settings.POKER'
+  const invalid = { variant: 'manual', capacity: 9, style: 'abc', local: true, seats: roomNames }
+  disk.set(key, invalid)
+  const page = desk({ game: 'POKER' })
+  assert.deepEqual(page.data.setup, variants.setup('POKER', 'manual', true))
+  page.adjust(tap({ cmd: 'capacity', value: 5 }))
+  page.adjust(tap({ cmd: 'style', value: 'HOST' }))
+  assert.equal(page.data.setup.capacity, 5)
+  assert.equal(page.data.setup.style, 'SELF')
+  await page.create()
+  page.closeAccount()
+  assert.deepEqual(disk.get(key), invalid)
+  page.onUnload()
+  const prior = { base: 2, cap: 0, draw: 'fan', closed: true }
+  disk.set('zmp.v3.room.settings.MAHJONG', { variant: 'battle', capacity: 8, style: 'HOST',
+    options: { ...prior, events: ['本机记录'] } })
+  const table = desk({ game: 'MAHJONG' })
+  assert.equal(table.data.setup.variant, 'manual')
+  table.selectVariant('battle')
+  assert.equal(table.data.setup.style, 'SELF')
+  assert.equal(table.data.setup.capacity, 4)
+  assert.deepEqual(table.data.setup.options, prior)
+  table.selectVariant('qiao')
+  table.openRules()
+  table.back()
+  assert.equal(table.data.setup.variant, 'qiao')
+  assert.equal(disk.has('zmp.v3.mahjong.last'), false)
+  table.onUnload()
+})
+
+test('旧版麻将和扑克未结束对局可看明细，不能续写，也不影响通用本机续局', () => {
+  for (const game of ['MAHJONG', 'POKER']) {
+    const { disk } = mockDevice()
+    const prior = { ...cardRoom(game), local: true, roomId: 'local-123', hasScore: true, hasCurrent: true,
+      state: game === 'MAHJONG' ? 'REVIEW' : 'PLAYING', seq: 2, handCount: 1,
+      events: [{ seq: 2, type: 'PAIR', handNo: 1, actor: 1, summary: '给分', detail: { deltas: [-3, 3, 0, 0] } }] }
+    prior.seats[0].score = -3
+    prior.seats[1].score = 3
+    disk.set('zmp.v3.local.active', prior)
+    assert.equal(local.current(), null)
+    const home = launch('page/home/index')
+    assert.equal(home.data.localName, '')
+    const device = launch('page/device/index')
+    assert.equal(device.data.draft, false)
+    assert.match(device.data.reports[0].title, /未结束/)
+    const old = desk({ view: 'resume', game, online: '0' })
+    assert.equal(old.data.screen, 'report')
+    assert.equal(old.data.room.state, 'ARCHIVED')
+    assert.equal(old.data.table.ranking[0].score, 3)
+    old.log()
+    old.receipt(tap({ seq: 2 }))
+    assert.equal(old.data.receipt.canUndo, false)
+    old.onHide()
+    old.onShow()
+    assert.equal(old.data.screen, 'receipt')
+    old.back()
+    old.back()
+    assert.equal(old.data.screen, 'report')
+    assert.throws(() => local.command(prior, { type: 'FINISH' }), /仅供查看/)
+    assert.deepEqual(local.history(), [])
+    const generic = variants.setup('GENERIC', 'manual', false)
+    const write = wx.setStorageSync
+    wx.setStorageSync = () => { throw new Error('full') }
+    assert.throws(() => local.create(generic, roomNames), /未保存/)
+    wx.setStorageSync = write
+    assert.deepEqual(disk.get('zmp.v3.local.active'), prior)
+    const active = local.create(generic, roomNames)
+    assert.deepEqual(local.current(), active)
+    home.onShow()
+    assert.equal(home.data.localName, '通用')
+    const saved = desk({ view: 'report', id: prior.roomId, online: '0' })
+    assert.equal(saved.data.screen, 'report')
+    assert.deepEqual(saved.data.room.events, prior.events)
+    saved.again()
+    assert.equal(saved.data.online, true)
+    assert.equal(saved.data.quickSetup, true)
+    assert.deepEqual(saved._names, [])
+    local.remove(prior.roomId)
+    assert.equal(local.report(prior.roomId), null)
+    assert.deepEqual(local.current(), active)
+    for (const p of [saved, old, home, device]) p.onUnload()
+  }
+})
+
+test('已结算本机牌桌保留历史名次，再开一桌仅携带玩法和参数', () => {
+  for (const game of ['MAHJONG', 'POKER']) {
+    const { disk } = mockDevice()
+    const prior = { ...cardRoom(game, game === 'MAHJONG' ? 'qiao' : 'manual'),
+      local: true, roomId: 'local-321', state: 'FINISHED', closedAt: 1700000010000 }
+    prior.seats[3].score = 15
+    prior.seats[0].score = -15
+    disk.set('zmp.v3.local.history', [{ roomId: prior.roomId }])
+    disk.set('zmp.v3.local.report.' + prior.roomId, prior)
+    const page = desk({ view: 'report', id: prior.roomId, online: '0' })
+    assert.equal(page.data.screen, 'report')
+    assert.equal(page.data.table.ranking[0].nickname, roomNames[3])
+    assert.equal(page.data.replayOnline, true)
+    page.again()
+    assert.equal(page.data.online, true)
+    assert.equal(page.data.setup.variant, prior.variant)
+    assert.deepEqual(page.data.localPlayers, [])
+    assert.doesNotMatch(JSON.stringify(page.data.setup), /阿橙|阿澈|local-321/)
+    assert.deepEqual(local.report(prior.roomId), prior)
+    page.onUnload()
+  }
+})
+
+test('通用本机记分结束对局可回桌修改，重启后续局，生成战报后才归档', async () => {
+  const { disk } = mockDevice(new Map([['black8.v1.history', [{ id: 'old' }]]]))
+  const page = desk({ game: 'GENERIC' })
+  page.create()
+  await page.send({ type: 'VECTOR', changes: [6, -2, -2, -2] })
+  await page.action(tap({ type: 'REVIEW' }))
+  assert.equal(page.data.screen, 'review')
+  assert.equal(local.current().state, 'REVIEW')
+  await page.action(tap({ type: 'RESUME' }))
+  assert.equal(page.data.screen, 'table')
+  assert.deepEqual(page.data.room.seats.map(s => s.score), [6, -2, -2, -2])
+  await page.send({ type: 'NEXT' })
+  page.onUnload()
+  restart()
+  const restored = desk({ view: 'resume' })
+  assert.equal(restored.data.room.handNo, 2)
+  await restored.send({ type: 'VECTOR', changes: [1, -1, 0, 0] })
+  await restored.action(tap({ type: 'REVIEW' }))
+  await restored.action(tap({ type: 'FINISH' }))
+  assert.equal(restored.data.screen, 'report')
+  assert.deepEqual(restored.data.room.seats.map(s => s.score), [7, -3, -2, -2])
+  assert.equal(restored.data.room.handCount, 2)
+  assert.equal(local.current(), null)
+  assert.equal(local.history().length, 1)
+  const report = desk({ view: 'report', id: local.history()[0].roomId })
+  assert.equal(report.data.screen, 'report')
+  assert.equal(report.data.table.ranking[0].seat, 1)
+  assert.deepEqual(disk.get('black8.v1.history'), [{ id: 'old' }])
+  report.again()
+  assert.equal(report.data.online, false)
+  assert.equal(report.data.localPlayers.length, 4)
+  report.onUnload()
+  restored.onUnload()
 })
 
 test('新导航仍可从首页一次打开所有桌球玩法，分享和冷启动可用', () => {
@@ -72,8 +359,7 @@ test('六个桌规示例、国标检索、规则源和每笔零和', () => {
 test('上海敲麻仅新记胡牌时默认已敲听，取消后保留选择，零花与有花分别计分', async () => {
   mockDevice()
   const page = desk()
-  page.chooseVariant(tap({ id: 'qiao' }))
-  page.create()
+  page.accept(cardRoom('MAHJONG', 'qiao'), true)
   page.chooseSeat(tap({ seat: 3 }))
   assert.deepEqual(page.data.form.flags, ['已敲听'])
   assert.equal(page.data.knocked, true)
@@ -102,22 +388,24 @@ test('上海敲麻仅新记胡牌时默认已敲听，取消后保留选择，�
   assert.doesNotMatch(page.data.counters[0].sub, /无花果/)
   page.previewEntry()
   assert.equal(page.data.screen, 'preview')
+  const writes = []
+  page.send = async input => { writes.push(input); return true }
   await page.submitEntry()
-  assert.deepEqual(page.data.room.seats.map(p => p.score), [90, -30, -30, -30])
+  assert.equal(writes.length, 1)
+  assert.deepEqual(mj.calculate(page.data.room, writes[0]).deltas, [90, -30, -30, -30])
   page.onUnload()
 })
 
-test('四川本机杠与胡牌相互独立，撤回和跨局时不重复计根', async () => {
-  const disk = new Map([['black8.v1.history', [{ id: 'old' }]]])
-  mockDevice(disk)
+test('四川联机已记的杠和胡牌分开算，查看规则后预览仍然准确', () => {
+  mockDevice()
   const page = desk()
-  page.chooseVariant(tap({ id: 'battle' }))
-  page.create()
+  page.accept(cardRoom('MAHJONG', 'battle'), true)
   assert.equal(page.data.screen, 'table')
   page.openEntry(tap({ type: 'KONG', seat: 3 }))
   page.previewEntry()
-  await page.submitEntry()
-  assert.deepEqual(page.data.room.seats.map(s => s.score), [-2, -2, 6, -2])
+  assert.deepEqual(page.data.preview.deltas, [-2, -2, 6, -2])
+  const kong = { seat: 3, kind: page.data.form.kong }
+  page.accept({ ...page.data.room, revision: 2, seq: 2, hands: { won: [], kongs: [kong] } }, true)
   page.chooseSeat(tap({ seat: 3 }))
   assert.equal(page.data.ownKong, true)
   for (const value of ['清一色', '杠上花', '海底', '门清']) page.changeEntry(tap({ cmd: 'flag', value }))
@@ -128,28 +416,8 @@ test('四川本机杠与胡牌相互独立，撤回和跨局时不重复计根',
   page.back()
   assert.equal(page.data.screen, 'entry')
   assert.equal(page.data.preview.total, 27)
-  page.previewEntry()
-  await page.submitEntry()
-  assert.deepEqual(page.data.room.seats.map(s => s.score), [-11, -11, 33, -11])
-  assert.equal(page.data.table.players[2].retired, true)
-  await page.send({ type: 'REVERSE', targetSeq: page.data.room.seq })
-  assert.equal(page.data.table.players[2].retired, false)
-  assert.equal(page.data.room.hands.kongs.length, 1)
-  await page.send({ type: 'NEXT' })
-  assert.deepEqual(page.data.room.hands, { won: [], kongs: [] })
+  assert.deepEqual(page.data.preview.deltas, [-9, -9, 27, -9])
   page.onUnload()
-  restart()
-  const restored = desk({ view: 'resume' })
-  assert.equal(restored.data.room.handNo, 2)
-  await restored.send({ type: 'REVIEW' })
-  await restored.send({ type: 'FINISH' })
-  assert.equal(restored.data.room.handCount, 1)
-  assert.equal(local.current(), null)
-  assert.equal(local.history().length, 1)
-  const report = desk({ view: 'report', id: local.history()[0].roomId })
-  assert.equal(report.data.screen, 'report')
-  assert.equal(report.data.table.ranking[0].seat, 3)
-  assert.deepEqual(disk.get('black8.v1.history'), [{ id: 'old' }])
 })
 
 test('打开的明细实时显示昵称和撤回状态，跨局始终使用原局号', () => {
@@ -201,9 +469,9 @@ function directScoreTest(description, run) {
   for (const game of ['POKER', 'GENERIC']) test(variants.labels[game] + description, () => run(game))
 }
 
-directScoreTest('本机两人之间记分需选明双方，改为给分人时不猜收分人，点记录后可撤回', async game => {
+test('通用本机两人之间记分需选明双方，改为给分人时不猜收分人，点记录后可撤回', async () => {
   mockDevice()
-  const page = desk({ game })
+  const page = desk({ game: 'GENERIC' })
   page.adjust(tap({ cmd: 'style', value: 'SELF' }))
   page.create()
   page.chooseSeat(tap({ seat: 2 }))
@@ -284,9 +552,9 @@ directScoreTest('两人桌可以直接填写分数，失去代记权限时不会
   page.onUnload()
 })
 
-directScoreTest('本机一次记全桌，分数不平衡时不会写入，平衡后直接记录', async game => {
+test('通用本机一次记全桌，分数不平衡时不会写入，平衡后直接记录', async () => {
   mockDevice()
-  const page = desk({ game })
+  const page = desk({ game: 'GENERIC' })
   page.create()
   page.openEntry(tap({}))
   const input = (index, value) => page.changeEntry({ ...tap({ cmd: 'value', index }), detail: { value } })
@@ -370,7 +638,7 @@ test('八球明细跨页和收到新一局后，已打开的历史回执不跳�
 
 test('本机自定义记分阻止错分，断电和存储异常不删除旧档', () => {
   mockDevice()
-  let room = local.create(variants.setup('POKER', 'manual', false), roomNames)
+  let room = local.create(variants.setup('GENERIC', 'manual', false), roomNames)
   const initial = structuredClone(room)
   assert.throws(() => local.command(room, { type: 'VECTOR', changes: [-1, 1, 1, 1] }))
   assert.deepEqual(local.current(), initial)
@@ -390,11 +658,10 @@ test('本机自定义记分阻止错分，断电和存储异常不删除旧档',
   assert.equal(local.history().length, 1)
 })
 
-test('本机国标番种选择和包含关系会保留明确的解释', () => {
+test('联机国标番种选择和包含关系会保留明确的解释', () => {
   mockDevice()
   const page = desk()
-  page.chooseVariant(tap({ id: 'mcr' }))
-  page.create()
+  page.accept(cardRoom('MAHJONG', 'mcr'), true)
   page.chooseSeat(tap({ seat: 3 }))
   page.showCatalog()
   page.filterCatalog({ currentTarget: { dataset: {} }, detail: { value: '清一色' } })
@@ -449,6 +716,15 @@ test('未配置云托管时不发起微信登录和网络请求，本机入口�
   const page = desk({ online: '1' })
   page.create()
   assert.ok(events.some(item => item[0] === 'modal' && item[1].title === '暂未开放联机'))
+  for (const game of ['MAHJONG', 'POKER']) {
+    page.changeGame(tap({ game }))
+    page.adjust(tap({ cmd: 'channel', value: 'local' }))
+    page.create()
+    assert.equal(page.data.online, true)
+    assert.equal(page.data.room, null)
+    assert.equal(local.current(), null)
+  }
+  page.changeGame(tap({ game: 'GENERIC' }))
   page.adjust(tap({ cmd: 'channel', value: 'local' }))
   page.create()
   assert.equal(page.data.room.state, 'PLAYING')
